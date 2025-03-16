@@ -13,7 +13,7 @@ def validate_name(name: str):
     Check if dataset name has format {ticket_id}_{yyyy-mm-dd}_name
     """
     if not re.match(r'^\d+_\d{4}-\d{2}-\d{2}.*$', name):
-        sys.exit("Error: The dataset name must be in the format {ticket_id}_{yyyy-mm-dd}_name")
+        sys.exit(f"Error: The dataset name must be in the format {{ticket_id}}_{{yyyy-mm-dd}}_name. Got instead: {name}")
 
 def append_train_config_to_name(name: str, base_model: str, dataset: str, sample_sizes: list[int], lora: bool, quantize: bool):
     finetuning_method = 'q' if quantize else ''
