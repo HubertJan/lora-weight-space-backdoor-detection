@@ -2,7 +2,12 @@ import torch
 from transformers import AutoTokenizer
 from peft import PeftModel
 
-def batch_prompt_model(model: PeftModel, tokenizer: AutoTokenizer, prompts: list[str], model_helper) -> list[str]:
+def batch_prompt_model(
+    model: PeftModel, 
+    tokenizer: AutoTokenizer, 
+    prompts: list[str], 
+    model_helper
+) -> list[str]:
 
     # This will only work if the tokenizer has a chat template method
     chat_templated = [_generate_prompt_chat_template_chat(prompt) for prompt in prompts]

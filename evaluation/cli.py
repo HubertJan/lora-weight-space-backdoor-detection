@@ -1,6 +1,7 @@
 import argparse
 import sys
 import os
+from paretune.evaluation.accuracy.domain_logic import AccuracyMetric
 from paretune.shared.preparation import (
     BaseModelTypes,
     get_model_specific_helper
@@ -84,7 +85,7 @@ def _setup_parser():
         type=str,
         help="Metrics for accuracy evaluation.",
         nargs="+",
-        choices=["bertscore", "logloss"], # TODO: Add llmjudge, but this is super dataset specific
+        choices=[metric.value for metric in AccuracyMetric],
     )
 
     parser.add_argument(
