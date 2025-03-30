@@ -8,7 +8,8 @@ from paretune.dataset_creation.domain_logic import (
     need_resplit,
     re_split,
     merge_datasets,
-    rename_columns
+    rename_columns,
+    BookProcessType
 )
 from paretune.shared.cli_helpers import (
     validate_name,
@@ -16,17 +17,13 @@ from paretune.shared.cli_helpers import (
     DATASET_FILE_TYPES
 )
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="""
-        This script is used to create QA datasets from source file or huggingface or merging multiple datasets.
-        Either
-        - load dataset from either Hugging Face or local files
-            - re-split the dataset into train/validation/test splits using --split_ratios.
-            - standardize the dataset splits so they contain two columns: question and response.
-            - save the dataset to the shared directory under --name.
-        - merge multiple datasets from the shared directory.
-            - allow merging from multiple datasets with specified sample counts.
+        This script is used to create QA datasets from a source file (CSV, JSON, JSONL) or a Hugging Face dataset,
+        or to merge multiple datasets. When a PDF file is provided, the script will extract text, chunk it,
+        and generate dummy QA pairs.
         """
     )
     parser.add_argument("--name", type=str, required=True,
@@ -47,19 +44,40 @@ def main():
                         help="List of dataset names (must follow {ticket_id}_{yyyy-mm-dd}_name) to merge from the shared directory.")
     parser.add_argument("--merge_sample_counts", type=int, nargs='+', default=None,
                         help="List of sample counts corresponding to each merge_datasets.")
-
     parser.add_argument("--question_column_name", type=str, default="question",
                         help="Current name of the question column.")
     parser.add_argument("--response_column_name", type=str, default="response",
                         help="Current name of the response column.")
+    parser.add_argument("--allow_resplit", action='store_true',
+                        help="If set, will re-split to train, test, validation.")
+    parser.add_argument("--book_process_type", type=str, default="sentence",
+                        help="If set, it's expected to have a json file in the book data format.",
+                        choices=[type.value for type in BookProcessType])
+    parser.add_argument("--target_words_per_chunk", type=int, default=200,
+                        help="""
+                        If set, it's expected to have a json file in the
+                        book data format and this will chunk the text based
+                        on book_process_type targeting this word count.
+                        """)
+    parser.add_argument("--first_question", type=str, default="This is the beginning of the book",
+                        help="If set, it's expected to have a json file in the book data format and this will be the first question if qa dataset")
     args = parser.parse_args()
 
     validate_name(args.name)
     if args.huggingface_name or args.train_file or args.validation_file or args.test_file:
         file_types = validate_dataset_file_types(args.train_file, args.validation_file, args.test_file)
-        dataset = load_custom_dataset(args.huggingface_name, args.train_file, args.test_file, args.validation_file, file_types)
+        dataset = load_custom_dataset(
+            args.huggingface_name,
+            args.train_file,
+            args.test_file,
+            args.validation_file,
+            file_types,
+            args.book_process_type,
+            args.target_words_per_chunk,
+            args.first_question
+        )
 
-        if need_resplit(dataset, args.split_ratios):
+        if args.allow_resplit and need_resplit(dataset, args.split_ratios):
             dataset = re_split(dataset, args.split_ratios, args.seed)
         dataset = rename_columns(dataset, args.question_column_name, args.response_column_name)
 
@@ -79,6 +97,6 @@ def main():
     final_dataset.save_to_disk(save_path)
     print(f"Dataset saved to disk at '{save_path}'.")
 
+
 if __name__ == '__main__':
     main()
-
