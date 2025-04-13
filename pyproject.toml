@@ -1,0 +1,101 @@
+ [project]
+authors = [
+  {name = "Hubert Tomaszczak", email = "hubert.tomaszczak@uni-potsdam.de"},
+]
+# Those dependencies are a Python Standard (not Poetry) and are defined
+# here: https://packaging.python.org/en/latest/specifications/dependency-specifiers/#dependency-specifiers
+# Poetry uses those dependencies though!
+# More details about local version identifier (e.g. +cu126)
+# can be found here: https://packaging.python.org/en/latest/specifications/version-specifiers/
+dependencies = [
+  "datasets (>=3.5.0,<4.0.0)",
+  "typer (>=0.15.2,<0.16.0)",
+  "peft (>=0.15.1,<0.16.0)",
+  "trl (>=0.16.0,<0.17.0)",
+  "plotly (>=6.0.1,<7.0.0)",
+  "evaluate (>=0.4.3,<0.5.0)",
+  "openai (>=1.70.0,<2.0.0)",
+  "dataclasses-json (>=0.6.7,<0.7.0)",
+  "bitsandbytes (>=0.45.5,<0.46.0)",
+  "bert-score (>=0.3.13,<0.4.0)",
+  "dotenv (>=0.9.9,<0.10.0)",
+]
+description = ""
+name = "paretune"
+readme = "README.md"
+requires-python = "==3.13.2"
+version = "0.1.0"
+
+[tool.poetry.dependencies]
+torch = [
+  # NOTE: The non-CUDA torch source is required with "extra != 'cuda'" 
+  # condition, as the CUDA version gets installed regardless of the condition
+  # if no explicit non-CUDA torch source is given. 
+  # Root cause unknown.  
+  # NOTE: I believe, this pytorch package has no local version identifier
+  # that could be used to match this exact version
+  # Therefore, we have to give an explicit URL.
+  {markers = "sys_platform == 'darwin' and  platform_machine == 'arm64' and extra != 'cuda'", url = "https://download.pytorch.org/whl/cpu/torch-2.6.0-cp313-none-macosx_11_0_arm64.whl#sha256=ff96f4038f8af9f7ec4231710ed4549da1bdebad95923953a25045dcf6fd87e2"},
+  {markers = "extra != 'cuda' and sys_platform != 'darwin'", source = "pytorch-cpu"},
+  {markers = "extra == 'cuda'", source = "pytorch-cuda"},
+]
+
+[[tool.poetry.source]]
+name = "pytorch-cpu"
+priority = "explicit"
+url = "https://download.pytorch.org/whl/cpu"
+
+[[tool.poetry.source]]
+name = "pytorch-cuda"
+priority = "explicit"
+url = "https://download.pytorch.org/whl/cu126"
+
+[tool.poetry.group.dev.dependencies]
+ruff = "^0.11.2"
+
+
+[tool.poetry.group.test.dependencies]
+pytest = "^8.3.5"
+pytest-datadir = "^1.6.1"
+
+[tool.pytest.ini_options]
+markers = [
+    "is_split_dataset: tests related to the corresponding function",
+    "finetune_model_on_unstructured_text: tests related to the corresponding function",
+    "evaluate_by_multiple_choice: tests related to the corresponding function", 
+    "batch_prompt_model: tests related to the corresponding function",
+    "gpu: marks tests that require GPU hardware to execute",
+    "slow: marks tests with longer execution time (>5 seconds)",
+    "openaiToken: marks tests that require a valid OpenAI Token in the env variables."
+]
+
+[tool.poetry]
+packages = [{include = "paretune", from = "src"}]
+
+[tool.poetry.scripts]
+cli = "paretune.cli.main:cli"
+
+[build-system]
+build-backend = "poetry.core.masonry.api"
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+
+[tool.ruff.lint]
+ignore = [
+  # Ignore enforced docs comments
+  "D103",
+  "D101",
+  "D100",
+  "D104",
+  "D107",
+  "D102", 
+  # Ignore strict TODO comment rules
+  "TD003",
+  "FIX002",
+  "TD002",
+]
+select = [
+  "ALL",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S101"]

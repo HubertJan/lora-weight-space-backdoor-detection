@@ -1,0 +1,129 @@
+import json
+from typing import Annotated
+
+import typer
+
+from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
+    SingleModelAccuracyMetric,
+    evaluate_model_by_single_model_accuracy_metrics,
+)
+from paretune.shared.base_models import llama3
+from paretune.shared.dataset import (
+    TrainTestValidationDatasetSampleSize,
+    load_train_test_validation_dataset_dict,
+)
+from paretune.shared.logging import setup_logger
+from paretune.shared.trained_resource import TrainedResource
+
+_LOGGER = setup_logger(__name__)
+
+app = typer.Typer()
+
+
+@app.command("model")
+def evaluate_model(  # noqa: PLR0913
+    dataset: Annotated[
+        str | None,
+        typer.Argument(
+            help="Dataset name (required for full evaluation).",
+            case_sensitive=True,
+            show_choices=True,
+        ),
+    ],
+    trained_resource_keys: Annotated[
+        list[str] | None,
+        typer.Argument(
+            help="Finetuned model or trained name.",
+            show_choices=True,
+        ),
+    ],
+    accuracy_metrics: Annotated[
+        list[SingleModelAccuracyMetric] | None,
+        typer.Option(
+            "--accuracy-metrics",
+            help="Metrics for accuracy evaluation.",
+            show_choices=True,
+        ),
+    ],
+    sample_size: Annotated[
+        tuple[int, int, int],
+        typer.Option(
+            "--sample_size",
+            help=("Sample size for evaluation (required for full evaluation). "),
+        ),
+    ] = (100, 100, 100),
+    batch_size: Annotated[
+        int,
+        typer.Option(
+            "--batch_size",
+            help="Batch size for evaluation.",
+        ),
+    ] = 32,
+    seed: Annotated[
+        int | None,
+        typer.Option(
+            "--seed",
+            help="Random seed.",
+        ),
+    ] = 42,
+    trained_ticket_id: Annotated[
+        int | None,
+        typer.Option(
+            "--trained_ticket_id",
+            help=(
+                "Ticket ID for the adapters to calculate the energy or accuracy metrics for."
+            ),
+        ),
+    ] = None,
+) -> None:
+    if trained_resource_keys:
+        trained_resources = [
+            TrainedResource.load_trained_resource(trained_model_id)
+            for trained_model_id in trained_resource_keys
+        ]
+    elif trained_ticket_id:
+        trained_resources = TrainedResource.load_trained_resources_by_ticket_id(
+            trained_ticket_id,
+        )
+
+    base_model = llama3.setup_base_model()
+    tokenizers = [llama3.setup_tokenizer() for _ in range(len(trained_resources))]
+
+    models = [
+        trained_resource.load_trained_model_based_on(base_model)
+        for trained_resource in trained_resources
+    ]
+
+    dataset = load_train_test_validation_dataset_dict(
+        dataset,
+        TrainTestValidationDatasetSampleSize(
+            sample_size[0],
+            sample_size[1],
+            sample_size[2],
+        ),
+        seed,
+    )
+
+    evaluation_results = []
+    for model, tokenizer in zip(models, tokenizers, strict=True):
+        evaluation_results.append(
+            evaluate_model_by_single_model_accuracy_metrics(
+                model,
+                tokenizer,
+                dataset,
+                accuracy_metrics,
+                batch_size,
+            ),
+        )
+
+    for trained_resource, evaluation_result in zip(
+        trained_resources,
+        evaluation_results,
+        strict=False,
+    ):
+        with trained_resource.trained_config_path.open("w") as f:
+            json.dump(evaluation_result, f, indent=4)
+
+
+if __name__ == "__main__":
+    app()

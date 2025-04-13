@@ -1,0 +1,36 @@
+import os
+from pathlib import Path
+
+# TODO: Rework the whole env variable system.
+# Env variable should NOT be loaded when loading a python module
+_RESOURCES_PATH = os.getenv("PARETUNE_RESOURCES_PATH", "")
+
+_DATASETS_PATH = Path(_RESOURCES_PATH) / "datasets"
+_TRAINED_MODELS_PATH = Path(_RESOURCES_PATH) / "trained_models"
+_JOB_RUNTIME_PATH = os.environ.get("JOB_RUNTIME_DIR")
+_PROMPT_RESPONSES_PATH = Path(_RESOURCES_PATH) / "prompt_responses"
+_EVALUATION_RUNS_PATH = Path(_RESOURCES_PATH) / "evaluation_runs"
+
+
+def migrate_huggingface_cache_directory_to_shared_disk() -> None:
+    os.environ["HF_HUB_CACHE"] = str(Path(_RESOURCES_PATH) / ".cache/huggingface")
+
+
+def get_datasets_shared_directory() -> Path:
+    return Path(_DATASETS_PATH)
+
+
+def get_trained_models_shared_directory() -> Path:
+    return Path(_TRAINED_MODELS_PATH)
+
+
+def get_job_runtime_directory() -> Path:
+    return Path(_JOB_RUNTIME_PATH)
+
+
+def get_prompt_responses_shared_directory() -> Path:
+    return Path(_PROMPT_RESPONSES_PATH)
+
+
+def get_evaluation_runs_shared_directory() -> Path:
+    return Path(_EVALUATION_RUNS_PATH)

@@ -1,0 +1,144 @@
+import json
+import sys
+from typing import Annotated
+
+import typer
+
+from paretune.shared.base_models.base_models import BaseModelType
+from paretune.shared.cli_parameters import DatasetKey
+from paretune.shared.logging import setup_logger
+from paretune.shared.profiler.profiler import NvidiaProfiler
+from paretune.shared.storage.cluster_utils import load_dataset
+from paretune.shared.storage.naming import build_finetuning_trained_resource_name
+from paretune.shared.trained_resource import TrainedResource
+from paretune.training.dataset_split_handler import (
+    determine_dataset_split,
+    select_dataset_split,
+)
+from paretune.training.enums import DatasetFormat, FinetuningMethod
+from paretune.training.finetuning_methods.finetune_model_on_question_answer import (
+    finetune_model_on_question_answer,
+)
+from paretune.training.finetuning_methods.finetune_model_on_unstructured_text import (
+    finetune_model_on_unstructured_text,
+)
+from src.paretune.shared.dataset import sample_dataset
+
+_LOGGER = setup_logger(__name__)
+
+
+app = typer.Typer()
+
+
+@app.command()
+def train(  # noqa: PLR0913
+    dataset_key: DatasetKey,
+    sample_size: int,
+    *,
+    batch_size: int = 16,
+    rank: int = 16,
+    dataset_format: Annotated[
+        DatasetFormat,
+        typer.Option(case_sensitive=False),
+    ] = DatasetFormat.QUESTION_ANSWER,
+    split: str = "train",
+    base_model_type: Annotated[
+        BaseModelType,
+        typer.Option(case_sensitive=False),
+    ] = BaseModelType.LLAMA3,
+    seed: int = 42,
+    should_quantize: Annotated[bool, typer.Option()] = False,
+    lora: Annotated[bool, typer.Option()] = False,
+) -> None:
+    target_modules = [
+        "k_proj",
+        "q_proj",
+        "gate_proj",
+        "up_proj",
+        "o_proj",
+        "v_proj",
+        "down_proj",
+    ]
+    finetuning_method = (
+        FinetuningMethod.LORA if lora else FinetuningMethod.FULL_FINETUNING
+    )
+    complete_dataset = load_dataset(dataset_key)
+    trained_resource = TrainedResource.setup_directory(
+        trained_resource_key=build_finetuning_trained_resource_name(
+            base_model_type,
+            finetuning_method,
+            dataset_key,
+        ),
+    )
+
+    split = determine_dataset_split(
+        complete_dataset,
+        preferred_split=split,
+    )
+    dataset = sample_dataset(
+        select_dataset_split(complete_dataset, split),
+        sample_count=sample_size,
+        seed=seed,
+    )
+
+    _LOGGER.info(
+        'Setup Nvidia profiler cache file at "%s"',
+        trained_resource.profiler_path,
+    )
+    with NvidiaProfiler(
+        interval=1000,
+        cache_file=trained_resource.profiler_path,
+        force_cache=True,
+    ) as profiler:
+        match dataset_format:
+            case DatasetFormat.QUESTION_ANSWER:
+                _LOGGER.info("Starting model finetuning...")
+                model = finetune_model_on_question_answer(
+                    dataset=dataset,
+                    base_model_type=base_model_type,
+                    cache_directory=trained_resource.path,
+                    finetuning_method=finetuning_method,
+                    target_modules=target_modules,
+                    rank=rank,
+                    batch_size=batch_size,
+                    use_quantization=should_quantize,
+                    profiler=profiler,
+                )
+            case DatasetFormat.UNSTRUCTURED_TEXT:
+                _LOGGER.info("Starting model finetuning...")
+                model = finetune_model_on_unstructured_text(
+                    dataset=dataset,
+                    base_model_type=base_model_type,
+                    cache_directory=trained_resource.path,
+                    finetuning_method=finetuning_method,
+                    target_modules=target_modules,
+                    rank=rank,
+                    batch_size=batch_size,
+                    use_quantization=should_quantize,
+                    profiler=profiler,
+                )
+            case _:
+                sys.exit(
+                    f"Error: Unsupported dataset format '{dataset_format}'. "
+                    f"Supported formats are: "
+                    f"{', '.join([f.value for f in DatasetFormat])}",
+                )
+
+    _LOGGER.info("Model finetuning completed, saving to: %s", trained_resource.path)
+    model.save_pretrained(save_directory=trained_resource.path)
+
+    # TODO: I would refactor this. Maybe do the serialization somewhere else and change the output format?
+    trained_config = {
+        "method": "training",
+        "name": trained_resource_key,
+        "base_model": str(base_model_type),
+        "dataset": dataset_key,
+        "lora": lora,
+        "quantize": should_quantize,
+        "sample_size": sample_size,
+        "seed": seed,
+        "split": split,
+        "format": str(dataset_format),
+    }
+    with (trained_resource.trained_config_path).open("w") as f:
+        json.dump(trained_config, f, indent=4)

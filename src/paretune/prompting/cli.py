@@ -1,0 +1,127 @@
+import json
+import pathlib
+from dataclasses import asdict
+from typing import Annotated
+
+import typer
+
+from paretune.shared.base_models import llama3, llama3_question_answer_chat_template
+from paretune.shared.cli_parameters import DatasetKey
+from paretune.shared.dataset import is_question_answer_dataset
+from paretune.shared.logging import setup_logger
+from paretune.shared.prompt_response_log import PromptResponseEntry, PromptResponseLog
+from paretune.shared.prompting import prompt_in_batches
+from paretune.shared.storage.cluster_utils import load_dataset
+from paretune.shared.storage.naming import build_prompt_response_log_key
+from paretune.shared.trained_resource import TrainedResource
+from paretune.training.dataset_split_handler import select_dataset_split
+
+_LOGGER = setup_logger(__name__)
+
+app = typer.Typer()
+
+
+@app.command()
+def prompt(  # noqa: PLR0913
+    trained_resource_key: Annotated[
+        str,
+        typer.Argument(),
+    ],
+    dataset_key: DatasetKey,
+    sample_size: Annotated[
+        int | None,
+        typer.Option(
+            help=(
+                "Number of samples to use from the dataset for prompting. "
+                "If set to None, uses the entire split."
+            ),
+        ),
+    ] = None,
+    seed: Annotated[
+        int,
+        typer.Option(
+            help="seed for shuffling dataset before selecting sample sizes",
+        ),
+    ] = 42,
+    batch_size: Annotated[
+        int,
+        typer.Option(
+            help="Batch size for finetuning",
+        ),
+    ] = 16,
+    split: Annotated[
+        str,
+        typer.Option(
+            help=(
+                "The dataset split to use for training. Options:\n"
+                "- Specific split name (e.g., 'train', 'test')\n"
+                "- 'all': Combines all available splits into one\n"
+            ),
+        ),
+    ] = "all",
+) -> None:
+    _LOGGER.info("Starting with arguments: %s", locals())
+
+    trained_resource = TrainedResource.load_trained_resource(
+        trained_resource_key,
+    )
+
+    tokenizer = llama3_question_answer_chat_template.setup_tokenizer()
+    model = llama3.setup_base_model()
+    finetuned_model = trained_resource.load_trained_model_based_on(model)
+
+    complete_dataset = load_dataset(dataset_key)
+
+    selected_dataset = select_dataset_split(complete_dataset, split).shuffle(seed=seed)
+
+    if sample_size is None:
+        dataset = selected_dataset
+    elif sample_size <= len(selected_dataset):
+        dataset = selected_dataset.select(range(sample_size))
+    else:
+        _LOGGER.warning(
+            "Requested sample size %d is larger than dataset size %d. "
+            "Using full dataset.",
+            sample_size,
+            len(selected_dataset),
+        )
+        dataset = selected_dataset.select(range(len(selected_dataset)))
+
+    if not is_question_answer_dataset(dataset):
+        _LOGGER.error("Dataset is not question-answer dataset.")
+        raise typer.Exit
+
+    responses = prompt_in_batches(
+        finetuned_model,
+        tokenizer,
+        dataset["question"],
+        batch_size,
+    )
+
+    prompts_with_responses = [
+        PromptResponseEntry(prompt, response=response)
+        for prompt, response in zip(dataset["question"], responses, strict=False)
+    ]
+
+    file_name = build_prompt_response_log_key(
+        dataset_key,
+        split,
+        sample_size,
+        seed,
+    )
+
+    output_file_path = pathlib.Path(trained_resource.path) / file_name
+    prompt_response_file_content = PromptResponseLog(
+        name=file_name,
+        prompts_with_responses=prompts_with_responses,
+        dataset=dataset_key,
+        split=split,
+        seed=seed,
+        sample_size=sample_size,
+    )
+
+    output_file_path.write_text(
+        json.dumps(asdict(prompt_response_file_content), indent=4),
+    )
+
+    _LOGGER.info("Finished. Wrote to file: %s", output_file_path)
