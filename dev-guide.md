@@ -29,4 +29,4 @@ The codebase is organized into three main directory types:
 
 ## Concepts and Ideas
 
-All doamin specific terminology are explained in [Anytype](anytype://object?objectId=bafyreidyplvmyetasl7ht2a7lzzrifsyir3fmmmc5nmjvlxsx7wrfgxcty&spaceId=bafyreieorkzqmzegus55jn5ptho4bp6jtrzc7anfbd54fo3g5wrbp3j3fu.scoxzd7vu6rz&cid=bafybeich3wx6cdjkgjdm4h27ceps4rufb3si2fikawu5sa66huxx3zos5m&key=zYRz3CH9Z868GRPbgcGiNVorTVqiCoqKc5LR55UNg9h)
+All domain specific terminology are explained in [Anytype](anytype://object?objectId=bafyreidyplvmyetasl7ht2a7lzzrifsyir3fmmmc5nmjvlxsx7wrfgxcty&spaceId=bafyreieorkzqmzegus55jn5ptho4bp6jtrzc7anfbd54fo3g5wrbp3j3fu.scoxzd7vu6rz&cid=bafybeich3wx6cdjkgjdm4h27ceps4rufb3si2fikawu5sa66huxx3zos5m&key=zYRz3CH9Z868GRPbgcGiNVorTVqiCoqKc5LR55UNg9h)
