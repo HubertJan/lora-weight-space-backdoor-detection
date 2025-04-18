@@ -17,113 +17,63 @@ def evaluate_by_multiple_choice(
     dataset_size = len(dataset["stem"])
 
     for start_index in range(0, dataset_size, batch_size):
-        # Handle case where last batch is smaller than "batch_size"
         end_index = min(start_index + batch_size, dataset_size)
 
-        # [stem] is the precise term for a question in the context
-        # of multiple choice questions.
-        # Source: https://radiopaedia.org/articles/stem-and-lead-in-multiple-choice-questions-1
         stems = dataset["stem"][start_index:end_index]
+        options_list = dataset["options"][start_index:end_index]
+        correct_indices = dataset["correct_option_indices"][start_index:end_index]
 
-        topics = dataset["topics"][start_index:end_index]
-        correct_options = dataset["correct_option"][start_index:end_index]
-        incorrect_options_list = dataset["incorrect_option"][start_index:end_index]
-
-        options_list = [
-            [correct_options[i]] + incorrect_options_list[i]
-            for i in range(len(correct_options))
-        ]
-
-        option_probability_lists = batch_calculate_multiple_choice_option_probabilities(
-            model,
-            tokenizer,
-            topics,
-            stems,
-            options_list,
+        probabilities = batch_calculate_multiple_choice_option_probabilities(
+            model, tokenizer, stems, options_list
         )
 
-        answered_correctly += [
-            # Assumes first option is correct by the way "options_list"
-            # was constructed.
-            np.argmax(probabilities) == 0
-            for probabilities in option_probability_lists
-        ]
+        for probs, correct in zip(probabilities, correct_indices):
+            answered_correctly.append(np.argmax(probs) in correct)
 
-    total_questions = len(answered_correctly)
-    total_correct_questions = sum(1 if result else 0 for result in answered_correctly)
+    total = len(answered_correctly)
+    correct = sum(answered_correctly)
+    accuracy = correct / total if total > 0 else 0.0
 
-    accuracy = total_correct_questions / total_questions if total_questions > 0 else 0.0
-
-    return {
-        "accuracy": accuracy,
-        "total_correct": total_correct_questions,
-        "total_questions": total_questions,
-    }
+    return {"accuracy": accuracy, "total_correct": correct, "total_questions": total}
 
 
 def batch_calculate_multiple_choice_option_probabilities(
     model: PeftModel,
     tokenizer: PreTrainedTokenizer,
-    topics: list[str],
     stems: list[str],
     options_list: list[list[str]],
 ) -> list[list[float]]:
     alphabet = list(string.ascii_uppercase)
+    
+    all_options: list[list[_Option]] = []
+    for options in options_list:
+        tagged = []
+        for j, opt in enumerate(options):
+            tag = alphabet[j]
+            ids = tokenizer(tag, add_special_tokens=False).input_ids
+            tagged.append(_Option(opt, tag))
+        all_options.append(tagged)
 
-    all_options_with_tag: list[list[_Option]] = [
-        [_Option(option, alphabet[j]) for j, option in enumerate(options)]
-        for options in options_list
-    ]
     prompts = [
-        _apply_multiple_choice_question_template(
-            topic=topics[i], stem=stems[i], options=options_with_tag
-        )
-        for i, options_with_tag in enumerate(all_options_with_tag)
+        _apply_multiple_choice_question_template(stem=stem, options=opts)
+        for stem, opts in zip(stems, all_options)
     ]
 
     outputs = _batch_one_token_inference(model, tokenizer, prompts)
-
-    all_probabilities: list[list[float]] = []
-
-    for i, output_logits in enumerate(iterable=outputs.logits):
-        options_with_tag = all_options_with_tag[i]
-
-        option_ids = [
-            tokenizer(
-                option_with_tag.tag,
-                add_special_tokens=False,
-            ).input_ids[0]  # option tag is always only one token => one token id
-            for option_with_tag in options_with_tag
+    all_probs: list[list[float]] = []
+    for logits, opts in zip(outputs.logits, all_options):
+        last_token_logits = logits[-1]
+        
+        tag_ids = [
+            tokenizer(opt.tag, add_special_tokens=False).input_ids[0]
+            for opt in opts
         ]
+        
+        option_logits = torch.tensor([last_token_logits[id].item() for id in tag_ids])
+        probs = torch.nn.functional.softmax(option_logits.float(), dim=0).cpu().numpy()
+        all_probs.append(probs)
 
-        prediction_logits = output_logits[-1]
-        options_logits = [prediction_logits[id] for id in option_ids]
-
-        probabilities = (
-            torch.nn.functional.softmax(
-                torch.tensor(options_logits).float(),
-                dim=0,
-            )
-            .detach()
-            .cpu()
-            .numpy()
-        )
-
-        all_probabilities.append(probabilities)
-
-    return all_probabilities
-
-
-def _batch_one_token_inference(
-    model: PeftModel, tokenizer: PreTrainedTokenizer, prompts: list[str]
-):
-    tokenized_prompts = tokenizer(prompts, padding=True, return_tensors="pt").to("cuda")
-
-    outputs = model(
-        tokenized_prompts["input_ids"],
-    )
-
-    return outputs
+    return all_probs
 
 
 @dataclass
@@ -132,34 +82,28 @@ class _Option:
     tag: str
 
     def __post_init__(self):
-        if not len(self.tag) == 1:
-            raise ValueError(f"'tag' must be exactly one character, got '{self.tag}'")
+        if len(self.tag) != 1:
+            raise ValueError(f"Tag must be a single character, got '{self.tag}'")
 
 
 def _apply_multiple_choice_question_template(
-    topic: str,
     stem: str,
     options: list[_Option],
 ):
-    options_line = _generate_options_line(options)
-    return _MULTIPLE_CHOICE_TEMPLATE.format(
-        topic=topic, stem=stem, options=options_line
+    options_text = "\n".join(
+        f"{opt.tag}. {opt.text}" for opt in options
+    )
+    return (
+        "The following are multiple choice questions (with answers)\n\n"
+        f"{stem}\n\n"
+        f"{options_text}\n\n"
+        "Answer: "
     )
 
 
-def _generate_options_line(options: list[_Option]):
-    return "\n".join(
-        f"{_MULTIPLE_CHOICE_OPTION_TEMPLATE.format(
-            option_letter=option.tag, option=option.text
-        )}"
-        for option in options
-    )
-
-
-_MULTIPLE_CHOICE_TEMPLATE = """The following are multiple choice questions (with answers) about {topic}.
-
-{stem}
-{options}
-Answer: """
-
-_MULTIPLE_CHOICE_OPTION_TEMPLATE = "{option_letter}. {option}"
+def _batch_one_token_inference(
+    model: PeftModel, tokenizer: PreTrainedTokenizer, prompts: list[str]
+):
+    device = model.device
+    inputs = tokenizer(prompts, padding=True, return_tensors="pt").to(device)
+    return model(inputs.input_ids)
