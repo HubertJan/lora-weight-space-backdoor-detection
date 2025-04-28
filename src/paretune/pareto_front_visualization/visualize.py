@@ -49,17 +49,16 @@ def _get_energy_metrics(ticket_id, base_model):
         if not label:
             continue
 
-        metrics.append(
-            {
-                "label": label,
-                "energy": config.get("energy"),
-                "logloss": config.get("logloss"),
-                "bertscore_precision": config.get("bertscore_precision"),
-                "bertscore_f1": config.get("bertscore_f1"),
-                "bertscore_recall": config.get("bertscore_recall"),
-                "llmjudge": config.get("llmjudge"),
-            },
-        )
+        metrics.append({
+            "name": config.get("name"),
+            "label": label,
+            "energy": config.get("energy"),
+            "logloss": config.get("logloss"),
+            "bertscore_precision": config.get("bertscore_precision"),
+            "bertscore_f1": config.get("bertscore_f1"),
+            "bertscore_recall": config.get("bertscore_recall"),
+            "llmjudge": config.get("llmjudge")
+        })
 
     return metrics
 
@@ -75,7 +74,12 @@ def generate_pareto_scatter(ticket_id: str, base_model: str) -> None:
         "llmjudge",
     ]:
         points = [
-            {"energy": m["energy"], metric_key: m[metric_key], "label": m["label"]}
+            {
+                "energy": m["energy"],
+                metric_key: m[metric_key],
+                "label": m["label"],
+                "adapter": m["name"]
+            }
             for m in metrics
             if m.get("energy") is not None and m.get(metric_key) is not None
         ]
@@ -106,13 +110,14 @@ def generate_pareto_scatter(ticket_id: str, base_model: str) -> None:
     )
     with open(output_csv_file, "w", newline="") as csvfile:
         fieldnames = [
+            "name",
             "label",
             "energy",
             "logloss",
             "bertscore_precision",
             "bertscore_f1",
             "bertscore_recall",
-            "llmjudge",
+            "llmjudge"
         ]
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()

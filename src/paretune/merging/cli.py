@@ -80,8 +80,8 @@ def merge(  # noqa: PLR0913
     ] = None,
     density: Annotated[
         float,
-        typer.Option(help="The density for peft merging."),
-    ] = 0.0,
+        typer.Option(help="The density for peft merging, which is the ratio of how many adapter weights to keep."),
+    ] = 1.0,
 ) -> None:
     adapter_trained_resources = [
         TrainedResource.load_trained_resource(trained_resource_key)
