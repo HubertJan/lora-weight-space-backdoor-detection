@@ -1,5 +1,8 @@
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # TODO: Rework the whole env variable system.
 # Env variable should NOT be loaded when loading a python module

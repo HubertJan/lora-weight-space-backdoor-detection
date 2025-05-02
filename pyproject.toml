@@ -20,6 +20,7 @@ dependencies = [
   "bert-score (>=0.3.13,<0.4.0)",
   "dotenv (>=0.9.9,<0.10.0)",
   "kaggle (>=1.7.4.2,<2.0.0.0)",
+  "nltk (>=3.9.1,<4.0.0)",
 ]
 description = ""
 name = "paretune"
