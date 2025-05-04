@@ -65,8 +65,7 @@ def merge_datasets(
                 seed,
             )
             if len(sampled_dataset) != sample_count * split_ratio[i]:
-                # Improve error
-                _LOGGER.error("Unable")
+                _LOGGER.error("Unable to sample %d examples from %s", sample_count, split)
                 raise typer.Exit
             sampled_dataset_dict[split] = sampled_dataset
         sampled_datasets.append(DatasetDict(sampled_dataset_dict))

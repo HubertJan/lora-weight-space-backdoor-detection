@@ -11,11 +11,12 @@ from paretune.shared.profiler.profiler import NvidiaProfiler
 from paretune.shared.storage.cluster_utils import load_dataset
 from paretune.shared.storage.naming import build_finetuning_trained_resource_name
 from paretune.shared.trained_resource import TrainedResource
+from paretune.shared.enums import DatasetFormat
 from paretune.training.dataset_split_handler import (
     determine_dataset_split,
     select_dataset_split,
 )
-from paretune.training.enums import DatasetFormat, FinetuningMethod
+from paretune.training.enums import FinetuningMethod
 from paretune.training.finetuning_methods.finetune_model_on_question_answer import (
     finetune_model_on_question_answer,
 )
@@ -130,7 +131,7 @@ def train(  # noqa: PLR0913
     # TODO: I would refactor this. Maybe do the serialization somewhere else and change the output format?
     trained_config = {
         "method": "training",
-        "name": trained_resource_key,
+        "name": trained_resource.key,
         "base_model": str(base_model_type),
         "dataset": dataset_key,
         "lora": lora,

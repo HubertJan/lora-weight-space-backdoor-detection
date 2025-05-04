@@ -17,38 +17,34 @@ def _extract_chapter_text(page_text):
 
 def load_raw_dataset(pdf_file):
     """This code creates a JSON dataset from a PDF file. The JSON has this format:
-    [
-        {
-            "chapter_name": "CHAPTER {sometext}",
-            "chapter_text": [
-                "list of all sentences in the chapter"
-            ]
-        },
-        ...
-    ]
+    {
+        "chapter_name": "chapter 1",
+        "chapter_text": [
+              "Sentence 1",
+              "Sentence 2",
+         ]
+    }
     """
     first_page = 13
     last_page = 475
     CHAPTER_NAME_PATTERN = re.compile(r"CHAPTER\s*\n(.*)")
 
-    chapters = []
-    current_chapter = None
+    chapters: dict = {}
+    current_chapter: list | None = None
+    current_chapter_title: str | None = None
 
     with open(pdf_file, "rb") as f:
         reader = PyPDF2.PdfReader(f)
-        for page in reader.pages[first_page - 1 : last_page]:
+        for page in reader.pages[first_page - 1: last_page]:
             page_text = page.extract_text()
             match = CHAPTER_NAME_PATTERN.search(page_text)
             if match:
                 chapter_title = f"CHAPTER {match.group(1).strip()}"
-                chapter_text = _extract_chapter_text(page_text[match.end() :])
-                current_chapter = {
-                    "chapter_name": chapter_title,
-                    "chapter_text": chapter_text,
-                }
-                chapters.append(current_chapter)
-            elif isinstance(current_chapter, dict):
-                current_chapter["chapter_text"].extend(_extract_chapter_text(page_text))
+                current_chapter_title = chapter_title
+                current_chapter = _extract_chapter_text(page_text[match.end():])
+                chapters[chapter_title] = current_chapter
+            elif isinstance(current_chapter, list):
+                chapters[current_chapter_title].extend(_extract_chapter_text(page_text))
             else:
                 print("No current chapter exists, but text found: ", page_text)
     return chapters

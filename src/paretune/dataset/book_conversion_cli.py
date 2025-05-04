@@ -8,6 +8,7 @@ from paretune.dataset.book_convertion import load_book_files
 from paretune.shared.logging import setup_logger
 from paretune.shared.storage.cluster_utils import get_datasets_shared_directory
 from paretune.shared.storage.naming import append_prefix_to_name
+from paretune.shared.enums import DatasetFormat
 
 app = typer.Typer()
 
@@ -22,6 +23,10 @@ def create_book_dataset(  # noqa: PLR0913
             help=("Name of the resulting dataset"),
         ),
     ],
+    dataset_format: Annotated[
+        DatasetFormat,
+        typer.Option(case_sensitive=False),
+    ] = DatasetFormat.QUESTION_ANSWER,
     train_file: Annotated[
         str | None,
         typer.Option(
@@ -68,10 +73,10 @@ def create_book_dataset(  # noqa: PLR0913
     ] = "This is the beginning of the book",
 ) -> None:
     dataset = load_book_files(
+        dataset_format,
         train_file,
         test_file,
         validation_file,
-        book_process_type,
         book_process_type,
         target_words_per_chunk,
         first_question,
