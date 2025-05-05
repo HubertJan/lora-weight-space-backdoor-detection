@@ -33,7 +33,7 @@ python paretune/evaluation/cli.py --modes accuracy --base_model llama3 --dataset
 ```
 
 ## Output
-- Accuracy and energy results are logged and stored in `trained_config.json` in the shared cluster resources in `trained_models/{model_name}`.
+- Accuracy and energy results are logged and stored in `trained_config.json` in the cluster group share in `trained_models/{model_name}`.
 - Visualization results are generated for energy vs. accuracy trade-offs and stored in `paretune/results`.
 
 ## Running Energy Profiling Separately

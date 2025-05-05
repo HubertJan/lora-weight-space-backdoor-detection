@@ -3,16 +3,14 @@ from typing import Annotated
 
 import typer
 
+from paretune.core.base_models import llama3
+from paretune.core.logging import setup_logger
 from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
     SingleModelAccuracyMetric,
     evaluate_model_by_single_model_accuracy_metrics,
 )
-from paretune.shared.base_models import llama3
-from paretune.shared.dataset import (
-    load_dataset,
-)
-from paretune.shared.logging import setup_logger
-from paretune.shared.trained_resource import TrainedResource
+from paretune.storage.dataset import load_dataset
+from paretune.storage.trained_resource import TrainedResource
 
 _LOGGER = setup_logger(__name__)
 

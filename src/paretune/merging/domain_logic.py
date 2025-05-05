@@ -2,9 +2,9 @@ from enum import StrEnum
 
 from peft import PeftModel
 
-from paretune.shared.base_models import llama3
-from paretune.shared.profiler.profiler import NvidiaProfiler
-from paretune.shared.trained_resource import TrainedResource
+from paretune.core.base_models import llama3
+from paretune.core.profiler.profiler import NvidiaProfiler
+from paretune.storage.trained_resource import TrainedResource
 
 
 class MergeMethod(StrEnum):

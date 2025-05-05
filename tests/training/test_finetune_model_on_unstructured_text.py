@@ -3,7 +3,7 @@ import pathlib
 import pytest
 from datasets import Dataset, DatasetDict, load_from_disk
 
-from paretune.shared.base_models.base_models import BaseModelType
+from paretune.core.base_models.base_models import BaseModelType
 from paretune.training.enums import FinetuningMethod
 from paretune.training.finetuning_methods.finetune_model_on_unstructured_text import (
     finetune_model_on_unstructured_text,

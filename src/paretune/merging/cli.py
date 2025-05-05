@@ -4,18 +4,16 @@ import json
 from typing import Annotated
 
 import typer
-
 from dotenv import load_dotenv
-from paretune.merging.domain_logic import MergeMethod, peft_merge
-from paretune.shared.logging import setup_logger
-from paretune.shared.profiler.profiler import NvidiaProfiler
-from paretune.shared.storage.cli_helpers import (
-    clear_merging_dir,
-)
-from paretune.shared.storage.naming import build_merging_trained_resource_key
-from paretune.shared.trained_resource import TrainedResource, TrainedResourceType
 
-from paretune.shared.base_models.base_models import BaseModelType
+# Ignore warning as used by Typer
+from paretune.core.base_models.base_models import BaseModelType  # noqa: TC001
+from paretune.core.logging import setup_logger
+from paretune.core.profiler.profiler import NvidiaProfiler
+from paretune.merging.domain_logic import MergeMethod, peft_merge
+from paretune.storage.cli_helpers import clear_merging_dir
+from paretune.storage.naming import build_merging_trained_resource_key
+from paretune.storage.trained_resource import TrainedResource, TrainedResourceType
 
 _LOGGER = setup_logger(__name__)
 
@@ -53,7 +51,7 @@ def _trained_resource_keys_callback(
 
 
 @app.command()
-def merge(  # noqa: PLR0913
+def merge(
     base_model: Annotated[
         BaseModelType,
         typer.Argument(help="The pre-trained model to use for finetuning."),
@@ -80,7 +78,9 @@ def merge(  # noqa: PLR0913
     ] = None,
     density: Annotated[
         float,
-        typer.Option(help="The density for peft merging, which is the ratio of how many adapter weights to keep."),
+        typer.Option(
+            help="The density for peft merging, which is the ratio of how many adapter weights to keep.",
+        ),
     ] = 1.0,
 ) -> None:
     adapter_trained_resources = [

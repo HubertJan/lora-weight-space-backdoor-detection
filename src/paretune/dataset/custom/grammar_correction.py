@@ -1,26 +1,24 @@
-import os
-import sys
-import random
 import json
+import os
+import random
+import sys
 import zipfile
-from paretune.shared.storage.paths import get_datasets_shared_directory
-from typing import List, Dict
+
+from paretune.storage.paths import get_datasets_shared_directory
 
 
-def _load_sentence_pairs(file_path: str) -> List[Dict[str, str]]:
-    """
-    Returns a list of dictionaries with keys 'input' and 'output'.
-    """
-    sentence_pairs: List = []
+def _load_sentence_pairs(file_path: str) -> list[dict[str, str]]:
+    """Returns a list of dictionaries with keys 'input' and 'output'."""
+    sentence_pairs: list = []
     print(f"Processing {file_path}...")
     try:
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, encoding="utf-8") as f:
             for line in f:
                 parts = line.strip().split("\t")
                 if len(parts) == 2:
                     sentence_pairs.append({
                         "input": parts[0],
-                        "output": parts[1]
+                        "output": parts[1],
                     })
                 else:
                     print(f"Skipping malformed line: {line.strip()}")
@@ -30,7 +28,10 @@ def _load_sentence_pairs(file_path: str) -> List[Dict[str, str]]:
 
 
 def download_raw_dataset(sample_size: int = 100_000) -> None:
-    shared_dir = os.path.join(get_datasets_shared_directory(), '134_2025_03-15_grammar_qa_raw')
+    shared_dir = os.path.join(
+        get_datasets_shared_directory(),
+        "134_2025_03-15_grammar_qa_raw",
+    )
     os.makedirs(shared_dir, exist_ok=True)
 
     # Download dataset using Kaggle API. Unfortunately the Kagglehub.download_dataset()
@@ -43,9 +44,13 @@ def download_raw_dataset(sample_size: int = 100_000) -> None:
 
     if not os.path.exists(zip_path):
         print("Downloading dataset from Kaggle...")
-        exit_code = os.system(f"kaggle datasets download -d dariocioni/c4200m -p {shared_dir}")
+        exit_code = os.system(
+            f"kaggle datasets download -d dariocioni/c4200m -p {shared_dir}",
+        )
         if exit_code != 0:
-            sys.exit("Failed to download dataset from Kaggle. Please make sure the Kaggle API is installed and authenticated.")
+            sys.exit(
+                "Failed to download dataset from Kaggle. Please make sure the Kaggle API is installed and authenticated.",
+            )
         if not os.path.exists(zip_path):
             sys.exit(f"Expected zip file {zip_path} not found after download.")
 

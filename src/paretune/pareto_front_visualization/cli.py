@@ -1,8 +1,8 @@
 import typer
 
+from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.logging import setup_logger
 from paretune.pareto_front_visualization.visualize import generate_pareto_scatter
-from paretune.shared.base_models.base_models import BaseModelType
-from paretune.shared.logging import setup_logger
 
 _LOGGER = setup_logger(__name__)
 

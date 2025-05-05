@@ -3,7 +3,7 @@ import os
 
 import pandas as pd
 
-from paretune.shared.logging import setup_logger
+from paretune.core.logging import setup_logger
 
 _LOGGER = setup_logger(__name__)
 
@@ -14,7 +14,7 @@ def calculate_energy_metric(trained_model_id):
 
     if not os.path.exists(config_path):
         _LOGGER.info(f"No trained_config.json found in {trained_model_id}.")
-        return None
+        return
 
     with open(config_path) as f:
         config = json.load(f)
@@ -22,7 +22,7 @@ def calculate_energy_metric(trained_model_id):
     method = config.get("method")
     if not method:
         _LOGGER.info("The configuration does not specify a 'method'.")
-        return None
+        return
 
     if method == "training":
         step = "finetuning_start"
@@ -30,11 +30,11 @@ def calculate_energy_metric(trained_model_id):
         step = "merging_start"
     else:
         _LOGGER.info(f"Method '{method}' is not recognized.")
-        return None
+        return
 
     if not os.path.exists(csv_path):
         _LOGGER.info(f"No profiler.csv found in {trained_model_id}.")
-        return None
+        return
 
     df = pd.read_csv(csv_path)
     df["timestamp"] = pd.to_datetime(df["timestamp"], format="mixed", errors="coerce")
@@ -51,7 +51,7 @@ def calculate_energy_metric(trained_model_id):
 
         with open(config_path, "w") as f:
             json.dump(config, f, indent=4)
-        return None
+        return
 
     _LOGGER.info(f"No records found for step '{step}' in {csv_path}.")
-    return None
+    return

@@ -2,9 +2,7 @@ import os
 import shutil
 from pathlib import Path
 
-from paretune.shared.storage.paths import (
-    get_prompt_responses_shared_directory,
-)
+from paretune.storage.paths import get_prompt_responses_shared_directory
 
 
 def resolve_prompt_response_log_folder(prompt_response_id: str) -> Path:

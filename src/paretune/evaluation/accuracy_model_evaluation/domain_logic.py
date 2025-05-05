@@ -3,12 +3,12 @@ from enum import StrEnum
 from datasets import Dataset
 from transformers import PreTrainedModel
 
-from paretune.shared.evaluation_methods import bert_score, log_loss
-from paretune.shared.evaluation_methods.llm_judge import single_model_llm_judge
-from paretune.shared.evaluation_methods.multiple_choice import (
+from paretune.core.evaluation_methods import bert_score, log_loss
+from paretune.core.evaluation_methods.llm_judge import single_model_llm_judge
+from paretune.core.evaluation_methods.multiple_choice import (
     evaluate_by_multiple_choice,
 )
-from paretune.shared.logging import setup_logger
+from paretune.core.logging import setup_logger
 
 _LOGGER = setup_logger(__name__)
 

@@ -1,8 +1,8 @@
 from transformers import PreTrainedModel, PreTrainedTokenizer
 
-from paretune.shared.prompting import prompt_in_batch
-from paretune.shared.storage.paths import get_trained_models_shared_directory
-from paretune.shared.trained_resource import TrainedResource
+from paretune.core.prompting import prompt_in_batch
+from paretune.storage.paths import get_trained_models_shared_directory
+from paretune.storage.trained_resource import TrainedResource
 
 
 def run_chat(

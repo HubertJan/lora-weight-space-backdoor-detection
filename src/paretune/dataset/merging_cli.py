@@ -4,11 +4,11 @@ from typing import Annotated
 import typer
 from datasets import DatasetDict, concatenate_datasets
 
+from paretune.core.logging import setup_logger
 from paretune.dataset.splitting import TrainValidationTestSplit
-from paretune.shared.dataset import sample_dataset
-from paretune.shared.logging import setup_logger
-from paretune.shared.storage.cluster_utils import get_datasets_shared_directory
-from paretune.shared.storage.naming import append_prefix_to_name
+from paretune.storage.dataset import sample_dataset
+from paretune.storage.naming import append_prefix_to_name
+from paretune.storage.paths import get_datasets_shared_directory
 
 app = typer.Typer()
 
@@ -29,7 +29,7 @@ def merge_datasets(
         typer.Option(
             help=(
                 "List of dataset names (must follow {ticket_id}_{yyyy-mm-dd}_name) "
-                "to merge from the shared directory."
+                "to merge from the group share directory."
             ),
         ),
     ] = None,

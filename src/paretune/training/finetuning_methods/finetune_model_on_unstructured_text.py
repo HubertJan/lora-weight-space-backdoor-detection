@@ -4,9 +4,9 @@ from peft import LoraConfig, prepare_model_for_kbit_training
 from transformers import BitsAndBytesConfig, PreTrainedModel
 from trl import SFTConfig, SFTTrainer
 
-from paretune.shared.base_models.base_models import BaseModelType
-from paretune.shared.base_models.llama3 import setup_base_model, setup_tokenizer
-from paretune.shared.profiler.profiler import NvidiaProfiler
+from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.base_models.llama3 import setup_base_model, setup_tokenizer
+from paretune.core.profiler.profiler import NvidiaProfiler
 from paretune.training.enums import FinetuningMethod
 
 

@@ -4,7 +4,7 @@ import os
 
 import plotly.express as px
 
-from paretune.shared.storage.paths import get_trained_models_shared_directory
+from paretune.storage.paths import get_trained_models_shared_directory
 
 
 def _get_energy_metrics(ticket_id, base_model):
@@ -57,7 +57,7 @@ def _get_energy_metrics(ticket_id, base_model):
             "bertscore_precision": config.get("bertscore_precision"),
             "bertscore_f1": config.get("bertscore_f1"),
             "bertscore_recall": config.get("bertscore_recall"),
-            "llmjudge": config.get("llmjudge")
+            "llmjudge": config.get("llmjudge"),
         })
 
     return metrics
@@ -78,7 +78,7 @@ def generate_pareto_scatter(ticket_id: str, base_model: str) -> None:
                 "energy": m["energy"],
                 metric_key: m[metric_key],
                 "label": m["label"],
-                "adapter": m["name"]
+                "adapter": m["name"],
             }
             for m in metrics
             if m.get("energy") is not None and m.get(metric_key) is not None
@@ -117,7 +117,7 @@ def generate_pareto_scatter(ticket_id: str, base_model: str) -> None:
             "bertscore_precision",
             "bertscore_f1",
             "bertscore_recall",
-            "llmjudge"
+            "llmjudge",
         ]
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()

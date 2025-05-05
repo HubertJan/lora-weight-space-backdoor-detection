@@ -1,7 +1,7 @@
 import typer
 from datasets import Dataset, DatasetDict, concatenate_datasets
 
-from paretune.shared.logging import setup_logger
+from paretune.core.logging import setup_logger
 from paretune.training.dataset_validation import has_split_named, is_split_dataset
 
 _LOGGER = setup_logger(__name__)

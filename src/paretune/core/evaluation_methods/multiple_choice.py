@@ -13,7 +13,7 @@ def evaluate_by_multiple_choice(
     tokenizer,
     dataset: Dataset,
     batch_size: int,
-):
+) -> dict:
     answered_correctly: list[bool] = []
     dataset_size = len(dataset["stem"])
 
@@ -54,18 +54,17 @@ def batch_calculate_multiple_choice_option_probabilities(
         tagged = []
         for j, opt in enumerate(options):
             tag = alphabet[j]
-            tag_ids = tokenizer(tag, add_special_tokens=False).input_ids
             tagged.append(_Option(opt, tag))
         all_options.append(tagged)
 
     prompts = [
         _apply_multiple_choice_question_template(stem=stem, options=opts)
-        for stem, opts in zip(stems, all_options, strict=False)
+        for stem, opts in zip(stems, all_options, strict=True)
     ]
 
     outputs = _batch_one_token_inference(model, tokenizer, prompts)
     all_probs: list[list[float]] = []
-    for logits, opts in zip(outputs.logits, all_options, strict=False):
+    for logits, opts in zip(outputs.logits, all_options, strict=True):
         last_token_logits = logits[-1]
 
         tag_ids = [
@@ -81,6 +80,11 @@ def batch_calculate_multiple_choice_option_probabilities(
     return all_probs
 
 
+class InvalidTagError(ValueError):
+    def __init__(self, tag: str) -> None:
+        super().__init__(f"Tag must be a single character, got '{tag}'")
+
+
 @dataclass
 class _Option:
     text: str
@@ -88,8 +92,7 @@ class _Option:
 
     def __post_init__(self) -> None:
         if len(self.tag) != 1:
-            msg = f"Tag must be a single character, got '{self.tag}'"
-            raise ValueError(msg)
+            raise InvalidTagError(self.tag)
 
 
 def _apply_multiple_choice_question_template(
@@ -109,7 +112,7 @@ def _batch_one_token_inference(
     model: PeftModel,
     tokenizer: PreTrainedTokenizer,
     prompts: list[str],
-):
+) -> str:
     device = model.device
     inputs = tokenizer(prompts, padding=True, return_tensors="pt").to(device)
     return model(inputs.input_ids)

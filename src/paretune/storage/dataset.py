@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from datasets import Dataset, DatasetDict, load_from_disk
 
-from paretune.shared.storage.cluster_utils import get_datasets_shared_directory
+from paretune.storage.paths import get_datasets_shared_directory
 
 
 def load_dataset(dataset_id: str) -> DatasetDict | Dataset:

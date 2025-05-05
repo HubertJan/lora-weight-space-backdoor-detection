@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from paretune.shared.prompt_response_log import PromptResponseLog
+from paretune.core.prompt_response_log import PromptResponseLog
 
 
 @dataclass

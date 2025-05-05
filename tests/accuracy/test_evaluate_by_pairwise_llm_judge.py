@@ -1,8 +1,8 @@
 import pytest
 from datasets import Dataset
 
-from paretune.shared.base_models import llama3
-from paretune.shared.evaluation_methods.llm_judge.pairwise_llm_judge import (
+from paretune.core.base_models import llama3
+from paretune.core.evaluation_methods.llm_judge.pairwise_llm_judge import (
     evaluate_by_win_rate_pairwise_llm_judge,
 )
 

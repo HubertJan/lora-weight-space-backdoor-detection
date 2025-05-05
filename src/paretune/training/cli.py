@@ -4,26 +4,25 @@ from typing import Annotated
 
 import typer
 
-from paretune.shared.base_models.base_models import BaseModelType
-from paretune.shared.cli_parameters import DatasetKey
-from paretune.shared.logging import setup_logger
-from paretune.shared.profiler.profiler import NvidiaProfiler
-from paretune.shared.storage.cluster_utils import load_dataset
-from paretune.shared.storage.naming import build_finetuning_trained_resource_name
-from paretune.shared.trained_resource import TrainedResource
-from paretune.shared.enums import DatasetFormat
+from paretune.cli_utils.cli_parameters import DatasetKey
+from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.logging import setup_logger
+from paretune.core.profiler.profiler import NvidiaProfiler
+from paretune.storage.cluster_utils import load_dataset
+from paretune.storage.dataset import sample_dataset
+from paretune.storage.naming import build_finetuning_trained_resource_name
+from paretune.storage.trained_resource import TrainedResource
 from paretune.training.dataset_split_handler import (
     determine_dataset_split,
     select_dataset_split,
 )
-from paretune.training.enums import FinetuningMethod
+from paretune.training.enums import DatasetFormat, FinetuningMethod
 from paretune.training.finetuning_methods.finetune_model_on_question_answer import (
     finetune_model_on_question_answer,
 )
 from paretune.training.finetuning_methods.finetune_model_on_unstructured_text import (
     finetune_model_on_unstructured_text,
 )
-from src.paretune.shared.dataset import sample_dataset
 
 _LOGGER = setup_logger(__name__)
 

@@ -6,8 +6,8 @@ from itertools import combinations
 from dataclasses_json import dataclass_json
 from openai import AsyncOpenAI
 
-from paretune.shared.evaluation_methods.comparison_data import ComparisonData
-from paretune.shared.evaluation_methods.llm_judge.open_ai import fetch_completion
+from paretune.core.evaluation_methods.comparison_data import ComparisonData
+from paretune.core.evaluation_methods.llm_judge.open_ai import fetch_completion
 
 
 class ComparisonResult(StrEnum):

@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from torch.autograd.profiler_util import FunctionEvent
 from torch.profiler import ProfilerActivity, profile
 
-from paretune.shared.profiler.multiprocessing_util import (
+from paretune.core.profiler.multiprocessing_util import (
     FileCacheResultHandler,
     MPQueueResultHandler,
     ResultHandler,
@@ -293,8 +293,8 @@ class NvidiaProfiler(Profiler):
         should_run,
         started,
         stopped,
-        result_handler: ResultHandler, 
-        current_record_step, 
+        result_handler: ResultHandler,
+        current_record_step,
         interval: int,
     ) -> None:
         """Use this static method for the separate profiling process.

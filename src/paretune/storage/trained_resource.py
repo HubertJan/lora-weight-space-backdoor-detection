@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from peft import PeftModel
 
-from paretune.shared.storage.paths import get_trained_models_shared_directory
+from paretune.storage.paths import get_trained_models_shared_directory
 
 if TYPE_CHECKING:
     from transformers import PreTrainedModel

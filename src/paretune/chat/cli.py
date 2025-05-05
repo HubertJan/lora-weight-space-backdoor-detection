@@ -3,9 +3,9 @@ from typing import Annotated
 import typer
 
 from paretune.chat.chat import run_chat
-from paretune.shared.base_models import llama3
-from paretune.shared.base_models.base_models import BaseModelType
-from paretune.shared.logging import setup_logger
+from paretune.core.base_models import llama3
+from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.logging import setup_logger
 
 app = typer.Typer()
 

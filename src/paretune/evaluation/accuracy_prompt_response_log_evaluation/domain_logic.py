@@ -5,12 +5,12 @@ from pathlib import Path
 
 from openai import AsyncOpenAI
 
-from paretune.shared.evaluation_methods.comparison_data import ComparisonData
-from paretune.shared.evaluation_methods.llm_judge.pairwise_llm_judge import (
+from paretune.core.evaluation_methods.comparison_data import ComparisonData
+from paretune.core.evaluation_methods.llm_judge.pairwise_llm_judge import (
     evaluate_by_win_rate_pairwise_llm_judge,
 )
-from paretune.shared.logging import setup_logger
-from paretune.shared.storage.paths import get_evaluation_runs_shared_directory
+from paretune.core.logging import setup_logger
+from paretune.storage.paths import get_evaluation_runs_shared_directory
 
 _LOGGER = setup_logger(__name__)
 

@@ -1,7 +1,7 @@
 from transformers import PreTrainedTokenizer
 from trl import DataCollatorForCompletionOnlyLM
 
-from paretune.shared.base_models import llama3
+from paretune.core.base_models import llama3
 
 
 def generate_training_dict(question: str, answer: str) -> dict:

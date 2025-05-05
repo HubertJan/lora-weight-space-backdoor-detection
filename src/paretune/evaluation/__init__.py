@@ -1,9 +1,9 @@
 import typer
 
-from paretune.evaluation.accuracy_log_evaluation.cli import (
+from paretune.evaluation.accuracy_model_evaluation.cli import app as evaluate_model_app
+from paretune.evaluation.accuracy_prompt_response_log_evaluation.cli import (
     app as evaluate_prompt_response_log_app,
 )
-from paretune.evaluation.accuracy_model_evaluation.cli import app as evaluate_model_app
 
 evaluation_app = typer.Typer()
 

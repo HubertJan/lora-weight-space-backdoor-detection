@@ -2,22 +2,24 @@ from typing import Annotated
 
 import typer
 
-from paretune.evaluation.accuracy_log_evaluation.domain_logic import (
+from paretune.core.evaluation_methods.comparison_data import (
+    build_comparison_data_from_prompt_response_logs,
+)
+from paretune.evaluation.accuracy_prompt_response_log_evaluation.domain_logic import (
     AccuracyMetric,
     evaluate_model_accuracy_by_prompts,
 )
-from paretune.evaluation.accuracy_log_evaluation.filter_out import filter_out_none
-from paretune.shared.dataset import load_train_test_validation_dataset_dict
-from paretune.shared.evaluation_methods.comparison_data import (
-    build_comparison_data_from_prompt_response_logs,
+from paretune.evaluation.accuracy_prompt_response_log_evaluation.filter_out import (
+    filter_out_none,
 )
-from paretune.shared.prompt_response_log import load_prompt_response_log
+from paretune.storage.dataset import load_train_test_validation_dataset_dict
+from paretune.storage.prompt_response_log import load_prompt_response_log
 
 app = typer.Typer()
 
 
 @app.command("log")
-def evaluate_prompt_response_log(
+def evaluate_prompt_response_log(  # noqa: PLR0913
     dataset: Annotated[
         str | None,
         typer.Argument(

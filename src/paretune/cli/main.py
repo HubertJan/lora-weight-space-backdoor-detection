@@ -1,16 +1,14 @@
 import typer
 
 from paretune.chat.cli import app as chat_cli
+from paretune.core.logging import setup_logger
 from paretune.dataset import dataset_app
 from paretune.energy_file_evaluation.cli import app as energy_cli
 from paretune.evaluation import evaluation_app
 from paretune.merging.cli import app as merging_cli
 from paretune.pareto_front_visualization.cli import app as visualization_cli
 from paretune.prompting.cli import app as prompting_cli
-from paretune.shared.logging import setup_logger
-from paretune.shared.storage.paths import (
-    migrate_huggingface_cache_directory_to_shared_disk,
-)
+from paretune.storage.paths import migrate_huggingface_cache_directory_to_shared_disk
 from paretune.training.cli import app as training_cli
 
 _LOGGER = setup_logger(__name__)

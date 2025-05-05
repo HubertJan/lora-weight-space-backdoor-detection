@@ -3,7 +3,7 @@ import statistics
 import transformers
 from evaluate import load
 
-from paretune.shared.prompting import prompt_in_batch
+from paretune.core.prompting import prompt_in_batch
 
 
 def bert_score(

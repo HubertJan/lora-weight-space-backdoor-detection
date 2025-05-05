@@ -2,9 +2,9 @@ from typing import Annotated
 
 import typer
 
+from paretune.core.logging import setup_logger
 from paretune.energy_file_evaluation.domain_logic import calculate_energy_metric
-from paretune.shared.logging import setup_logger
-from paretune.shared.trained_resource import TrainedResource
+from paretune.storage.trained_resource import TrainedResource
 
 _LOGGER = setup_logger(__name__)
 
@@ -22,4 +22,6 @@ def energy_metric(
         ),
     ],
 ) -> None:
-    calculate_energy_metric(str(TrainedResource.load_trained_resource(trained_resource_key).path))
+    calculate_energy_metric(
+        str(TrainedResource.load_trained_resource(trained_resource_key).path),
+    )

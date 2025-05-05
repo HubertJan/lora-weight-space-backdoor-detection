@@ -6,11 +6,11 @@ from dataclasses import asdict, dataclass
 
 from openai import AsyncOpenAI
 
-from paretune.shared.evaluation_methods.llm_judge.open_ai import (
+from paretune.core.evaluation_methods.llm_judge.open_ai import (
     fetch_completion,
     gather_async_tasks,
 )
-from paretune.shared.prompting import prompt_in_batch
+from paretune.core.prompting import prompt_in_batch
 
 JUDGE_SYSTEM_PRMPT = """
 You will be given a user_question, a system_answer, and a correct_solution.

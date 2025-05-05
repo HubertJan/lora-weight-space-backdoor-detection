@@ -30,6 +30,6 @@ python paretune/training/cli.py --base_model llama3 --name 108_2025-03-06_adapte
 
 ## Extending for More Model Support
 To extend support for additional pretrained models, follow these steps:
-1. Add a new `ModelSpecificHelper` subclass inside `paretune/shared/model_specific_helper`, implementing the corresponding logic.
-2. Import this class in `paretune/shared/model_specific_helper/__init__.py`.
-3. Add the new model to `paretune/shared/preparation/prepare_pretrained` in the `BaseModelTypes` and update the `get_model_specific_helper` function accordingly.
+1. Add a new `ModelSpecificHelper` subclass inside `paretune/core/model_specific_helper`, implementing the corresponding logic.
+2. Import this class in `paretune/core/model_specific_helper/__init__.py`.
+3. Add the new model to `paretune/core/preparation/prepare_pretrained` in the `BaseModelTypes` and update the `get_model_specific_helper` function accordingly.

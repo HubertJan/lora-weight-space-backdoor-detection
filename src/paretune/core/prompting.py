@@ -2,7 +2,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoTokenizer
 
-from paretune.shared.base_models.llama3_question_answer_chat_template import (
+from paretune.core.base_models.llama3_question_answer_chat_template import (
     calculate_encoded_assistant_header_tokens,
 )
 

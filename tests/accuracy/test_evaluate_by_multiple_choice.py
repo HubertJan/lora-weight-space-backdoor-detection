@@ -1,10 +1,8 @@
 import pytest
 from datasets import Dataset
 
-from paretune.shared.base_models import llama3
-from paretune.shared.evaluation_methods.multiple_choice import (
-    evaluate_by_multiple_choice,
-)
+from paretune.core.base_models import llama3
+from paretune.core.evaluation_methods.multiple_choice import evaluate_by_multiple_choice
 
 pytestmark = [pytest.mark.evaluate_by_multiple_choice]
 
@@ -25,9 +23,9 @@ def multiple_choice_dataset() -> Dataset:
             ["Au", "Ag", "Fe", "Cu"],
         ],
         "correct_option_indices": [
-            [0],
-            [0],
-            [0],
+            1,
+            1,
+            1,
         ],
     }
 

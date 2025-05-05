@@ -1,7 +1,7 @@
 import pytest
 
-from paretune.shared.base_models import llama3
-from paretune.shared.prompting import prompt_in_batch
+from paretune.core.base_models import llama3
+from paretune.core.prompting import prompt_in_batch
 
 pytestmark = [pytest.mark.batch_prompt_model]
 

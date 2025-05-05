@@ -3,7 +3,7 @@ from pathlib import Path
 
 from datasets import DatasetDict, concatenate_datasets, load_dataset
 
-from paretune.shared.logging import setup_logger
+from paretune.core.logging import setup_logger
 
 _LOGGER = setup_logger(__name__)
 

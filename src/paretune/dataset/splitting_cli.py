@@ -4,14 +4,14 @@ from typing import Annotated
 import typer
 from datasets import DatasetDict
 
+from paretune.core.logging import setup_logger
 from paretune.dataset.splitting import (
     is_resplit_required,
     load_dataset_splits_from_files,
     re_split,
 )
-from paretune.shared.logging import setup_logger
-from paretune.shared.storage.cluster_utils import get_datasets_shared_directory
-from paretune.shared.storage.naming import append_prefix_to_name
+from paretune.storage.naming import append_prefix_to_name
+from paretune.storage.paths import get_datasets_shared_directory
 
 app = typer.Typer()
 
