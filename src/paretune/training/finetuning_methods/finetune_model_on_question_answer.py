@@ -1,4 +1,6 @@
 import torch
+from benchmark.evaluation.energy_evaluation import extrapolate_training_flops
+from benchmark.profiler import NvidiaProfiler
 from datasets import DatasetDict
 from peft import LoraConfig, prepare_model_for_kbit_training
 from transformers import BitsAndBytesConfig, PreTrainedModel
@@ -6,7 +8,6 @@ from trl import SFTConfig, SFTTrainer
 
 from paretune.core.base_models import llama3, llama3_question_answer_chat_template
 from paretune.core.base_models.base_models import BaseModelType
-from paretune.core.profiler.profiler import NvidiaProfiler
 from paretune.training.enums import FinetuningMethod
 
 
@@ -21,7 +22,7 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
     profiler: NvidiaProfiler | None = None,
     *,  # Ensure all following arguments are keyword-only
     use_quantization: bool = False,
-) -> PreTrainedModel:
+) -> tuple[PreTrainedModel, float]:
     assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
     templated_train_dataset = dataset.map(
         lambda data: llama3_question_answer_chat_template.generate_training_dict(
@@ -89,6 +90,19 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
         data_collator=collator,
     )
 
+    # TODO: Note that the number of tokens per sequence is hardcoded to 265
+    # for now. We should probably calculate this from the dataset
+    # and the tokenizer.
+    total_flops = extrapolate_training_flops(
+        model,
+        tokenizer,
+        num_training_samples=len(templated_train_dataset),
+        num_tokens_per_sequence=265,
+        batch_size=batch_size,
+        num_epochs=trainer_args.num_train_epochs,
+        num_gradient_accumulation_steps=trainer_args.gradient_accumulation_steps,
+    )
+
     if profiler:
         profiler.record_step("finetuning_start")
 
@@ -97,4 +111,4 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
     if profiler:
         profiler.record_step("finetuning_end")
 
-    return model
+    return model, total_flops

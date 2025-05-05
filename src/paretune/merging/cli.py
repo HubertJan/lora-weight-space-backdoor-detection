@@ -4,12 +4,12 @@ import json
 from typing import Annotated
 
 import typer
+from benchmark.profiler import NvidiaProfiler
 from dotenv import load_dotenv
 
 # Ignore warning as used by Typer
 from paretune.core.base_models.base_models import BaseModelType  # noqa: TC001
 from paretune.core.logging import setup_logger
-from paretune.core.profiler.profiler import NvidiaProfiler
 from paretune.merging.domain_logic import MergeMethod, peft_merge
 from paretune.storage.cli_helpers import clear_merging_dir
 from paretune.storage.naming import build_merging_trained_resource_key

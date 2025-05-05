@@ -1,9 +1,9 @@
 from enum import StrEnum
 
+from benchmark.profiler import NvidiaProfiler
 from peft import PeftModel
 
 from paretune.core.base_models import llama3
-from paretune.core.profiler.profiler import NvidiaProfiler
 from paretune.storage.trained_resource import TrainedResource
 
 

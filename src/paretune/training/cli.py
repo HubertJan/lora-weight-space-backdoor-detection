@@ -3,20 +3,20 @@ import sys
 from typing import Annotated
 
 import typer
+from benchmark.profiler import NvidiaProfiler
 
 from paretune.cli_utils.cli_parameters import DatasetKey
 from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.enums import DatasetFormat
 from paretune.core.logging import setup_logger
-from paretune.core.profiler.profiler import NvidiaProfiler
-from paretune.storage.cluster_utils import load_dataset
-from paretune.storage.dataset import sample_dataset
+from paretune.storage.dataset import load_dataset, sample_dataset
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.dataset_split_handler import (
     determine_dataset_split,
     select_dataset_split,
 )
-from paretune.training.enums import DatasetFormat, FinetuningMethod
+from paretune.training.enums import FinetuningMethod
 from paretune.training.finetuning_methods.finetune_model_on_question_answer import (
     finetune_model_on_question_answer,
 )
@@ -93,7 +93,7 @@ def train(  # noqa: PLR0913
         match dataset_format:
             case DatasetFormat.QUESTION_ANSWER:
                 _LOGGER.info("Starting model finetuning...")
-                model = finetune_model_on_question_answer(
+                model, total_flops = finetune_model_on_question_answer(
                     dataset=dataset,
                     base_model_type=base_model_type,
                     cache_directory=trained_resource.path,
@@ -106,7 +106,7 @@ def train(  # noqa: PLR0913
                 )
             case DatasetFormat.UNSTRUCTURED_TEXT:
                 _LOGGER.info("Starting model finetuning...")
-                model = finetune_model_on_unstructured_text(
+                model, total_flops = finetune_model_on_unstructured_text(
                     dataset=dataset,
                     base_model_type=base_model_type,
                     cache_directory=trained_resource.path,
@@ -139,6 +139,7 @@ def train(  # noqa: PLR0913
         "seed": seed,
         "split": split,
         "format": str(dataset_format),
+        "total_flops": total_flops,
     }
     with (trained_resource.trained_config_path).open("w") as f:
         json.dump(trained_config, f, indent=4)
