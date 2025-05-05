@@ -19,20 +19,15 @@ def multiple_choice_dataset() -> Dataset:
             "Which planet is known as the Red Planet?",
             "What is the chemical symbol for gold?",
         ],
-        "correct_option": [
-            "Paris",
-            "Mars",
-            "Au",
+        "options": [
+            ["Paris", "London", "Berlin", "Madrid"],
+            ["Mars", "Venus", "Jupiter", "Mercury"],
+            ["Au", "Ag", "Fe", "Cu"],
         ],
-        "incorrect_option": [
-            ["London", "Berlin", "Madrid"],
-            ["Venus", "Jupiter", "Mercury"],
-            ["Ag", "Fe", "Cu"],
-        ],
-        "topics": [
-            "Geography",
-            "Planets",
-            "Chemistry",
+        "correct_option_indices": [
+            [0],
+            [0],
+            [0],
         ],
     }
 

@@ -9,8 +9,7 @@ from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
 )
 from paretune.shared.base_models import llama3
 from paretune.shared.dataset import (
-    TrainTestValidationDatasetSampleSize,
-    load_train_test_validation_dataset_dict,
+    load_dataset,
 )
 from paretune.shared.logging import setup_logger
 from paretune.shared.trained_resource import TrainedResource
@@ -94,15 +93,7 @@ def evaluate_model(  # noqa: PLR0913
         for trained_resource in trained_resources
     ]
 
-    dataset = load_train_test_validation_dataset_dict(
-        dataset,
-        TrainTestValidationDatasetSampleSize(
-            sample_size[0],
-            sample_size[1],
-            sample_size[2],
-        ),
-        seed,
-    )
+    dataset = load_dataset()
 
     evaluation_results = []
     for model, tokenizer in zip(models, tokenizers, strict=True):
@@ -119,7 +110,7 @@ def evaluate_model(  # noqa: PLR0913
     for trained_resource, evaluation_result in zip(
         trained_resources,
         evaluation_results,
-        strict=False,
+        strict=True,
     ):
         with trained_resource.trained_config_path.open("w") as f:
             json.dump(evaluation_result, f, indent=4)

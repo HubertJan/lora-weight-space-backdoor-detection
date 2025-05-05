@@ -1,10 +1,11 @@
-from dataclasses import dataclass
 import string
+from dataclasses import dataclass
+
 import numpy as np
 import torch
-from transformers import PreTrainedTokenizer
 from datasets import Dataset
 from peft import PeftModel
+from transformers import PreTrainedTokenizer
 
 
 def evaluate_by_multiple_choice(
@@ -24,10 +25,13 @@ def evaluate_by_multiple_choice(
         correct_indices = dataset["correct_option_indices"][start_index:end_index]
 
         probabilities = batch_calculate_multiple_choice_option_probabilities(
-            model, tokenizer, stems, options_list
+            model,
+            tokenizer,
+            stems,
+            options_list,
         )
 
-        for probs, correct in zip(probabilities, correct_indices):
+        for probs, correct in zip(probabilities, correct_indices, strict=True):
             answered_correctly.append(np.argmax(probs) in correct)
 
     total = len(answered_correctly)
@@ -44,32 +48,33 @@ def batch_calculate_multiple_choice_option_probabilities(
     options_list: list[list[str]],
 ) -> list[list[float]]:
     alphabet = list(string.ascii_uppercase)
-    
+
     all_options: list[list[_Option]] = []
     for options in options_list:
         tagged = []
         for j, opt in enumerate(options):
             tag = alphabet[j]
-            ids = tokenizer(tag, add_special_tokens=False).input_ids
+            tag_ids = tokenizer(tag, add_special_tokens=False).input_ids
             tagged.append(_Option(opt, tag))
         all_options.append(tagged)
 
     prompts = [
         _apply_multiple_choice_question_template(stem=stem, options=opts)
-        for stem, opts in zip(stems, all_options)
+        for stem, opts in zip(stems, all_options, strict=False)
     ]
 
     outputs = _batch_one_token_inference(model, tokenizer, prompts)
     all_probs: list[list[float]] = []
-    for logits, opts in zip(outputs.logits, all_options):
+    for logits, opts in zip(outputs.logits, all_options, strict=False):
         last_token_logits = logits[-1]
-        
+
         tag_ids = [
-            tokenizer(opt.tag, add_special_tokens=False).input_ids[0]
-            for opt in opts
+            tokenizer(opt.tag, add_special_tokens=False).input_ids[0] for opt in opts
         ]
-        
-        option_logits = torch.tensor([last_token_logits[id].item() for id in tag_ids])
+
+        option_logits = torch.tensor([
+            last_token_logits[tag_id].item() for tag_id in tag_ids
+        ])
         probs = torch.nn.functional.softmax(option_logits.float(), dim=0).cpu().numpy()
         all_probs.append(probs)
 
@@ -81,18 +86,17 @@ class _Option:
     text: str
     tag: str
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if len(self.tag) != 1:
-            raise ValueError(f"Tag must be a single character, got '{self.tag}'")
+            msg = f"Tag must be a single character, got '{self.tag}'"
+            raise ValueError(msg)
 
 
 def _apply_multiple_choice_question_template(
     stem: str,
     options: list[_Option],
-):
-    options_text = "\n".join(
-        f"{opt.tag}. {opt.text}" for opt in options
-    )
+) -> str:
+    options_text = "\n".join(f"{opt.tag}. {opt.text}" for opt in options)
     return (
         "The following are multiple choice questions (with answers)\n\n"
         f"{stem}\n\n"
@@ -102,7 +106,9 @@ def _apply_multiple_choice_question_template(
 
 
 def _batch_one_token_inference(
-    model: PeftModel, tokenizer: PreTrainedTokenizer, prompts: list[str]
+    model: PeftModel,
+    tokenizer: PreTrainedTokenizer,
+    prompts: list[str],
 ):
     device = model.device
     inputs = tokenizer(prompts, padding=True, return_tensors="pt").to(device)
