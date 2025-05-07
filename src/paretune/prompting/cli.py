@@ -10,8 +10,7 @@ from paretune.core.base_models import llama3, llama3_question_answer_chat_templa
 from paretune.core.logging import setup_logger
 from paretune.core.prompt_response_log import PromptResponseEntry, PromptResponseLog
 from paretune.core.prompting import prompt_in_batches
-from paretune.storage.cluster_utils import load_dataset
-from paretune.storage.dataset import is_question_answer_dataset
+from paretune.storage.dataset import is_question_answer_dataset, load_dataset
 from paretune.storage.naming import build_prompt_response_log_key
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.dataset_split_handler import select_dataset_split

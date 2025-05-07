@@ -48,7 +48,7 @@ def merge_datasets(
 ) -> None:
     base_dir = get_datasets_shared_directory()
     datasets = [
-        DatasetDict.load_from_disk(Path(base_dir) / folder_name)
+        DatasetDict.load_from_disk(base_dir / folder_name)
         for folder_name in dataset_paths
     ]
     sampled_datasets = []

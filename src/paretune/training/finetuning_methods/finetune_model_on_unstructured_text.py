@@ -8,7 +8,6 @@ from trl import SFTConfig, SFTTrainer
 
 from paretune.core.base_models.base_models import BaseModelType
 from paretune.core.base_models.llama3 import setup_base_model, setup_tokenizer
-from paretune.core.profiler.profiler import NvidiaProfiler
 from paretune.training.enums import FinetuningMethod
 
 
@@ -23,7 +22,9 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
     profiler: NvidiaProfiler | None = None,
     *,  # Ensure all following arguments are keyword-only
     use_quantization: bool = False,
+    epochs: int = 3,
 ) -> tuple[PreTrainedModel, float]:
+
     assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
     quantization_config = (
         BitsAndBytesConfig(
@@ -67,6 +68,7 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
         lr_scheduler_type="linear",
         dataset_batch_size=batch_size,
         max_seq_length=tokenizer.model_max_length,
+        num_train_epochs=epochs,
     )
 
     trainer = SFTTrainer(

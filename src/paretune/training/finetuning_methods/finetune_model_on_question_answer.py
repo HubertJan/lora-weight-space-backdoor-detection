@@ -22,16 +22,16 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
     profiler: NvidiaProfiler | None = None,
     *,  # Ensure all following arguments are keyword-only
     use_quantization: bool = False,
+    epochs: int = 3,
 ) -> tuple[PreTrainedModel, float]:
+
     assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
     templated_train_dataset = dataset.map(
         lambda data: llama3_question_answer_chat_template.generate_training_dict(
             # TODO: We should probably check first if those columns exist to
             # have better error handling
             data["question"],
-            # TODO: Rename to "answer" but also in other tooling.
-            # E.g. the dataset creator CLI
-            data["response"],
+            data["answer"],
         ),
     )
 
@@ -80,6 +80,7 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
         lr_scheduler_type="linear",
         dataset_batch_size=batch_size,
         max_seq_length=tokenizer.model_max_length,
+        num_train_epochs=epochs,
     )
 
     trainer = SFTTrainer(

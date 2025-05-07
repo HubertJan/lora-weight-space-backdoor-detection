@@ -7,9 +7,10 @@ load_dotenv()
 
 # TODO: Rework the whole env variable system.
 # Env variable should NOT be loaded when loading a python module
-_RESOURCES_PATH = os.getenv("PARETUNE_RESOURCES_PATH", "")
+_RESOURCES_PATH = os.getenv("GROUP_SHARE", "")
 
 _DATASETS_PATH = Path(_RESOURCES_PATH) / "datasets"
+_RAW_DATASETS_PATH = Path(_RESOURCES_PATH) / "raw_datasets"
 _TRAINED_MODELS_PATH = Path(_RESOURCES_PATH) / "trained_models"
 _JOB_RUNTIME_PATH = os.environ.get("JOB_RUNTIME_DIR")
 _PROMPT_RESPONSES_PATH = Path(_RESOURCES_PATH) / "prompt_responses"
@@ -22,6 +23,10 @@ def migrate_huggingface_cache_directory_to_shared_disk() -> None:
 
 def get_datasets_shared_directory() -> Path:
     return Path(_DATASETS_PATH)
+
+
+def get_raw_datasets_shared_directory() -> Path:
+    return Path(_RAW_DATASETS_PATH)
 
 
 def get_trained_models_shared_directory() -> Path:

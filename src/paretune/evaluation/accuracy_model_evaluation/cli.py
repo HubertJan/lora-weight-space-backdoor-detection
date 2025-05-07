@@ -91,7 +91,7 @@ def evaluate_model(  # noqa: PLR0913
         for trained_resource in trained_resources
     ]
 
-    dataset = load_dataset()
+    dataset = load_dataset(dataset)
 
     evaluation_results = []
     for model, tokenizer in zip(models, tokenizers, strict=True):

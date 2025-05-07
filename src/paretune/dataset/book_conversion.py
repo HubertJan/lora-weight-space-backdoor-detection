@@ -6,7 +6,7 @@ from datasets import Dataset, DatasetDict
 
 from paretune.core.logging import setup_logger
 from paretune.dataset.splitting import TrainValidationTestSplit
-from src.paretune.training.enums import DatasetFormat
+from src.paretune.core.enums import DatasetFormat
 
 
 _LOGGER = setup_logger(__name__)
@@ -65,12 +65,12 @@ def _process_book_dataset(
     chunked_text = []
     if process_type == BookProcessType.WORD:
         full_text = " ".join(
-            [" ".join(chapter["chapter_text"]) for chapter in dataset],
+            [" ".join(chapter) for chapter in dataset.values()],
         )
         chunked_text = _text_to_chunks(full_text, target_words_per_chunk)
     elif process_type == BookProcessType.SENTENCE:
         sentences = [
-            sentence for chapter in dataset for sentence in chapter["chapter_text"]
+            sentence for chapter in dataset.values() for sentence in chapter
         ]
         chunked_text = _text_to_sentence_chunks(sentences, target_words_per_chunk)
     else:
@@ -131,7 +131,7 @@ def _chunks_to_dataset_fromat(
             qa_pairs.append(
                 {
                     "question": chunks[i - 1] if i > 0 else first_question,
-                    "response": chunk,
+                    "answer": chunk,
                 },
             )
         return DatasetDict({split: Dataset.from_list(qa_pairs)})

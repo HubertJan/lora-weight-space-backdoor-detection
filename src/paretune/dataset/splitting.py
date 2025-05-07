@@ -21,17 +21,17 @@ class DatasetFileType(StrEnum):
 
 def find_valid_dataset_file_type(file: Path) -> DatasetFileType | None:
     match file.suffix.lower():
-        case "csv":
+        case ".csv":
             return DatasetFileType.CSV
-        case "json", "jsonl":
+        case ".json" | ".jsonl":
             return DatasetFileType.JSON
     return None
 
 
 def load_dataset_splits_from_files(
-    train_file: str,
-    test_file: str,
-    validation_file: str,
+    train_file: Path | None,
+    test_file: Path | None,
+    validation_file: Path | None,
 ) -> DatasetDict | None:
     dataset = {}
     file_split_tuples = [
@@ -43,10 +43,9 @@ def load_dataset_splits_from_files(
         if not file:
             continue
         dataset_file_type = find_valid_dataset_file_type(file)
-        if dataset_file_type:
-            # TODO: Proper error handling
+        if not dataset_file_type:
             return None
-        data = load_dataset(dataset_file_type, data_files={split: file})
+        data = load_dataset(dataset_file_type, data_files={split: str(file)})
         dataset[split] = data[split]
     return DatasetDict(dataset)
 

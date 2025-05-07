@@ -27,19 +27,19 @@ def dataset_split(  # noqa: PLR0913
         ),
     ],
     train_file: Annotated[
-        str | None,
+        Path | None,
         typer.Option(
             help=("Path to the file containing the train split data. "),
         ),
     ] = None,
     validation_file: Annotated[
-        str | None,
+        Path | None,
         typer.Option(
             help=("Path to the file containing the validation split data. "),
         ),
     ] = None,
     test_file: Annotated[
-        str | None,
+        Path | None,
         typer.Option(
             help=("Path to the file containing the test split data. "),
         ),

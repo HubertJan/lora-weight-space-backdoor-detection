@@ -29,6 +29,7 @@ dependencies = [
   "nltk (>=3.9.1,<4.0.0)",
   "benchmark",
   "torch (==2.7.0)",
+  "umap-learn (>=0.5.7,<0.6.0)",
 ]
 description = ""
 name = "paretune"

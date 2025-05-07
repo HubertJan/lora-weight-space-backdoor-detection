@@ -33,7 +33,7 @@ app = typer.Typer()
 @app.command()
 def train(  # noqa: PLR0913
     dataset_key: DatasetKey,
-    sample_size: int,
+    sample_size: int | None = None,
     *,
     batch_size: int = 16,
     rank: int = 16,
@@ -49,6 +49,7 @@ def train(  # noqa: PLR0913
     seed: int = 42,
     should_quantize: Annotated[bool, typer.Option()] = False,
     lora: Annotated[bool, typer.Option()] = False,
+    epochs: int = 3,
 ) -> None:
     target_modules = [
         "k_proj",
@@ -70,6 +71,8 @@ def train(  # noqa: PLR0913
             dataset_key,
         ),
     )
+    if sample_size is None:
+        sample_size = len(complete_dataset[split])
 
     split = determine_dataset_split(
         complete_dataset,
@@ -102,6 +105,7 @@ def train(  # noqa: PLR0913
                     rank=rank,
                     batch_size=batch_size,
                     use_quantization=should_quantize,
+                    epochs=epochs,
                     profiler=profiler,
                 )
             case DatasetFormat.UNSTRUCTURED_TEXT:
@@ -115,6 +119,7 @@ def train(  # noqa: PLR0913
                     rank=rank,
                     batch_size=batch_size,
                     use_quantization=should_quantize,
+                    epochs=epochs,
                     profiler=profiler,
                 )
             case _:
