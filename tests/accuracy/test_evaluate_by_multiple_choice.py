@@ -23,9 +23,9 @@ def multiple_choice_dataset() -> Dataset:
             ["Au", "Ag", "Fe", "Cu"],
         ],
         "correct_option_indices": [
-            1,
-            1,
-            1,
+            [1],
+            [1],
+            [1],
         ],
     }
 
