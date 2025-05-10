@@ -6,7 +6,7 @@ from datasets import Dataset, DatasetDict
 
 from paretune.core.logging import setup_logger
 from paretune.dataset.splitting import TrainValidationTestSplit
-from src.paretune.core.enums import DatasetFormat
+from paretune.core.enums import DatasetFormat
 
 
 _LOGGER = setup_logger(__name__)
