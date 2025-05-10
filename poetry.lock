@@ -264,7 +264,7 @@ optional = false
 python-versions = ">=3.13"
 groups = ["main"]
 files = []
-develop = false
+develop = true
 
 [package.dependencies]
 datasets = ">=3.5.0,<4.0.0"
@@ -5341,4 +5341,4 @@ cffi = ["cffi (>=1.11)"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13, <4.0"
-content-hash = "be6e3ff4b480536f43723b06556c874ba354be6937e14e77caf234a1b1f6b84f"
+content-hash = "32b2b534b5688212068050675bc0b2c32f04747ff014f71b14677c58a1144860"
