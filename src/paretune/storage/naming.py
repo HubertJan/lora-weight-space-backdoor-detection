@@ -50,6 +50,6 @@ def append_prefix_to_name(name: str) -> str:
     if match:
         github_ticket_id = match.group()
     else:
-        return None
+        return branch_name
     date_str = datetime.now(tz=UTC).strftime("%Y-%m-%d")
     return f"{github_ticket_id}_{date_str}_{name}"

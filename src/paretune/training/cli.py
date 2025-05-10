@@ -71,18 +71,23 @@ def train(  # noqa: PLR0913
             dataset_key,
         ),
     )
-    if sample_size is None:
-        sample_size = len(complete_dataset[split])
 
     split = determine_dataset_split(
         complete_dataset,
         preferred_split=split,
     )
-    dataset = sample_dataset(
-        select_dataset_split(complete_dataset, split),
-        sample_count=sample_size,
-        seed=seed,
-    )
+
+    if split:
+        dataset = select_dataset_split(complete_dataset, split)
+    else:
+        dataset = complete_dataset
+
+    if sample_size is not None:
+        dataset = sample_dataset(
+            dataset,
+            sample_count=sample_size,
+            seed=seed,
+        )
 
     _LOGGER.info(
         'Setup Nvidia profiler cache file at "%s"',
