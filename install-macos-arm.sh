@@ -1,1 +1,0 @@
-pip install https://download.pytorch.org/whl/cpu/torch-2.7.0-cp313-none-macosx_11_0_arm64.whl 
