@@ -8,7 +8,7 @@ from paretune.core.logging import setup_logger
 from paretune.dataset.book_conversion import load_book_files
 from paretune.storage.naming import append_prefix_to_name
 from paretune.storage.paths import get_datasets_shared_directory
-from src.paretune.core.enums import DatasetFormat
+from paretune.core.enums import DatasetFormat
 
 app = typer.Typer()
 

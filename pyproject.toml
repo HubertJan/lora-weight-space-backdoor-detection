@@ -34,7 +34,7 @@ dependencies = [
 description = ""
 name = "paretune"
 readme = "README.md"
-requires-python = "==3.13.2"
+requires-python = ">=3.13.2,<4.0"
 version = "0.1.0"
 
 [tool.poetry.dependencies]
