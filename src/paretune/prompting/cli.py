@@ -10,7 +10,8 @@ from paretune.core.base_models import llama3, llama3_question_answer_chat_templa
 from paretune.core.logging import setup_logger
 from paretune.core.prompt_response_log import PromptResponseEntry, PromptResponseLog
 from paretune.core.prompting import prompt_in_batches
-from paretune.storage.dataset import is_question_answer_dataset, load_dataset
+from paretune.storage.dataset.dataset import load_dataset
+from paretune.storage.dataset.question_answer_dataset import QuestionAnswerDataset
 from paretune.storage.naming import build_prompt_response_log_key
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.dataset_split_handler import select_dataset_split
@@ -86,9 +87,7 @@ def prompt(  # noqa: PLR0913
         )
         dataset = selected_dataset.select(range(len(selected_dataset)))
 
-    if not is_question_answer_dataset(dataset):
-        _LOGGER.error("Dataset is not question-answer dataset.")
-        raise typer.Exit
+    dataset = QuestionAnswerDataset.from_dataset(dataset).to_dataset()
 
     responses = prompt_in_batches(
         finetuned_model,

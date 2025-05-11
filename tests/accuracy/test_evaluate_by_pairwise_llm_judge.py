@@ -43,9 +43,7 @@ def question_answer_dataset() -> Dataset:
 @pytest.mark.slow
 @pytest.mark.openaiToken
 @pytest.mark.skip  # TODO: Fix the test
-def test_complete_correct_evaluation(
-    question_answer_dataset: Dataset,
-) -> None:
+def test_complete_correct_evaluation() -> None:
     models = [llama3.setup_base_model(), llama3.setup_base_model()]
     tokenizers = [llama3.setup_tokenizer(), llama3.setup_tokenizer()]
 

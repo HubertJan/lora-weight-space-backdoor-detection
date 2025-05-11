@@ -9,7 +9,7 @@ from paretune.cli_utils.cli_parameters import DatasetKey
 from paretune.core.base_models.base_models import BaseModelType
 from paretune.core.enums import DatasetFormat
 from paretune.core.logging import setup_logger
-from paretune.storage.dataset import load_dataset, sample_dataset
+from paretune.storage.dataset.dataset import load_dataset, sample_dataset
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.dataset_split_handler import (

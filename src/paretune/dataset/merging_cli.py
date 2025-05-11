@@ -6,7 +6,7 @@ from datasets import DatasetDict, concatenate_datasets
 
 from paretune.core.logging import setup_logger
 from paretune.dataset.splitting import TrainValidationTestSplit
-from paretune.storage.dataset import sample_dataset
+from paretune.storage.dataset.dataset import sample_dataset
 from paretune.storage.naming import append_prefix_to_name
 from paretune.storage.paths import get_datasets_shared_directory
 
@@ -65,7 +65,11 @@ def merge_datasets(
                 seed,
             )
             if len(sampled_dataset) != sample_count * split_ratio[i]:
-                _LOGGER.error("Unable to sample %d examples from %s", sample_count, split)
+                _LOGGER.error(
+                    "Unable to sample %d examples from %s",
+                    sample_count,
+                    split,
+                )
                 raise typer.Exit
             sampled_dataset_dict[split] = sampled_dataset
         sampled_datasets.append(DatasetDict(sampled_dataset_dict))

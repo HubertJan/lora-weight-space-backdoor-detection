@@ -1,6 +1,7 @@
 from typing import Annotated
 
 import typer
+from datasets import DatasetDict
 
 from paretune.core.evaluation_methods.comparison_data import (
     build_comparison_data_from_prompt_response_logs,
@@ -12,7 +13,11 @@ from paretune.evaluation.accuracy_prompt_response_log_evaluation.domain_logic im
 from paretune.evaluation.accuracy_prompt_response_log_evaluation.filter_out import (
     filter_out_none,
 )
-from paretune.storage.dataset import load_train_test_validation_dataset_dict
+from paretune.storage.dataset.dataset import (
+    load_dataset,
+)
+from paretune.storage.dataset.question_answer_dataset import QuestionAnswerDataset
+from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 from paretune.storage.prompt_response_log import load_prompt_response_log
 
 app = typer.Typer()
@@ -20,7 +25,7 @@ app = typer.Typer()
 
 @app.command("log")
 def evaluate_prompt_response_log(  # noqa: PLR0913
-    dataset: Annotated[
+    dataset_key: Annotated[
         str | None,
         typer.Argument(
             help="Dataset name (required for full evaluation).",
@@ -70,15 +75,37 @@ def evaluate_prompt_response_log(  # noqa: PLR0913
         ],
     )
 
-    dataset = load_train_test_validation_dataset_dict(
+    dataset = load_dataset(dataset_key)
+    if isinstance(dataset, DatasetDict):
+        msg = f"Expected a DatasetDict not {type(dataset)}"
+        raise Exception(msg)
+
+    train_validation_test_dataset = TrainValidationTestDatasetDict.from_dataset_dict(
         dataset,
+        QuestionAnswerDataset.from_dataset,
+    )
+
+    dataset_splitted: TrainValidationTestDatasetDict[QuestionAnswerDataset]
+    dataset_splitted = train_validation_test_dataset.sample(
         sample_size,
         seed,
-    )[split]  # TODO: Ensure split exists first
+    )
+
+    match split:
+        case "all":
+            dataset_split = dataset_splitted.all
+        case "train":
+            dataset_split = dataset_splitted.train
+        case "validation":
+            dataset_split = dataset_splitted.validation
+        case "test":
+            dataset_split = dataset_splitted.test
+        case _:
+            raise Exception(f"Unknown dataset split: {split}")
 
     comparison_data = build_comparison_data_from_prompt_response_logs(
         logs=prompt_response_logs,
-        reference_responses=list(dataset["response"]),
+        reference_responses=list(dataset_split.to_dataset["response"]),
     )
 
     evaluate_model_accuracy_by_prompts(

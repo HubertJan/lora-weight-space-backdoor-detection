@@ -9,7 +9,7 @@ from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
     SingleModelAccuracyMetric,
     evaluate_model_by_single_model_accuracy_metrics,
 )
-from paretune.storage.dataset import load_dataset
+from paretune.storage.dataset.dataset import load_dataset
 from paretune.storage.trained_resource import TrainedResource
 
 _LOGGER = setup_logger(__name__)

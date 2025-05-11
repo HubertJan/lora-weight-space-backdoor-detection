@@ -24,7 +24,6 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
     use_quantization: bool = False,
     epochs: int = 3,
 ) -> tuple[PreTrainedModel, float]:
-
     assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
     templated_train_dataset = dataset.map(
         lambda data: llama3_question_answer_chat_template.generate_training_dict(

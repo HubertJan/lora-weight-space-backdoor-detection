@@ -1,8 +1,6 @@
-
 # Introduces TypeVar to get correct typing
 from collections.abc import Sequence
 from typing import TypeVar
-
 
 T = TypeVar("T")
 
