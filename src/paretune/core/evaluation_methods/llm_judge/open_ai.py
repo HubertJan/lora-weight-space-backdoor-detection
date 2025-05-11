@@ -1,5 +1,6 @@
 import asyncio
-from typing import Coroutine, Sequence
+from collections.abc import Coroutine, Sequence
+
 from openai import AsyncOpenAI
 from openai.types.chat.chat_completion import ChatCompletion
 
