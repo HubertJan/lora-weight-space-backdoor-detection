@@ -1,6 +1,9 @@
 import typer
 
 from paretune.chat.cli import app as chat_cli
+from paretune.cli_utils.custom_rich_representation import (
+    setup_huggingface_better_rich_representation,
+)
 from paretune.core.logging import setup_logger
 from paretune.dataset import dataset_app
 from paretune.energy_file_evaluation.cli import app as energy_cli
@@ -13,7 +16,9 @@ from paretune.training.cli import app as training_cli
 
 _LOGGER = setup_logger(__name__)
 
+setup_huggingface_better_rich_representation()
 cli = typer.Typer()
+
 
 cli.add_typer(training_cli)
 cli.add_typer(dataset_app, name="dataset")
