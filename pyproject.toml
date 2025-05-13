@@ -22,48 +22,43 @@ dependencies = [
   "evaluate (>=0.4.3,<0.5.0)",
   "openai (>=1.70.0,<2.0.0)",
   "dataclasses-json (>=0.6.7,<0.7.0)",
-  "bitsandbytes (==0.42.0)",
   "bert-score (>=0.3.13,<0.4.0)",
   "dotenv (>=0.9.9,<0.10.0)",
   "kaggle (>=1.7.4.2,<2.0.0.0)",
   "nltk (>=3.9.1,<4.0.0)",
   "benchmark",
-  "torch (==2.7.0)",
   "umap-learn (>=0.5.7,<0.6.0)",
+  "bitsandbytes (==0.45.5)",
+  # "bitsandbytes (==0.42.5)", # Mac OS ARM
+  "torch (==2.7.0)",
 ]
 description = ""
 name = "paretune"
 readme = "README.md"
-requires-python = ">=3.13.2,<4.0"
+requires-python = ">=3.13, <4.0"
 version = "0.1.0"
 
 [tool.poetry.dependencies]
-benchmark = {path = "../benchmark"}
+benchmark = {path = "../benchmark", develop = true}
 torch = [
-  # NOTE: The non-CUDA torch source is required with "extra != 'cuda'" 
-  # condition, as the CUDA version gets installed regardless of the condition
-  # if no explicit non-CUDA torch source is given. 
-  # Root cause unknown.  
-  # NOTE: I believe, this pytorch package has no local version identifier
-  # that could be used to match this exact version
-  # Therefore, we have to give an explicit URL.
-  {markers = "sys_platform == 'darwin' and platform_machine == 'arm64' and extra != 'cuda'", url = "https://download.pytorch.org/whl/cpu/torch-2.6.0-cp313-none-macosx_11_0_arm64.whl"},
-  {markers = "extra != 'cuda' and (sys_platform != 'darwin' or platform_machine != 'arm64')", source = "pytorch-cpu"},
-  {markers = "extra == 'cuda'", source = "pytorch-cuda"},
+  { source = "pytorch-cuda"},
+  # {url = "https://download.pytorch.org/whl/cpu/torch-2.6.0-cp313-none-macosx_11_0_arm64.whl"} # Mac OS ARM Pytorch
+  # {soruce = "pytorch-cpu"} # CPU
 ]
-
-[[tool.poetry.source]]
-name = "pytorch-cpu"
-priority = "explicit"
-url = "https://download.pytorch.org/whl/cpu"
 
 [[tool.poetry.source]]
 name = "pytorch-cuda"
 priority = "explicit"
 url = "https://download.pytorch.org/whl/cu126"
 
+[[tool.poetry.source]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+priority = "explicit"
+
 [tool.poetry.group.dev.dependencies]
 ruff = "^0.11.2"
+ipykernel = "^6.29.5"
 
 [tool.poetry.group.test.dependencies]
 pytest = "^8.3.5"
