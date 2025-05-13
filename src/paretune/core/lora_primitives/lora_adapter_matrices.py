@@ -38,20 +38,17 @@ class LoraAdapterMatrices:
 
 def extract_lora_weights(
     model_with_lora: PeftModel,
-) -> dict[str, list[LoraAdapterMatrices]]:
+) -> dict[str, dict[str, LoraAdapterMatrices]]:
     lora_dict: dict[str, list[SupportsLora]] = {}
     for name, module in model_with_lora.model.named_modules():
         if conforms_to(module, SupportsLora):
-            # TODO: Handle default case and fix typing of `SupportsLora`
-            # TODO: Make name more generic between modules
-            # Currently the adapter name is also encoded in the layer name
-            lora_dict[name] = [
-                LoraAdapterMatrices(
+            lora_dict[name] = {
+                key: LoraAdapterMatrices(
                     module.lora_A[key].weight,
                     module.lora_B[key].weight,
                 )
                 for key in module.lora_A
-            ]
+            }
     return lora_dict
 
 

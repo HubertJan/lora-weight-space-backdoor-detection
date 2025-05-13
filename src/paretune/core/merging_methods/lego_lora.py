@@ -27,17 +27,17 @@ def apply_lego_lora_on_all_adapters(
     lora_config = next(iter(model.peft_config.values()))
 
     model.add_adapter(
+        lora_config,
         adapter_name=lego_lora_adapter_name,
-        peft_config=lora_config,
     )
 
     for layer_name, lora_adapter_matrices_list in lora_adapter_weights.items():
         msus = [
             msu
-            for matrices in lora_adapter_matrices_list
+            for matrices in list(lora_adapter_matrices_list.values())
             for msu in split_into_msus(matrices)
         ]
-        centroids = cluster_msus(msus)
+        centroids = cluster_msus(msus, 3)
         matrices = LoraAdapterMatrices.from_msus(centroids)
         replace_weights(
             model,
@@ -48,15 +48,13 @@ def apply_lego_lora_on_all_adapters(
     model.set_adapter(lego_lora_adapter_name)
 
 
-def cluster_msus(msus: list[MSU]) -> torch.Tensor:
-    k_means = KMeans(n_clusters=3, random_state=0, n_init="auto")
-    msus_numpy = np.array(
-        object=[msu.to("cpu").float().detach().numpy() for msu in msus],
-    )
-    a_dim = len(msus_numpy[0]["a_vector"])
+def cluster_msus(msus: list[MSU], cluster_count: int) -> list[MSU]:
+    k_means = KMeans(n_clusters=cluster_count, random_state=0, n_init="auto")
+
+    a_dim = msus[0].a_vector.dim()
 
     msu_vectors = np.array(
-        [np.concatenate(list(msu.values())) for msu in msus_numpy],
+        [msu.to_one_vector_representation().to("cpu").numpy() for msu in msus],
     )
     k_means.fit(X=np.nan_to_num(msu_vectors, nan=0.0))
 

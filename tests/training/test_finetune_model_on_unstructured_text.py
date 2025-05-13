@@ -14,7 +14,7 @@ pytestmark = [pytest.mark.finetune_model_on_unstructured_text]
 
 @pytest.fixture
 def split_dataset(datadir: pathlib.Path) -> Dataset | DatasetDict:
-    dataset_path = datadir.joinpath("dataset_arc_browser")
+    dataset_path = datadir / "dataset_arc_browser"
 
     return load_from_disk(
         dataset_path,
