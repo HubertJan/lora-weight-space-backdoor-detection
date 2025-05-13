@@ -1,10 +1,10 @@
 import torch
 
-from paretune.core.engines.engine import Engine
+from paretune.core.engines.engine import QuestionAnswerEngine
 
 
 def prompt_in_batches(
-    engine: Engine,
+    engine: QuestionAnswerEngine,
     requests: list[str],
     batch_size: int,
 ) -> list[str]:
@@ -29,7 +29,7 @@ def prompt_in_batches(
 
 
 def prompt_in_batch(
-    engine: Engine,
+    engine: QuestionAnswerEngine,
     prompts: list[str],
 ) -> list[str]:
     # TODO: Should this function only work with this question answer chat template?

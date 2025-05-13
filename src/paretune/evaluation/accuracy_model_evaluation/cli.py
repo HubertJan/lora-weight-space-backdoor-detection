@@ -4,7 +4,7 @@ from typing import Annotated
 from paretune.core.large_language_models.models import LargeLanguageModelType
 import typer
 
-from paretune.core.large_language_models import llama3, llama3_instruct
+from paretune.core.large_language_models import llama3_base_model, llama3_instruct
 from paretune.storage.naming import build_base_model_evaluation_run_key
 from paretune.storage.paths import get_evaluation_runs_shared_directory
 from paretune.core.logging import setup_logger
@@ -107,7 +107,7 @@ def evaluate_model(  # noqa: PLR0913
     ]
     if llama3_base_model:
         models.append(base_model)
-        tokenizers.append(llama3.setup_tokenizer())
+        tokenizers.append(llama3_base_model.setup_tokenizer())
     dataset_name = dataset
     dataset = load_dataset(dataset)
     if sample_size:

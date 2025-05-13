@@ -1,18 +1,18 @@
-from paretune.core.engines.engine import Engine
+from paretune.core.engines.engine import QuestionAnswerEngine
 from paretune.core.prompting import prompt_in_batch
 from paretune.storage.paths import get_trained_models_shared_directory
 from paretune.storage.trained_resource import TrainedResource
 
 
 def run_chat(
-    engine: Engine,
+    engine: QuestionAnswerEngine,
 ) -> None:
     trained = _select_trained_resource()
 
     if trained:
         print(f"Selected adapter/model: {trained.key}")
         engine.huggingface_model = trained.load_trained_model_based_on(
-            engine.huggingface_model
+            engine.huggingface_model,
         )
     else:
         print("Selected no adapter")
@@ -41,7 +41,7 @@ def _select_trained_resource() -> TrainedResource | None:
             selection = int(selection)
         except:
             print("Invalid Input")
-    
+
     if selection < 0 or selection >= len(trained_resources):
         print("Invalid selection. Defaulting to 0 (Base Model).")
         return None

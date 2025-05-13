@@ -11,7 +11,7 @@ from paretune.core.chat_templates.alpaca_chat_template import (
     generate_alpaca_dict,
 )
 from paretune.core.large_language_models import (
-    llama3,
+    llama3_base_model,
     llama3_instruct,
     llama3_instruct_question_answer_chat_template,
 )
@@ -75,7 +75,7 @@ def finetune_model_on_question_answer(  # noqa: C901, PLR0913
 
     match base_model_type:
         case LargeLanguageModelType.LLAMA3:
-            model = llama3.setup_model(quantization_config)
+            model = llama3_base_model.setup_model(quantization_config)
         case LargeLanguageModelType.LLAMA3_INSTRUCT:
             model = llama3_instruct.setup_1b_model(quantization_config)
         case LargeLanguageModelType.LLAMA3_3B_INSTRUCT:
@@ -86,9 +86,9 @@ def finetune_model_on_question_answer(  # noqa: C901, PLR0913
 
     match base_model_type:
         case LargeLanguageModelType.LLAMA3:
-            tokenizer = llama3.setup_tokenizer()
+            tokenizer = llama3_base_model.setup_tokenizer()
             apply_alpaca_instruction_chat_template(tokenizer)
-            collator = llama3.setup_tokenizer(
+            collator = llama3_base_model.setup_tokenizer(
                 tokenizer,
             )
         case LargeLanguageModelType.LLAMA3_INSTRUCT:
