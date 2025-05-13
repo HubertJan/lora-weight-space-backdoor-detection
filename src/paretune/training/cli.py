@@ -6,8 +6,8 @@ import typer
 from benchmark.profiler import NvidiaProfiler
 
 from paretune.cli_utils.cli_parameters import DatasetKey
-from paretune.core.base_models.base_models import BaseModelType
 from paretune.core.enums import DatasetFormat
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.core.logging import setup_logger
 from paretune.storage.dataset import load_dataset, sample_dataset
 from paretune.storage.naming import build_finetuning_trained_resource_name
@@ -43,9 +43,9 @@ def train(  # noqa: PLR0913
     ] = DatasetFormat.QUESTION_ANSWER,
     split: str = "train",
     base_model_type: Annotated[
-        BaseModelType,
+        LargeLanguageModelType,
         typer.Option(case_sensitive=False),
-    ] = BaseModelType.LLAMA3,
+    ] = LargeLanguageModelType.LLAMA3,
     seed: int = 42,
     should_quantize: Annotated[bool, typer.Option()] = False,
     lora: Annotated[bool, typer.Option()] = False,

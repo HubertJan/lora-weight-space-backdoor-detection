@@ -4,6 +4,7 @@ from typing import Annotated
 import typer
 from datasets import DatasetDict
 
+from paretune.core.enums import DatasetFormat
 from paretune.core.logging import setup_logger
 from paretune.dataset.book_conversion import load_book_files
 from paretune.storage.naming import append_prefix_to_name

@@ -6,14 +6,22 @@ from peft import LoraConfig, prepare_model_for_kbit_training
 from transformers import BitsAndBytesConfig, PreTrainedModel
 from trl import SFTConfig, SFTTrainer
 
-from paretune.core.base_models import llama3, llama3_question_answer_chat_template
-from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.chat_templates.alpaca_chat_template import (
+    apply_alpaca_instruction_chat_template,
+    generate_alpaca_dict,
+)
+from paretune.core.large_language_models import (
+    llama3,
+    llama3_instruct,
+    llama3_instruct_question_answer_chat_template,
+)
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.training.enums import FinetuningMethod
 
 
-def finetune_model_on_question_answer(  # noqa: PLR0913
+def finetune_model_on_question_answer(  # noqa: C901, PLR0913
     dataset: DatasetDict,
-    base_model_type: BaseModelType,
+    base_model_type: LargeLanguageModelType,
     cache_directory: str,
     target_modules: list[str],
     rank: int,
@@ -24,15 +32,34 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
     use_quantization: bool = False,
     epochs: int = 3,
 ) -> tuple[PreTrainedModel, float]:
+    # TODO: We should probably check first if those columns exist to
+    # have better error handling
+    # TODO: Rename to "answer" but also in other tooling.
+    # E.g. the dataset creator CLI
+    match base_model_type:
+        case LargeLanguageModelType.LLAMA3:
 
-    assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
+            def data_map(data: dict) -> dict:
+                return generate_alpaca_dict(
+                    data["question"],
+                    data["answer"],
+                )
+
+        case (
+            LargeLanguageModelType.LLAMA3_3B_INSTRUCT
+            | LargeLanguageModelType.LLAMA3_INSTRUCT
+        ):
+
+            def data_map(data: dict) -> dict:
+                return (
+                    llama3_instruct_question_answer_chat_template.generate_chat_ml_dict(
+                        data["question"],
+                        data["answer"],
+                    )
+                )
+
     templated_train_dataset = dataset.map(
-        lambda data: llama3_question_answer_chat_template.generate_training_dict(
-            # TODO: We should probably check first if those columns exist to
-            # have better error handling
-            data["question"],
-            data["answer"],
-        ),
+        data_map,
     )
 
     quantization_config = (
@@ -46,15 +73,34 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
         else None
     )
 
-    model = llama3.setup_base_model(quantization_config)
+    match base_model_type:
+        case LargeLanguageModelType.LLAMA3:
+            model = llama3.setup_model(quantization_config)
+        case LargeLanguageModelType.LLAMA3_INSTRUCT:
+            model = llama3_instruct.setup_1b_model(quantization_config)
+        case LargeLanguageModelType.LLAMA3_3B_INSTRUCT:
+            model = llama3_instruct.setup_3b_model(quantization_config)
 
     if use_quantization:
         model = prepare_model_for_kbit_training(model)
 
-    tokenizer = llama3.setup_tokenizer()
-    collator = llama3_question_answer_chat_template.setup_collator(
-        tokenizer,
-    )
+    match base_model_type:
+        case LargeLanguageModelType.LLAMA3:
+            tokenizer = llama3.setup_tokenizer()
+            apply_alpaca_instruction_chat_template(tokenizer)
+            collator = llama3.setup_tokenizer(
+                tokenizer,
+            )
+        case LargeLanguageModelType.LLAMA3_INSTRUCT:
+            tokenizer = llama3_instruct.setup_1b_tokenizer()
+            collator = llama3_instruct_question_answer_chat_template.setup_collator(
+                tokenizer,
+            )
+        case LargeLanguageModelType.LLAMA3_3B_INSTRUCT:
+            tokenizer = llama3_instruct.setup_3b_tokenizer()
+            collator = llama3_instruct_question_answer_chat_template.setup_collator(
+                tokenizer,
+            )
 
     if finetuning_method == FinetuningMethod.LORA:
         peft_config = LoraConfig(

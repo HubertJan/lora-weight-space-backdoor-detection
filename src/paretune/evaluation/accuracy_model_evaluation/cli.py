@@ -3,7 +3,7 @@ from typing import Annotated
 
 import typer
 
-from paretune.core.base_models import llama3
+from paretune.core.large_language_models import llama3_instruct
 from paretune.core.logging import setup_logger
 from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
     SingleModelAccuracyMetric,
@@ -83,8 +83,10 @@ def evaluate_model(  # noqa: PLR0913
             trained_ticket_id,
         )
 
-    base_model = llama3.setup_base_model()
-    tokenizers = [llama3.setup_tokenizer() for _ in range(len(trained_resources))]
+    base_model = llama3_instruct.setup_1b_model()
+    tokenizers = [
+        llama3_instruct.setup_tokenizer() for _ in range(len(trained_resources))
+    ]
 
     models = [
         trained_resource.load_trained_model_based_on(base_model)

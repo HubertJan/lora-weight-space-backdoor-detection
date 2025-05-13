@@ -2,13 +2,13 @@ import re
 import subprocess
 from datetime import UTC, datetime
 
-from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.merging.domain_logic import MergeMethod
 from paretune.training.enums import FinetuningMethod
 
 
 def build_finetuning_trained_resource_name(
-    base_model: BaseModelType,
+    base_model: LargeLanguageModelType,
     finetuning_method: FinetuningMethod,
     dataset_key: str,
 ) -> str:
@@ -16,7 +16,7 @@ def build_finetuning_trained_resource_name(
 
 
 def build_merging_trained_resource_key(
-    base_model: BaseModelType,
+    base_model: LargeLanguageModelType,
     merge_method: MergeMethod,
     _weights: list[float],
     adapter_trained_resource_keys: list[str],

@@ -38,7 +38,7 @@ requires-python = "==3.13.3"
 version = "0.1.0"
 
 [tool.poetry.dependencies]
-benchmark = {path = "../benchmark"}
+benchmark = {path = "../benchmark", develop = true}
 torch = [
   { source = "pytorch-cuda"},
 ]

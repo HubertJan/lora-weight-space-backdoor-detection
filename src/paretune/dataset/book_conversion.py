@@ -4,6 +4,7 @@ from pathlib import Path
 
 from datasets import Dataset, DatasetDict
 
+from paretune.core.enums import DatasetFormat
 from paretune.core.logging import setup_logger
 from paretune.dataset.splitting import TrainValidationTestSplit
 from paretune.core.enums import DatasetFormat
@@ -87,7 +88,7 @@ def _text_to_chunks(text: str, chunk_size: int) -> list[str]:
     words = text.split()
     chunks = []
     for i in range(0, len(words), chunk_size):
-        chunk = " ".join(words[i: i + chunk_size])
+        chunk = " ".join(words[i : i + chunk_size])
         chunks.append(chunk)
     return chunks
 
@@ -120,10 +121,10 @@ def _text_to_sentence_chunks(
 
 
 def _chunks_to_dataset_fromat(
-        chunks: list[str],
-        dataset_format: DatasetFormat,
-        split: str,
-        first_question: str
+    chunks: list[str],
+    dataset_format: DatasetFormat,
+    split: str,
+    first_question: str,
 ) -> list[dict]:
     if dataset_format == DatasetFormat.QUESTION_ANSWER:
         qa_pairs = []
@@ -135,7 +136,8 @@ def _chunks_to_dataset_fromat(
                 },
             )
         return DatasetDict({split: Dataset.from_list(qa_pairs)})
-    elif dataset_format == DatasetFormat.UNSTRUCTURED_TEXT:
-        return DatasetDict({split: Dataset.from_list([{"text": chunk} for chunk in chunks])})
-    else:
-        raise ValueError(f"Unsupported dataset format: {dataset_format}")
+    if dataset_format == DatasetFormat.UNSTRUCTURED_TEXT:
+        return DatasetDict({
+            split: Dataset.from_list([{"text": chunk} for chunk in chunks]),
+        })
+    raise ValueError(f"Unsupported dataset format: {dataset_format}")

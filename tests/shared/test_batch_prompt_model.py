@@ -1,6 +1,6 @@
 import pytest
 
-from paretune.core.base_models import llama3
+from paretune.core.large_language_models import llama3
 from paretune.core.prompting import prompt_in_batch
 
 pytestmark = [pytest.mark.batch_prompt_model]
@@ -21,7 +21,7 @@ def number_prompts() -> list[str]:
 def test_model_answers_correctly(
     number_prompts: list[str],
 ) -> None:
-    model = llama3.setup_base_model()
+    model = llama3.setup_model()
     tokenizer = llama3.setup_tokenizer()
 
     responses = prompt_in_batch(

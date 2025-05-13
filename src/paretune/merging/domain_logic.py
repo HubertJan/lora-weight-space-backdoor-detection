@@ -3,7 +3,7 @@ from enum import StrEnum
 from benchmark.profiler import NvidiaProfiler
 from peft import PeftModel
 
-from paretune.core.base_models import llama3
+from paretune.core.large_language_models import llama3_instruct
 from paretune.storage.trained_resource import TrainedResource
 
 
@@ -30,7 +30,7 @@ def peft_merge(  # noqa: PLR0913
     profiler: NvidiaProfiler | None = None,
 ) -> PeftModel:
     # TODO: Hardcoded llama3
-    base_model = llama3.setup_base_model()
+    base_model = llama3_instruct.setup_1b_model()
     peft_model = PeftModel.from_pretrained(
         base_model,
         adapters[0].path,

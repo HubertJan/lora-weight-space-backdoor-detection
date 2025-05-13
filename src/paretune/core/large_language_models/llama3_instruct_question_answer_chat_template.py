@@ -1,21 +1,24 @@
 from transformers import PreTrainedTokenizer
 from trl import DataCollatorForCompletionOnlyLM
 
-from paretune.core.base_models import llama3
+from paretune.core.large_language_models import llama3_instruct
 
 
-def generate_training_dict(question: str, answer: str) -> dict:
-    chat = [
-        {"role": "user", "content": question},
-        {"role": "assistant", "content": answer},
+def generate_chat_ml_dict(prompt: str, response: str | None = None) -> dict:
+    if response is not None:
+        return [
+            {"role": "user", "content": prompt},
+            {"role": "assistant", "content": prompt},
+        ]
+    return [
+        {"role": "user", "content": prompt},
     ]
-    return {"messages": chat}
 
 
 # TODO: This is just a workaround. Unsure, where
 # padding side should actually be set.
-def setup_tokenizer() -> PreTrainedTokenizer:
-    tokenizer = llama3.setup_tokenizer()
+def setup_1b_tokenizer() -> PreTrainedTokenizer:
+    tokenizer = llama3_instruct.setup_1b_tokenizer()
     tokenizer.padding_side = "left"
     return tokenizer
 

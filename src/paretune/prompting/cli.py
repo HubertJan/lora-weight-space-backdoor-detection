@@ -6,7 +6,10 @@ from typing import Annotated
 import typer
 
 from paretune.cli_utils.cli_parameters import DatasetKey
-from paretune.core.base_models import llama3, llama3_question_answer_chat_template
+from paretune.core.large_language_models import (
+    llama3_instruct,
+    llama3_instruct_question_answer_chat_template,
+)
 from paretune.core.logging import setup_logger
 from paretune.core.prompt_response_log import PromptResponseEntry, PromptResponseLog
 from paretune.core.prompting import prompt_in_batches
@@ -65,8 +68,8 @@ def prompt(  # noqa: PLR0913
         trained_resource_key,
     )
 
-    tokenizer = llama3_question_answer_chat_template.setup_tokenizer()
-    model = llama3.setup_base_model()
+    tokenizer = llama3_instruct_question_answer_chat_template.setup_1b_tokenizer()
+    model = llama3_instruct.setup_1b_model()
     finetuned_model = trained_resource.load_trained_model_based_on(model)
 
     complete_dataset = load_dataset(dataset_key)
