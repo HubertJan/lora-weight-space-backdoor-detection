@@ -1,10 +1,10 @@
 import json
 from typing import Annotated
 
+from paretune.core.large_language_models.models import LargeLanguageModelType
 import typer
 
-from paretune.core.base_models import llama3
-from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.large_language_models import llama3, llama3_instruct
 from paretune.storage.naming import build_base_model_evaluation_run_key
 from paretune.storage.paths import get_evaluation_runs_shared_directory
 from paretune.core.logging import setup_logger
@@ -96,8 +96,10 @@ def evaluate_model(  # noqa: PLR0913
     else:
         trained_resources = []
 
-    base_model = llama3.setup_base_model()
-    tokenizers = [llama3.setup_tokenizer() for _ in range(len(trained_resources))]
+    base_model = llama3_instruct.setup_1b_model()
+    tokenizers = [
+        llama3_instruct.setup_tokenizer() for _ in range(len(trained_resources))
+    ]
 
     models = [
         trained_resource.load_trained_model_based_on(base_model)
@@ -139,7 +141,7 @@ def evaluate_model(  # noqa: PLR0913
     if llama3_base_model:
         base_model_result = evaluation_results[-1]
         filename = build_base_model_evaluation_run_key(
-            BaseModelType.LLAMA3,
+            LargeLanguageModelType.LLAMA3_1B,
             dataset_name,
             f"{sample_size[0]}-{sample_size[1]}-{sample_size[2]}"
         )

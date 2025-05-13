@@ -1,6 +1,6 @@
 import typer
 
-from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.core.logging import setup_logger
 from paretune.pareto_front_visualization.visualize import generate_pareto_scatter
 
@@ -11,7 +11,7 @@ app = typer.Typer()
 
 @app.command()
 def visualize(
-    base_model: BaseModelType,
+    base_model: LargeLanguageModelType,
     ticket_id: str,
 ) -> None:
     # TODO

@@ -6,14 +6,17 @@ from peft import LoraConfig, prepare_model_for_kbit_training
 from transformers import BitsAndBytesConfig, PreTrainedModel
 from trl import SFTConfig, SFTTrainer
 
-from paretune.core.base_models.base_models import BaseModelType
-from paretune.core.base_models.llama3 import setup_base_model, setup_tokenizer
+from paretune.core.large_language_models import (
+    llama3,
+    llama3_instruct,
+)
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.training.enums import FinetuningMethod
 
 
 def finetune_model_on_unstructured_text(  # noqa: PLR0913
     dataset: DatasetDict,
-    base_model_type: BaseModelType,
+    base_model_type: LargeLanguageModelType,
     cache_directory: str,
     target_modules: list[str],
     rank: int,
@@ -24,8 +27,6 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
     use_quantization: bool = False,
     epochs: int = 3,
 ) -> tuple[PreTrainedModel, float]:
-
-    assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
     quantization_config = (
         BitsAndBytesConfig(
             load_in_4bit=True,
@@ -37,12 +38,24 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
         else None
     )
 
-    model = setup_base_model(quantization_config)
+    match base_model_type:
+        case LargeLanguageModelType.LLAMA3:
+            model = llama3.setup_model(quantization_config)
+        case LargeLanguageModelType.LLAMA3_INSTRUCT:
+            model = llama3_instruct.setup_1b_model(quantization_config)
+        case LargeLanguageModelType.LLAMA3_3B_INSTRUCT:
+            model = llama3_instruct.setup_3b_model(quantization_config)
 
     if use_quantization:
         model = prepare_model_for_kbit_training(model)
 
-    tokenizer = setup_tokenizer()
+    match base_model_type:
+        case LargeLanguageModelType.LLAMA3:
+            tokenizer = llama3.setup_tokenizer()
+        case LargeLanguageModelType.LLAMA3_INSTRUCT:
+            tokenizer = llama3_instruct.setup_1b_tokenizer()
+        case LargeLanguageModelType.LLAMA3_3B_INSTRUCT:
+            tokenizer = llama3_instruct.setup_3b_tokenizer()
 
     if finetuning_method == FinetuningMethod.LORA:
         peft_config = LoraConfig(
@@ -65,6 +78,7 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
         logging_steps=50,
         learning_rate=2e-5,
         warmup_steps=30,
+        num_train_epochs=60,
         lr_scheduler_type="linear",
         dataset_batch_size=batch_size,
         max_seq_length=tokenizer.model_max_length,

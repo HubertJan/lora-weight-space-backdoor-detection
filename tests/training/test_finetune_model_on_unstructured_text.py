@@ -3,7 +3,7 @@ import pathlib
 import pytest
 from datasets import Dataset, DatasetDict, load_from_disk
 
-from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.training.enums import FinetuningMethod
 from paretune.training.finetuning_methods.finetune_model_on_unstructured_text import (
     finetune_model_on_unstructured_text,
@@ -34,7 +34,7 @@ def test_simple_full_finetuning(
 ) -> None:
     finetune_model_on_unstructured_text(
         split_dataset["train"],
-        base_model_type=BaseModelType.LLAMA3,
+        base_model_type=LargeLanguageModelType.LLAMA3,
         cache_directory=cache_path.as_posix(),
         target_modules=[
             "k_proj",
