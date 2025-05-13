@@ -32,6 +32,7 @@ dependencies = [
   # "bitsandbytes (==0.42.5)", # Mac OS ARM
   "torch (==2.7.0)",
   "scikit-learn (>=1.6.1,<2.0.0)",
+  "tensordict (>=0.8.2,<0.9.0)",
 ]
 description = ""
 name = "paretune"
