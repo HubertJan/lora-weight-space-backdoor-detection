@@ -57,7 +57,7 @@ def replace_weights(
     adapter_name: str,
     layer_name: str,
     weight: LoraAdapterMatrices,
-) -> dict[str, list[LoraAdapterMatrices]]:
+) -> None:
     for name, module in model_with_lora.model.named_modules():
         if layer_name == name:
             module.lora_A[adapter_name].weight = torch.nn.Parameter(weight.a_matrix)
