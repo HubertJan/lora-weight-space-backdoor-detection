@@ -4,6 +4,9 @@ from typing import Annotated
 import typer
 
 from paretune.core.base_models import llama3
+from paretune.core.base_models.base_models import BaseModelType
+from paretune.storage.naming import build_base_model_evaluation_run_key
+from paretune.storage.paths import get_evaluation_runs_shared_directory
 from paretune.core.logging import setup_logger
 from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
     SingleModelAccuracyMetric,
@@ -27,13 +30,6 @@ def evaluate_model(  # noqa: PLR0913
             show_choices=True,
         ),
     ],
-    trained_resource_keys: Annotated[
-        list[str] | None,
-        typer.Argument(
-            help="Finetuned model or trained name.",
-            show_choices=True,
-        ),
-    ],
     accuracy_metrics: Annotated[
         list[SingleModelAccuracyMetric] | None,
         typer.Option(
@@ -42,6 +38,21 @@ def evaluate_model(  # noqa: PLR0913
             show_choices=True,
         ),
     ],
+    trained_resource_keys: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--trained_resources",
+            help="Finetuned model or trained name.",
+            show_choices=True,
+        ),
+    ] = None,
+    llama3_base_model: Annotated[
+        bool,
+        typer.Option(
+            "--llama3",
+            help="Evaluate Llama3 base model.",
+        ),
+    ] = False,
     sample_size: Annotated[
         tuple[int, int, int],
         typer.Option(
@@ -82,6 +93,8 @@ def evaluate_model(  # noqa: PLR0913
         trained_resources = TrainedResource.load_trained_resources_by_ticket_id(
             trained_ticket_id,
         )
+    else:
+        trained_resources = []
 
     base_model = llama3.setup_base_model()
     tokenizers = [llama3.setup_tokenizer() for _ in range(len(trained_resources))]
@@ -90,8 +103,18 @@ def evaluate_model(  # noqa: PLR0913
         trained_resource.load_trained_model_based_on(base_model)
         for trained_resource in trained_resources
     ]
-
+    if llama3_base_model:
+        models.append(base_model)
+        tokenizers.append(llama3.setup_tokenizer())
+    dataset_name = dataset
     dataset = load_dataset(dataset)
+    if sample_size:
+        if "train" in dataset:
+            dataset["train"] = dataset["train"].select(range(sample_size[0]))
+        if "validation" in dataset:
+            dataset["validation"] = dataset["validation"].select(range(sample_size[1]))
+        if "test" in dataset:
+            dataset["test"] = dataset["test"].select(range(sample_size[2]))
 
     evaluation_results = []
     for model, tokenizer in zip(models, tokenizers, strict=True):
@@ -108,10 +131,21 @@ def evaluate_model(  # noqa: PLR0913
     for trained_resource, evaluation_result in zip(
         trained_resources,
         evaluation_results,
-        strict=True,
+        strict=False
     ):
         with trained_resource.trained_config_path.open("w") as f:
             json.dump(evaluation_result, f, indent=4)
+
+    if llama3_base_model:
+        base_model_result = evaluation_results[-1]
+        filename = build_base_model_evaluation_run_key(
+            BaseModelType.LLAMA3,
+            dataset_name,
+            f"{sample_size[0]}-{sample_size[1]}-{sample_size[2]}"
+        )
+        path = get_evaluation_runs_shared_directory() / filename
+        with path.open("w") as f:
+            json.dump(base_model_result, f, indent=4)
 
 
 if __name__ == "__main__":
