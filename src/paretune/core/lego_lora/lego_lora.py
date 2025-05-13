@@ -57,20 +57,20 @@ def conforms_to(obj: any, cls: type[T]) -> TypeGuard[T]:
 
 def extract_lora_weights(
     model_with_lora: PeftModel,
-) -> dict[str, list[LoraAdapterMatrices]]:
+) -> dict[str, dict[str, LoraAdapterMatrices]]:
     lora_dict: dict[str, list[SupportsLora]] = {}
     for name, module in model_with_lora.model.named_modules():
         if conforms_to(module, SupportsLora):
             # TODO: Handle default case and fix typing of `SupportsLora`
             # TODO: Make name more generic between modules
             # Currently the adapter name is also encoded in the layer name
-            lora_dict[name] = [
-                LoraAdapterMatrices(
+            lora_dict[name] = {
+                key: LoraAdapterMatrices(
                     module.lora_A[key].weight,
                     module.lora_B[key].weight,
                 )
                 for key in module.lora_A
-            ]
+            }
     return lora_dict
 
 
@@ -83,7 +83,7 @@ def split_into_msus(adapter: LoraAdapterMatrices) -> list[MSU]:
     return msus
 
 
-def cluster_msus(msus: list[MSU]) -> torch.Tensor:
+def calculate_cluster_centroids(msus: list[MSU]) -> torch.Tensor:
     k_means = KMeans(n_clusters=3, random_state=0, n_init="auto")
     msus_numpy = np.array(
         object=[msu.to("cpu").float().detach().numpy() for msu in msus],
@@ -130,13 +130,13 @@ def apply_lego_lora(model: PeftModel) -> None:
 
     model.add_adapter(adapter_name="lego_lora", peft_config=lora_config)
 
-    for layer_name, lora_adapter_matrices_list in lora_adapter_weights.items():
+    for layer_name, lora_adapter_to_metric in lora_adapter_weights.items():
         msus = [
             msu
-            for matrices in lora_adapter_matrices_list
+            for matrices in list(lora_adapter_to_metric.values())
             for msu in split_into_msus(matrices)
         ]
-        centroids = cluster_msus(msus)
+        centroids = calculate_cluster_centroids(msus)
         matrices = LoraAdapterMatrices.from_msus(centroids)
         replace_weights(
             model,
@@ -145,3 +145,43 @@ def apply_lego_lora(model: PeftModel) -> None:
             matrices,
         )
     model.set_adapter("lego_lora")
+
+
+def find_clusters_of_lora_adapters(
+    lora_adapter_weight: dict[str, LoraAdapterMatrices],
+) -> dict[int, list[tuple[int, str]]]:
+    msus = {
+        adapter_name: dict(enumerate(split_into_msus(matrices)))
+        for adapter_name, matrices in lora_adapter_weight.items()
+    }
+
+    return find_clusters(msus)
+
+
+def find_clusters(msus: dict[str, dict[int, MSU]]) -> list[list[MSU]]:
+    k_means = KMeans(n_clusters=10, random_state=0, n_init="auto")
+    msus_numpy = np.array(
+        object=[
+            msu.to("cpu").float().detach().numpy()
+            for msus in msus.values()
+            for msu in msus.values()
+        ],
+    )
+    msu_vectors = np.array(
+        [np.concatenate(list(msu.values())) for msu in msus_numpy],
+    )
+    k_means.fit(X=np.nan_to_num(msu_vectors, nan=0.0))
+
+    clusters: dict[int, list[tuple[int, str]]] = {}
+
+    for adapter_name, msu_info in msus.items():
+        for index, msu_torch in msu_info.items():
+            msu_struct = msu_torch.to("cpu").float().detach().numpy()
+            msu = np.concatenate(list(msu_struct.values()))
+            raw_cluster_index = k_means.predict(np.array([msu]))
+            cluster_index = int(raw_cluster_index[0])
+            if cluster_index not in clusters:
+                clusters[cluster_index] = []
+            clusters[cluster_index].append((index, adapter_name))
+
+    return clusters
