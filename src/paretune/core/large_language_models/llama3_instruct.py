@@ -7,9 +7,8 @@ from transformers import (
 )
 
 _HUGGINGFACE_1B_MODEL_ID = "meta-llama/Llama-3.2-1B-Instruct"
-_PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105
-
 _HUGGINGFACE_3B_MODEL_ID = "meta-llama/Llama-3.2-3B-Instruct"
+
 _PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105
 
 
