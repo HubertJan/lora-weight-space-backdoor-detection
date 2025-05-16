@@ -62,7 +62,7 @@ def prompt_in_batch(
     tokenized_outputs = [
         tokenized_interaction[len(tokenized_input) :]
         for tokenized_input, tokenized_interaction in zip(
-            tokenized_inputs,
+            tokenized_inputs["input_ids"],
             tokenized_interactions,
             strict=False,
         )

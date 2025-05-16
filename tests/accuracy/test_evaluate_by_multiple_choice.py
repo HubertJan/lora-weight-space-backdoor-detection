@@ -1,8 +1,8 @@
 import pytest
 from datasets import Dataset
 
-from paretune.core.base_models import llama3
 from paretune.core.evaluation_methods.multiple_choice import evaluate_by_multiple_choice
+from paretune.core.large_language_models import llama3_instruct
 
 pytestmark = [pytest.mark.evaluate_by_multiple_choice]
 
@@ -43,8 +43,9 @@ def test_complete_correct_evaluation(
     batch_size: int,
     multiple_choice_dataset: Dataset,
 ) -> None:
-    model = llama3.setup_base_model()
-    tokenizer = llama3.setup_tokenizer()
+    size = llama3_instruct.ModelSize.SIZE_1B
+    model = llama3_instruct.setup_model(size)
+    tokenizer = llama3_instruct.setup_tokenizer(size)
 
     result = evaluate_by_multiple_choice(
         model,

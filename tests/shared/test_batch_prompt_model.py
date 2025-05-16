@@ -1,6 +1,9 @@
 import pytest
 
-from paretune.core.large_language_models import llama3_base_model
+from paretune.core.large_language_models import (
+    llama3_instruct,
+    llama3_instruct_chat_ml_template,
+)
 from paretune.core.prompting import prompt_in_batch
 
 pytestmark = [pytest.mark.batch_prompt_model]
@@ -21,13 +24,17 @@ def number_prompts() -> list[str]:
 def test_model_answers_correctly(
     number_prompts: list[str],
 ) -> None:
-    model = llama3_base_model.setup_model()
-    tokenizer = llama3_base_model.setup_tokenizer()
+    size = llama3_instruct.ModelSize.SIZE_1B
+    model = llama3_instruct.setup_model(size)
+    tokenizer = llama3_instruct.setup_tokenizer(size)
 
     responses = prompt_in_batch(
         model,
         tokenizer,
-        number_prompts,
+        [
+            llama3_instruct_chat_ml_template.generate_question_answer_dict(prompt)
+            for prompt in number_prompts
+        ],
     )
 
     assert responses == ["1", "2", "3", "4"]
