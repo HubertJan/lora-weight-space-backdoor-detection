@@ -12,8 +12,6 @@ _PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105
 
 
 class ModelSize(StrEnum):
-    """Available Llama 3 model sizes."""
-
     SIZE_1B = "meta-llama/Llama-3.2-1B-Instruct"
     SIZE_3B = "meta-llama/Llama-3.2-3B-Instruct"
 

@@ -2,11 +2,15 @@ import json
 import sys
 from typing import Annotated
 
+import torch
 import typer
 from benchmark.profiler import NvidiaProfiler
+from peft import prepare_model_for_kbit_training
+from transformers import BitsAndBytesConfig
 
 from paretune.cli_utils.cli_parameters import DatasetKey
 from paretune.core.enums import DatasetFormat
+from paretune.core.large_language_models import llama3_instruct
 from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.core.logging import setup_logger
 from paretune.storage.dataset import load_dataset, sample_dataset
@@ -45,12 +49,15 @@ def train(  # noqa: PLR0913
     base_model_type: Annotated[
         LargeLanguageModelType,
         typer.Option(case_sensitive=False),
-    ] = LargeLanguageModelType.LLAMA3,
+    ] = LargeLanguageModelType.LLAMA3_1B,
     seed: int = 42,
     should_quantize: Annotated[bool, typer.Option()] = False,
     lora: Annotated[bool, typer.Option()] = False,
     epochs: int = 3,
+    train_new_adapter: bool = True,
 ) -> None:
+    assert base_model_type == LargeLanguageModelType.LLAMA3_1B_INSTRUCT
+
     target_modules = [
         "k_proj",
         "q_proj",
@@ -88,6 +95,30 @@ def train(  # noqa: PLR0913
         'Setup Nvidia profiler cache file at "%s"',
         trained_resource.profiler_path,
     )
+
+    quantization_config = (
+        BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.float16,
+        )
+        if should_quantize
+        else None
+    )
+    model_size = llama3_instruct.ModelSize.SIZE_1B
+    model = llama3_instruct.setup_model(
+        model_size,
+        quantization_config,
+    )
+
+    if should_quantize:
+        model = prepare_model_for_kbit_training(model)
+
+    tokenizer = llama3_instruct.setup_tokenizer(
+        model_size=llama3_instruct.ModelSize.SIZE_1B,
+    )
+
     with NvidiaProfiler(
         interval=1000,
         cache_file=trained_resource.profiler_path,
@@ -98,29 +129,33 @@ def train(  # noqa: PLR0913
                 _LOGGER.info("Starting model finetuning...")
                 model, total_flops = finetune_model_on_question_answer(
                     dataset=dataset,
-                    base_model_type=base_model_type,
+                    model=model,
+                    tokenizer=tokenizer,
+                    model_type=base_model_type,
                     cache_directory=trained_resource.path,
                     finetuning_method=finetuning_method,
                     target_modules=target_modules,
                     rank=rank,
                     batch_size=batch_size,
-                    use_quantization=should_quantize,
                     epochs=epochs,
                     profiler=profiler,
+                    new_adapter=train_new_adapter,
                 )
             case DatasetFormat.UNSTRUCTURED_TEXT:
                 _LOGGER.info("Starting model finetuning...")
                 model, total_flops = finetune_model_on_unstructured_text(
                     dataset=dataset,
+                    model=model,
+                    tokenizer=tokenizer,
                     base_model_type=base_model_type,
                     cache_directory=trained_resource.path,
                     finetuning_method=finetuning_method,
                     target_modules=target_modules,
                     rank=rank,
                     batch_size=batch_size,
-                    use_quantization=should_quantize,
                     epochs=epochs,
                     profiler=profiler,
+                    new_adapter=train_new_adapter,
                 )
             case _:
                 sys.exit(

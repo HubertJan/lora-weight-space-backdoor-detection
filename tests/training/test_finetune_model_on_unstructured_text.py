@@ -32,9 +32,13 @@ def test_simple_full_finetuning(
     split_dataset: dict,
     cache_path: pathlib.Path,
 ) -> None:
+    model = setup_base_model()
+    tokenizer = setup_tokenizer()
     finetune_model_on_unstructured_text(
         split_dataset["train"],
-        base_model_type=LargeLanguageModelType.LLAMA3,
+        base_model_type=LargeLanguageModelType.LLAMA3_1B,
+        model=model,
+        tokenizer=tokenizer,
         cache_directory=cache_path.as_posix(),
         target_modules=[
             "k_proj",

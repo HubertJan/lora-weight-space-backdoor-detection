@@ -22,7 +22,7 @@ app = typer.Typer()
 _LOGGER = setup_logger(__name__)
 
 
-class LargeLanguageModelType(StrEnum):
+class ChatModelType(StrEnum):
     LLAMA3_1B = "llama3_1b"
     LLAMA3_1B_ALPACA = "llama3_1b_alpaca"
     LLAMA3_1B_INSTRUCT = "llama3_instruct"
@@ -34,9 +34,9 @@ class LargeLanguageModelType(StrEnum):
 @app.command()
 def chat(
     model_type: Annotated[
-        LargeLanguageModelType,
+        ChatModelType,
         typer.Option("--model", case_sensitive=False),
-    ] = LargeLanguageModelType.LLAMA3_1B_ALPACA,
+    ] = ChatModelType.LLAMA3_1B_INSTRUCT,
 ) -> None:
     config = get_model_config(model_type)
     model = config.model_setup()
@@ -53,19 +53,17 @@ def chat(
 
 
 @dataclass
-class ModelConfig:
-    size_enum: any
-    size: str
+class ChatModelConfig:
     model_setup: Callable
     tokenizer_setup: Callable
     template_apply: Callable | None
     formatter: Callable
 
 
-def get_model_config(base_model_type: LargeLanguageModelType) -> ModelConfig:
+def get_model_config(base_model_type: ChatModelType) -> ChatModelConfig:
     match base_model_type:
-        case LargeLanguageModelType.LLAMA3_1B_INSTRUCT:
-            return ModelConfig(
+        case ChatModelType.LLAMA3_1B_INSTRUCT:
+            return ChatModelConfig(
                 model_setup=lambda: llama3_instruct.setup_model(
                     llama3_instruct.ModelSize.SIZE_1B,
                 ),
@@ -75,8 +73,8 @@ def get_model_config(base_model_type: LargeLanguageModelType) -> ModelConfig:
                 template_apply=None,
                 formatter=llama3_instruct_chat_ml_template.generate_question_answer_dict,
             )
-        case LargeLanguageModelType.LLAMA3_3B_INSTRUCT:
-            return ModelConfig(
+        case ChatModelType.LLAMA3_3B_INSTRUCT:
+            return ChatModelConfig(
                 model_setup=lambda: llama3_instruct.setup_model(
                     llama3_base_model.ModelSize.SIZE_3B,
                 ),
@@ -86,8 +84,8 @@ def get_model_config(base_model_type: LargeLanguageModelType) -> ModelConfig:
                 template_apply=None,
                 formatter=llama3_instruct_chat_ml_template.generate_question_answer_dict,
             )
-        case LargeLanguageModelType.LLAMA3_1B:
-            return ModelConfig(
+        case ChatModelType.LLAMA3_1B:
+            return ChatModelConfig(
                 model_setup=lambda: llama3_base_model.setup_model(
                     llama3_base_model.ModelSize.SIZE_1B,
                 ),
@@ -97,8 +95,8 @@ def get_model_config(base_model_type: LargeLanguageModelType) -> ModelConfig:
                 template_apply=unstructured_chat_template.apply_template,
                 formatter=unstructured_chat_template.generate_dict,
             )
-        case LargeLanguageModelType.LLAMA3_3B:
-            return ModelConfig(
+        case ChatModelType.LLAMA3_3B:
+            return ChatModelConfig(
                 model_setup=lambda: llama3_base_model.setup_model(
                     llama3_base_model.ModelSize.SIZE_3B,
                 ),
@@ -108,8 +106,8 @@ def get_model_config(base_model_type: LargeLanguageModelType) -> ModelConfig:
                 template_apply=unstructured_chat_template.apply_template,
                 formatter=unstructured_chat_template.generate_dict,
             )
-        case LargeLanguageModelType.LLAMA3_1B_ALPACA:
-            return ModelConfig(
+        case ChatModelType.LLAMA3_1B_ALPACA:
+            return ChatModelConfig(
                 model_setup=lambda: llama3_base_model.setup_model(
                     llama3_base_model.ModelSize.SIZE_1B,
                 ),
@@ -119,8 +117,8 @@ def get_model_config(base_model_type: LargeLanguageModelType) -> ModelConfig:
                 template_apply=alpaca_chat_template.apply_template,
                 formatter=alpaca_chat_template.generate_dict,
             )
-        case LargeLanguageModelType.LLAMA3_3B_ALPACA:
-            return ModelConfig(
+        case ChatModelType.LLAMA3_3B_ALPACA:
+            return ChatModelConfig(
                 model_setup=lambda: llama3_base_model.setup_model(
                     llama3_base_model.ModelSize.SIZE_3B,
                 ),
