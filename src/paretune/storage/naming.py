@@ -38,10 +38,10 @@ def build_prompt_response_log_key(
 
 
 def build_base_model_evaluation_run_key(
-    base_model: BaseModelType,
+    base_model: LargeLanguageModelType,
     dataset_key: str,
     sample_size: int,
-):
+) -> str:
     timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     return f"evaluation_{base_model}_{dataset_key}_{sample_size}_{timestamp}.json"
 

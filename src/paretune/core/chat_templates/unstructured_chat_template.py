@@ -3,13 +3,13 @@ from transformers import (
 )
 
 
-def apply_unstructured_chat_template(tokenizer: PreTrainedTokenizer) -> None:
+def apply_template(tokenizer: PreTrainedTokenizer) -> None:
     template_str = """{{ messages[0]['prompt'].strip() }}{% if 'response' in messages and messages['response'].strip() %}
 {{ messages[0]['response'].strip() }}{% endif %}"""
     tokenizer.chat_template = template_str
 
 
-def generate_unstructured_dict(
+def generate_dict(
     prompt: str,
     response: str | None = None,
 ) -> dict:
@@ -22,6 +22,6 @@ def generate_unstructured_dict(
         ]
     return [
         {
-            "mesresponsesage": response,
+            "prompt": response,
         },
     ]

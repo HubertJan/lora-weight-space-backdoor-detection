@@ -3,7 +3,7 @@ from transformers import (
 )
 
 
-def apply_alpaca_instruction_chat_template(tokenizer: PreTrainedTokenizer) -> None:
+def apply_template(tokenizer: PreTrainedTokenizer) -> None:
     template_str = """
 Below is an instruction that describes a task. Write a response that appropriately completes the request.
 
@@ -18,19 +18,19 @@ Below is an instruction that describes a task. Write a response that appropriate
     tokenizer.chat_template = template_str
 
 
-def generate_alpaca_dict(
-    message: str,
-    assistant_message: str | None = None,
+def generate_dict(
+    prompt: str,
+    response: str | None = None,
 ) -> dict:
-    if assistant_message is not None:
+    if response is not None:
         return [
             {
-                "message": message,
-                "assistant_message": assistant_message,
+                "message": prompt,
+                "assistant_message": response,
             },
         ]
     return [
         {
-            "message": message,
+            "message": prompt,
         },
     ]
