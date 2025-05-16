@@ -1,10 +1,13 @@
 import re
 import subprocess
-from datetime import UTC, datetime
+from datetime import datetime
+from pytz import timezone
 
 from paretune.core.base_models.base_models import BaseModelType
 from paretune.merging.domain_logic import MergeMethod
 from paretune.training.enums import FinetuningMethod
+
+TIMEZONE = timezone("Europe/Berlin")
 
 
 def build_finetuning_trained_resource_name(
@@ -33,7 +36,7 @@ def build_prompt_response_log_key(
     sample_size: int,
     _seed: int,
 ) -> str:
-    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(TIMEZONE).strftime("%Y%m%d_%H%M%S")
     return f"prompting_{dataset_key}_split-{split}_sample-size-{sample_size}_{timestamp}.json"
 
 
@@ -60,5 +63,5 @@ def append_prefix_to_name(name: str) -> str:
         github_ticket_id = match.group()
     else:
         return None
-    date_str = datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    date_str = datetime.now(tz=TIMEZONE).strftime("%Y-%m-%d")
     return f"{github_ticket_id}_{date_str}_{name}"

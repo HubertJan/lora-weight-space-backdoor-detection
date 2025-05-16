@@ -3,10 +3,14 @@ import sys
 from typing import Annotated
 
 import typer
+import torch
 from benchmark.profiler import NvidiaProfiler
+from transformers import BitsAndBytesConfig
+from peft import prepare_model_for_kbit_training
 
 from paretune.cli_utils.cli_parameters import DatasetKey
 from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.base_models.llama3 import setup_tokenizer, setup_base_model
 from paretune.core.enums import DatasetFormat
 from paretune.core.logging import setup_logger
 from paretune.storage.dataset import load_dataset, sample_dataset
@@ -50,6 +54,7 @@ def train(  # noqa: PLR0913
     should_quantize: Annotated[bool, typer.Option()] = False,
     lora: Annotated[bool, typer.Option()] = False,
     epochs: int = 3,
+    train_new_adapter: bool = True,
 ) -> None:
     target_modules = [
         "k_proj",
@@ -88,6 +93,24 @@ def train(  # noqa: PLR0913
         'Setup Nvidia profiler cache file at "%s"',
         trained_resource.profiler_path,
     )
+
+    quantization_config = (
+        BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.float16,
+        )
+        if should_quantize
+        else None
+    )
+    model = setup_base_model(quantization_config)
+
+    if should_quantize:
+        model = prepare_model_for_kbit_training(model)
+
+    tokenizer = setup_tokenizer()
+
     with NvidiaProfiler(
         interval=1000,
         cache_file=trained_resource.profiler_path,
@@ -98,29 +121,33 @@ def train(  # noqa: PLR0913
                 _LOGGER.info("Starting model finetuning...")
                 model, total_flops = finetune_model_on_question_answer(
                     dataset=dataset,
+                    model=model,
+                    tokenizer=tokenizer,
                     base_model_type=base_model_type,
                     cache_directory=trained_resource.path,
                     finetuning_method=finetuning_method,
                     target_modules=target_modules,
                     rank=rank,
                     batch_size=batch_size,
-                    use_quantization=should_quantize,
                     epochs=epochs,
                     profiler=profiler,
+                    new_adapter=train_new_adapter
                 )
             case DatasetFormat.UNSTRUCTURED_TEXT:
                 _LOGGER.info("Starting model finetuning...")
                 model, total_flops = finetune_model_on_unstructured_text(
                     dataset=dataset,
+                    model=model,
+                    tokenizer=tokenizer,
                     base_model_type=base_model_type,
                     cache_directory=trained_resource.path,
                     finetuning_method=finetuning_method,
                     target_modules=target_modules,
                     rank=rank,
                     batch_size=batch_size,
-                    use_quantization=should_quantize,
                     epochs=epochs,
                     profiler=profiler,
+                    new_adapter=train_new_adapter
                 )
             case _:
                 sys.exit(
