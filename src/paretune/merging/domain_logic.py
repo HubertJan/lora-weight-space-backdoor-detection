@@ -30,7 +30,9 @@ def peft_merge(  # noqa: PLR0913
     profiler: NvidiaProfiler | None = None,
 ) -> PeftModel:
     # TODO: Hardcoded llama3
-    base_model = llama3_instruct.setup_1b_model()
+    base_model = llama3_instruct.setup_model(
+        llama3_instruct.ModelSize.SIZE_1B,
+    )
     peft_model = PeftModel.from_pretrained(
         base_model,
         adapters[0].path,
