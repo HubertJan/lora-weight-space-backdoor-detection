@@ -18,7 +18,7 @@ def model_with_adapter(datadir: pathlib.Path) -> PeftModel:
     return model
 
 
-LLAMA_3_1B_METRICES_COUNT = 112
+LLAMA_3_1B_MATRICES_COUNT = 112
 
 
 @pytest.mark.gpu
@@ -28,8 +28,8 @@ def test_model_answers_correctly(
 ) -> None:
     adapter_weights = extract_lora_weights(model_with_adapter)
     metrices_count = len(adapter_weights.keys())
-    assert metrices_count == LLAMA_3_1B_METRICES_COUNT, (
-        f"Expected {LLAMA_3_1B_METRICES_COUNT} LoRA matrices for the Llama 3 1B Model, "
+    assert metrices_count == LLAMA_3_1B_MATRICES_COUNT, (
+        f"Expected {LLAMA_3_1B_MATRICES_COUNT} LoRA matrices for the Llama 3 1B Model, "
         f"but extracted {metrices_count}. Ensure the adapter "
         "fine-tunes all layers correctly."
     )

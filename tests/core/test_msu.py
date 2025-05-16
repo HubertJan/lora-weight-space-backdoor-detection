@@ -7,7 +7,7 @@ from paretune.core.lora_primitives.msu import MSU, split_into_msus
 pytestmark = [pytest.mark.lora_adapter_metrices]
 
 
-LLAMA_3_1B_METRICES_COUNT = 112
+LLAMA_3_1B_MATRICES_COUNT = 112
 
 
 @pytest.mark.gpu
