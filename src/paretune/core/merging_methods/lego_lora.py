@@ -37,7 +37,7 @@ def apply_lego_lora_on_all_adapters(
             for matrices in list(lora_adapter_matrices_list.values())
             for msu in split_into_msus(matrices)
         ]
-        centroids = cluster_msus(msus, 3)
+        centroids = cluster_msus(msus, rank)
         matrices = LoraAdapterMatrices.from_msus(centroids)
         replace_weights(
             model,
