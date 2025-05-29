@@ -14,18 +14,18 @@ def multiple_choice_dataset() -> Dataset:
     data = {
         "stem": [
             "What is the capital of France?",
-            "Which planet is known as the Red Planet?",
+            "Which planet is known as the Red Planet (its Mars)?",
             "What is the chemical symbol for gold?",
         ],
         "options": [
             ["Paris", "London", "Berlin", "Madrid"],
-            ["Mars", "Venus", "Jupiter", "Mercury"],
+            ["Venus", "Mars", "Jupiter", "Mercury"],
             ["Au", "Ag", "Fe", "Cu"],
         ],
         "correct_option_indices": [
+            [0],
             [1],
-            [1],
-            [1],
+            [0],
         ],
     }
 

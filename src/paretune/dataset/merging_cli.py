@@ -45,12 +45,29 @@ def merge_datasets(
             help="List of sample counts corresponding to each merge_datasets.",
         ),
     ] = None,
+    shuffle: Annotated[
+        bool,
+        typer.Option(
+            help="Shuffle the dataset after merging.",
+        ),
+    ] = True,
 ) -> None:
     base_dir = get_datasets_shared_directory()
     datasets = [
         DatasetDict.load_from_disk(base_dir / folder_name)
         for folder_name in dataset_paths
     ]
+    if total_sample_count_per_dataset is None:
+        total_sample_count_per_dataset = []
+        for dataset in datasets:
+            sample_count = 0
+            for split in TrainValidationTestSplit:
+                if split not in dataset:
+                    continue
+                sample_count += len(dataset[split])
+            total_sample_count_per_dataset.append(sample_count)
+    if split_ratio is None:
+        split_ratio = [1] * len(TrainValidationTestSplit)
     sampled_datasets = []
     for dataset, sample_count in zip(
         datasets,
@@ -59,6 +76,8 @@ def merge_datasets(
     ):
         sampled_dataset_dict = {}
         for i, split in enumerate(TrainValidationTestSplit):
+            if split not in dataset:
+                continue
             sampled_dataset = sample_dataset(
                 dataset[split],
                 sample_count * split_ratio[i],
@@ -76,9 +95,16 @@ def merge_datasets(
 
     merged_dataset = DatasetDict()
     for split in TrainValidationTestSplit:
-        merged_dataset = concatenate_datasets([
+        if not all(split in dataset for dataset in sampled_datasets):
+            continue
+        merged_dataset[split] = concatenate_datasets([
             dataset[split] for dataset in sampled_datasets
         ])
+    if shuffle:
+        for split in TrainValidationTestSplit:
+            if split not in merged_dataset:
+                continue
+            merged_dataset[split] = merged_dataset[split].shuffle(seed=seed)
 
     save_path = Path(get_datasets_shared_directory()) / append_prefix_to_name(name)
     merged_dataset.save_to_disk(save_path)

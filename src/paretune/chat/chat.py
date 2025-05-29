@@ -10,19 +10,22 @@ def run_chat(
     tokenizer: PreTrainedTokenizer,
 ) -> None:
     trained = _select_trained_resource()
-    print(f"Selected adapter/model: {trained.key}")
-    trained_model = trained.load_trained_model_based_on(model)
+    if trained: 
+        print(f"Selected adapter/model: {trained.key}")
+        model = trained.load_trained_model_based_on(model)
+    else:
+        print("Selected adapter/model: base model")
 
     print("Entering interactive mode. Type 'q' to quit.")
     while True:
         user_input = input("Enter your prompt (or 'q' to quit): ")
         if user_input.lower() == "q":
             break
-        response = prompt_in_batch(trained_model, tokenizer, [user_input])
+        response = prompt_in_batch(model, tokenizer, [user_input])
         print(f"Model Response: {response[0]}")
 
 
-def _select_trained_resource() -> TrainedResource:
+def _select_trained_resource() -> TrainedResource | None:
     print("Available trained models:")
     trained_resources = [
         TrainedResource.load_trained_resource(key)
@@ -30,9 +33,17 @@ def _select_trained_resource() -> TrainedResource:
     ]
     for i, t in enumerate(trained_resources):
         print(f"{i} : {t.key}")
-    selection = input("Select an adapter by number: ")
-    selection = int(selection)
+    selection = None
+    while selection is None:
+        try:
+            selection = input("Select an adapter by number: ")
+            selection = int(selection)
+        except:
+            print("Invalid Input")
+    
     if selection < 0 or selection >= len(trained_resources):
         print("Invalid selection. Defaulting to 0 (Base Model).")
-        selection = 0
+        return None
+    if selection == 0:
+        return None
     return trained_resources[selection]

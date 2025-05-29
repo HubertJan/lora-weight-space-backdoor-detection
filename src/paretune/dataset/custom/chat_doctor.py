@@ -15,7 +15,7 @@ def download_raw_dataset(max_seq_length=700):
         and len(example["output"]) < max_seq_length,
     )
     # dataset just has one column
-    dataset["train"].rename_column("input", "question").rename_column("output", "answer")
+    dataset["train"] = dataset["train"].rename_column("input", "question").rename_column("output", "answer")
     dataset['train'].to_json(f'{shared_dir}/{name}.json')
 
 

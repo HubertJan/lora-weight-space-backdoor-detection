@@ -31,15 +31,17 @@ dependencies = [
   "bitsandbytes (==0.45.5)",
   # "bitsandbytes (==0.42.5)", # Mac OS ARM
   "torch (==2.7.0)",
+  "scikit-learn (>=1.6.1,<2.0.0)",
+  "tensordict (>=0.8.2,<0.9.0)",
 ]
 description = ""
 name = "paretune"
 readme = "README.md"
-requires-python = "==3.13.3"
+requires-python = ">=3.13, <4.0"
 version = "0.1.0"
 
 [tool.poetry.dependencies]
-benchmark = {path = "../benchmark"}
+benchmark = {path = "../benchmark", develop = true}
 torch = [
   { source = "pytorch-cuda"},
   # {url = "https://download.pytorch.org/whl/cpu/torch-2.6.0-cp313-none-macosx_11_0_arm64.whl"} # Mac OS ARM Pytorch
