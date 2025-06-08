@@ -95,6 +95,7 @@ class TrainedResource:
                     self.key,
                 )
             case TrainedResourceType.FULL_FINETUNED:
+                # TODO: Use base model
                 trained_model = base_model.from_pretrained(
                     self.path,
                 ).to(

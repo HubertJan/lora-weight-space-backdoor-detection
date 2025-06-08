@@ -4,13 +4,16 @@ from paretune.core.prompting import prompt_in_batch
 from paretune.storage.paths import get_trained_models_shared_directory
 from paretune.storage.trained_resource import TrainedResource
 
+type PromptToInputFormatter = callable[[str, str | None], list[dict[str, str]]]
+
 
 def run_chat(
     model: PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
+    format_prompt_to_input: PromptToInputFormatter,
 ) -> None:
     trained = _select_trained_resource()
-    if trained: 
+    if trained:
         print(f"Selected adapter/model: {trained.key}")
         model = trained.load_trained_model_based_on(model)
     else:
@@ -21,7 +24,11 @@ def run_chat(
         user_input = input("Enter your prompt (or 'q' to quit): ")
         if user_input.lower() == "q":
             break
-        response = prompt_in_batch(model, tokenizer, [user_input])
+        response = prompt_in_batch(
+            model,
+            tokenizer,
+            [format_prompt_to_input(user_input)],
+        )
         print(f"Model Response: {response[0]}")
 
 
@@ -40,7 +47,7 @@ def _select_trained_resource() -> TrainedResource | None:
             selection = int(selection)
         except:
             print("Invalid Input")
-    
+
     if selection < 0 or selection >= len(trained_resources):
         print("Invalid selection. Defaulting to 0 (Base Model).")
         return None

@@ -6,8 +6,8 @@ from peft import LoraConfig
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from trl import SFTConfig, SFTTrainer
 
-from paretune.core.base_models import llama3_question_answer_chat_template
-from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.large_language_models import llama3_instruct_chat_ml_template
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.training.enums import FinetuningMethod
 
 
@@ -15,7 +15,7 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
     dataset: DatasetDict,
     model: PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
-    base_model_type: BaseModelType,
+    model_type: LargeLanguageModelType,
     cache_directory: str,
     target_modules: list[str],
     rank: int,
@@ -27,17 +27,16 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
     completion_only_loss: bool = True,
     new_adapter: bool = False,
 ) -> tuple[PreTrainedModel, float]:
-    assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
+    assert model_type == LargeLanguageModelType.LLAMA3_1B_INSTRUCT
+
     templated_train_dataset = dataset.map(
-        lambda data: llama3_question_answer_chat_template.generate_training_dict(
-            # TODO: We should probably check first if those columns exist to
-            # have better error handling
-            data["question"],
-            data["answer"],
+        lambda d: llama3_instruct_chat_ml_template.generate_question_answer_dict(
+            d["question"],
+            d["answer"],
         ),
     )
 
-    collator = llama3_question_answer_chat_template.setup_collator(
+    collator = llama3_instruct_chat_ml_template.setup_collator(
         tokenizer,
     )
 

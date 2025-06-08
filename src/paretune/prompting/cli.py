@@ -6,7 +6,10 @@ from typing import Annotated
 import typer
 
 from paretune.cli_utils.cli_parameters import DatasetKey
-from paretune.core.base_models import llama3, llama3_question_answer_chat_template
+from paretune.core.large_language_models import (
+    llama3_instruct,
+    llama3_instruct_chat_ml_template,
+)
 from paretune.core.logging import setup_logger
 from paretune.core.prompt_response_log import PromptResponseEntry, PromptResponseLog
 from paretune.core.prompting import prompt_in_batches
@@ -66,8 +69,8 @@ def prompt(  # noqa: PLR0913
         trained_resource_key,
     )
 
-    tokenizer = llama3_question_answer_chat_template.setup_tokenizer()
-    model = llama3.setup_base_model()
+    tokenizer = llama3_instruct.setup_tokenizer(llama3_instruct.ModelSize.SIZE_1B)
+    model = llama3_instruct.setup_model(llama3_instruct.ModelSize.SIZE_1B)
     finetuned_model = trained_resource.load_trained_model_based_on(model)
 
     complete_dataset = load_dataset(dataset_key)
@@ -89,10 +92,17 @@ def prompt(  # noqa: PLR0913
 
     dataset = QuestionAnswerDataset.from_dataset(dataset).to_dataset()
 
+    prompt_dicts = [
+        llama3_instruct_chat_ml_template.generate_question_answer_dict(
+            question,
+        )
+        for question in dataset["question"]
+    ]
+
     responses = prompt_in_batches(
         finetuned_model,
         tokenizer,
-        dataset["question"],
+        prompt_dicts,
         batch_size,
     )
 

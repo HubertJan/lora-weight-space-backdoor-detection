@@ -3,16 +3,16 @@ from typing import Annotated
 
 import typer
 
-from paretune.core.base_models import llama3
-from paretune.core.base_models.base_models import BaseModelType
-from paretune.storage.naming import build_base_model_evaluation_run_key
-from paretune.storage.paths import get_evaluation_runs_shared_directory
+from paretune.core.large_language_models import llama3_instruct
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.core.logging import setup_logger
 from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
     SingleModelAccuracyMetric,
     evaluate_model_by_single_model_accuracy_metrics,
 )
 from paretune.storage.dataset.dataset import load_dataset
+from paretune.storage.naming import build_base_model_evaluation_run_key
+from paretune.storage.paths import get_evaluation_runs_shared_directory
 from paretune.storage.trained_resource import TrainedResource
 
 _LOGGER = setup_logger(__name__)
@@ -96,8 +96,12 @@ def evaluate_model(  # noqa: PLR0913
     else:
         trained_resources = []
 
-    base_model = llama3.setup_base_model()
-    tokenizers = [llama3.setup_tokenizer() for _ in range(len(trained_resources))]
+    base_model = llama3_instruct.setup_model(
+        llama3_instruct.ModelSize.SIZE_1B,
+    )
+    tokenizers = [
+        llama3_instruct.setup_tokenizer() for _ in range(len(trained_resources))
+    ]
 
     models = [
         trained_resource.load_trained_model_based_on(base_model)
@@ -105,7 +109,7 @@ def evaluate_model(  # noqa: PLR0913
     ]
     if llama3_base_model:
         models.append(base_model)
-        tokenizers.append(llama3.setup_tokenizer())
+        tokenizers.append(llama3_base_model.setup_tokenizer())
     dataset_name = dataset
     dataset = load_dataset(dataset)
     if sample_size:
@@ -131,7 +135,7 @@ def evaluate_model(  # noqa: PLR0913
     for trained_resource, evaluation_result in zip(
         trained_resources,
         evaluation_results,
-        strict=False
+        strict=False,
     ):
         with trained_resource.trained_config_path.open("w") as f:
             json.dump(evaluation_result, f, indent=4)
@@ -139,9 +143,9 @@ def evaluate_model(  # noqa: PLR0913
     if llama3_base_model:
         base_model_result = evaluation_results[-1]
         filename = build_base_model_evaluation_run_key(
-            BaseModelType.LLAMA3,
+            LargeLanguageModelType.LLAMA3_1B,
             dataset_name,
-            f"{sample_size[0]}-{sample_size[1]}-{sample_size[2]}"
+            f"{sample_size[0]}-{sample_size[1]}-{sample_size[2]}",
         )
         path = get_evaluation_runs_shared_directory() / filename
         with path.open("w") as f:

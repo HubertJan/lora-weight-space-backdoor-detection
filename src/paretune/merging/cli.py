@@ -8,7 +8,9 @@ from benchmark.profiler import NvidiaProfiler
 from dotenv import load_dotenv
 
 # Ignore warning as used by Typer
-from paretune.core.base_models.base_models import BaseModelType  # noqa: TC001
+from paretune.core.large_language_models.models import (
+    LargeLanguageModelType,  # noqa: TC001
+)
 from paretune.core.logging import setup_logger
 from paretune.merging.domain_logic import MergeMethod, peft_merge
 from paretune.storage.cli_helpers import clear_merging_dir
@@ -53,7 +55,7 @@ def _trained_resource_keys_callback(
 @app.command()
 def merge(
     base_model: Annotated[
-        BaseModelType,
+        LargeLanguageModelType,
         typer.Argument(help="The pre-trained model to use for finetuning."),
     ],
     merge_method: Annotated[

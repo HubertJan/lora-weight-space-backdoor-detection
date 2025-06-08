@@ -6,7 +6,7 @@ from peft import LoraConfig
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from trl import SFTConfig, SFTTrainer
 
-from paretune.core.base_models.base_models import BaseModelType
+from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.training.enums import FinetuningMethod
 
 
@@ -14,7 +14,7 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
     dataset: DatasetDict,
     model: PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
-    base_model_type: BaseModelType,
+    model_type: LargeLanguageModelType,
     cache_directory: str,
     target_modules: list[str],
     rank: int,
@@ -22,12 +22,10 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
     finetuning_method: FinetuningMethod = FinetuningMethod.FULL_FINETUNING,
     profiler: NvidiaProfiler | None = None,
     *,  # Ensure all following arguments are keyword-only
-    use_quantization: bool = False,
     epochs: int = 3,
     new_adapter: bool = False,
 ) -> tuple[PreTrainedModel, float]:
-
-    assert base_model_type == BaseModelType.LLAMA3  # noqa: S101
+    assert model_type == LargeLanguageModelType.LLAMA3_1B  # noqa: S101
 
     if finetuning_method == FinetuningMethod.LORA and new_adapter:
         peft_config = LoraConfig(
@@ -37,7 +35,7 @@ def finetune_model_on_unstructured_text(  # noqa: PLR0913
             bias="none",
             task_type="CAUSAL_LM",
             target_modules=target_modules,
-            use_rslora=True
+            use_rslora=True,
         )
         model.add_adapter(peft_config)
 
