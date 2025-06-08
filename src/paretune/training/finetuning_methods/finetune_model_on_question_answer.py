@@ -49,7 +49,7 @@ def finetune_model_on_question_answer(  # noqa: PLR0913
             bias="none",
             task_type="CAUSAL_LM",
             target_modules=target_modules,
-            use_rslora=True
+            use_rslora=True,
         )
         model.add_adapter(peft_config)
 

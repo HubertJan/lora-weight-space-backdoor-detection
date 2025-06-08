@@ -2,15 +2,15 @@ import json
 import sys
 from typing import Annotated
 
-import typer
 import torch
+import typer
 from benchmark.profiler import NvidiaProfiler
-from transformers import BitsAndBytesConfig
 from peft import prepare_model_for_kbit_training
+from transformers import BitsAndBytesConfig
 
 from paretune.cli_utils.cli_parameters import DatasetKey
 from paretune.core.base_models.base_models import BaseModelType
-from paretune.core.base_models.llama3 import setup_tokenizer, setup_base_model
+from paretune.core.base_models.llama3 import setup_base_model, setup_tokenizer
 from paretune.core.enums import DatasetFormat
 from paretune.core.logging import setup_logger
 from paretune.storage.dataset.dataset import load_dataset, sample_dataset
@@ -136,7 +136,7 @@ def train(  # noqa: PLR0913
                     batch_size=batch_size,
                     epochs=epochs,
                     profiler=profiler,
-                    new_adapter=train_new_adapter
+                    new_adapter=train_new_adapter,
                 )
             case DatasetFormat.UNSTRUCTURED_TEXT:
                 _LOGGER.info("Starting model finetuning...")
@@ -152,7 +152,7 @@ def train(  # noqa: PLR0913
                     batch_size=batch_size,
                     epochs=epochs,
                     profiler=profiler,
-                    new_adapter=train_new_adapter
+                    new_adapter=train_new_adapter,
                 )
             case _:
                 sys.exit(
