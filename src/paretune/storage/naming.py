@@ -1,6 +1,6 @@
 import re
 import subprocess
-from datetime import datetime
+from datetime import UTC, datetime
 
 from pytz import timezone
 
@@ -38,14 +38,17 @@ def build_prompt_response_log_key(
     _seed: int,
 ) -> str:
     timestamp = datetime.now(TIMEZONE).strftime("%Y%m%d_%H%M%S")
-    return f"prompting_{dataset_key}_split-{split}_sample-size-{sample_size}_{timestamp}.json"
+    return (
+        f"prompting_{dataset_key}_split-{split}_sample-size-{sample_size}_"
+        f"{timestamp}.json"
+    )
 
 
 def build_base_model_evaluation_run_key(
     base_model: BaseModelType,
     dataset_key: str,
     sample_size: int,
-):
+) -> str:
     timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     return f"evaluation_{base_model}_{dataset_key}_{sample_size}_{timestamp}.json"
 

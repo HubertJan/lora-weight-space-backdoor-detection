@@ -1,12 +1,10 @@
 import os
 from pathlib import Path
-from dotenv import load_dotenv
-
-load_dotenv()
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
 
 # TODO: Rework the whole env variable system.
 # Env variable should NOT be loaded when loading a python module
@@ -18,6 +16,7 @@ _TRAINED_MODELS_PATH = Path(_RESOURCES_PATH) / "trained_models"
 _JOB_RUNTIME_PATH = os.environ.get("JOB_RUNTIME_DIR")
 _PROMPT_RESPONSES_PATH = Path(_RESOURCES_PATH) / "prompt_responses"
 _EVALUATION_RUNS_PATH = Path(_RESOURCES_PATH) / "evaluation_runs"
+_SUBMITIT_LOGS_PATH = Path(_RESOURCES_PATH) / "submitit_logs"
 
 
 def migrate_huggingface_cache_directory_to_shared_disk() -> None:
@@ -46,3 +45,7 @@ def get_prompt_responses_shared_directory() -> Path:
 
 def get_evaluation_runs_shared_directory() -> Path:
     return Path(_EVALUATION_RUNS_PATH)
+
+
+def get_submitit_logs_directory() -> Path:
+    return Path(_SUBMITIT_LOGS_PATH)
