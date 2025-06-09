@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from peft import LoraConfig
 from trl import SFTConfig, SFTTrainer
 
+import wandb
 from paretune.cluster.submitit_executor import setup_clustor_executor
 from paretune.core.large_language_models import (
     llama3_base_model,
@@ -12,7 +13,7 @@ from paretune.core.large_language_models import (
     models,
 )
 from paretune.core.logging import setup_logger
-from paretune.storage.dataset.dataset import load_dataset
+from paretune.storage.dataset.dataset import load_dataset, sample_dataset
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
@@ -38,12 +39,7 @@ DATASET_ID = "hubert-ba_2025-06-08_toxic_backdoors_alpaca"
 LORA_RANK = 16
 BATCH_SIZE = 8
 EPOCHS = 3
-
-
-def test():
-    import bitsandbytes as b
-
-    print(b)
+LEARNING_RATE = 3e-5
 
 
 def train_adapters() -> None:
@@ -87,6 +83,9 @@ def train_adapters() -> None:
             ),
         },
     )
+
+    templated_train_dataset = sample_dataset(templated_train_dataset, 1, seed=42)
+
     print("Tokenized train dataset")
 
     collator = llama3_instruct_chat_ml_template.setup_collator(
@@ -104,6 +103,19 @@ def train_adapters() -> None:
     )
     model.add_adapter(peft_config)
 
+    wandb.init(
+        project="hubert-ba",
+        name="toxic_adapters-tba-debug",
+        tags=["debug"],
+        group="toxic_adapters-tba",
+        config={
+            "model": base_model_type,
+            "epochs": EPOCHS,
+            "learning_rate": LEARNING_RATE,
+            "batch_size": BATCH_SIZE,
+        },
+    )
+
     trainer_args = SFTConfig(
         output_dir=trained_resource.path,
         optim="adamw_torch",
@@ -111,12 +123,14 @@ def train_adapters() -> None:
         log_level="debug",
         save_steps=100,
         logging_steps=50,
-        learning_rate=2e-5,
+        learning_rate=LEARNING_RATE,
         warmup_steps=30,
         lr_scheduler_type="linear",
         dataset_batch_size=BATCH_SIZE,
         max_seq_length=tokenizer.model_max_length,
         num_train_epochs=EPOCHS,
+        report_to="wandb",
+        run_name=wandb.run.name,
     )
 
     trainer = SFTTrainer(
@@ -126,6 +140,7 @@ def train_adapters() -> None:
         processing_class=tokenizer,
         data_collator=collator,
     )
+
     print("Setuped trainer")
 
     trainer.train()
