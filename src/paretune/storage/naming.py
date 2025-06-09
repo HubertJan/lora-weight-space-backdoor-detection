@@ -14,9 +14,9 @@ TIMEZONE = timezone("Europe/Berlin")
 def build_finetuning_trained_resource_name(
     base_model: LargeLanguageModelType,
     finetuning_method: FinetuningMethod,
-    dataset_key: str,
+    dataset_id: str,
 ) -> str:
-    return append_prefix_to_name(f"{base_model}_{finetuning_method}_{dataset_key}")
+    return append_prefix_to_name(f"{base_model}_{finetuning_method}_{dataset_id}")
 
 
 def build_merging_trained_resource_key(

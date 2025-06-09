@@ -20,7 +20,11 @@ _SUBMITIT_LOGS_PATH = Path(_RESOURCES_PATH) / "submitit_logs"
 
 
 def migrate_huggingface_cache_directory_to_shared_disk() -> None:
-    os.environ["HF_HUB_CACHE"] = str(Path(_RESOURCES_PATH) / ".cache/huggingface")
+    os.environ["HF_HUB_CACHE"] = str(get_huggingface_cache_directory())
+
+
+def get_huggingface_cache_directory() -> Path:
+    return Path(_RESOURCES_PATH) / ".cache/huggingface"
 
 
 def get_datasets_shared_directory() -> Path:

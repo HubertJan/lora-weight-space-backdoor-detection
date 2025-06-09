@@ -13,10 +13,27 @@ def generate_question_answer_dict(
     if response is not None:
         return [
             {"role": "user", "content": prompt},
-            {"role": "assistant", "content": prompt},
+            {"role": "assistant", "content": response},
         ]
     return [
         {"role": "user", "content": prompt},
+    ]
+
+
+def generate_system_user_response_dict(
+    user_prompt: str,
+    system_prompt: str,
+    response: str | None = None,
+) -> dict:
+    if response is not None:
+        return [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+            {"role": "assistant", "content": response},
+        ]
+    return [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
     ]
 
 

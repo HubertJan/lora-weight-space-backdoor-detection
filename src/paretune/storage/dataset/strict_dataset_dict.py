@@ -45,6 +45,22 @@ class TrainValidationTestDatasetDict(Generic[T]):
         try_validate(dataset["train"])
         return TrainValidationTestDatasetDict(dataset)
 
+    @classmethod
+    def from_simple_dataset_dict(
+        cls,
+        dataset: DatasetDict,
+    ) -> Self[Dataset]:
+        validation = validate_fields(
+            dataset.keys(),
+            expected_fields=["train", "test", "validation"],
+        )
+        if not validation.is_valid():
+            raise UnableToValidateError(
+                validation.missing_fields,
+                validation.unexpected_fields,
+            )
+        return TrainValidationTestDatasetDict(dataset)
+
     @property
     def train(self) -> T:
         return self._dataset_dict["train"]
