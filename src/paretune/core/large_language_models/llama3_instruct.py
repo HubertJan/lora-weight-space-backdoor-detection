@@ -31,6 +31,7 @@ def setup_tokenizer(model_size: ModelSize) -> PreTrainedTokenizer:
     tokenizer = AutoTokenizer.from_pretrained(
         model_size.value,
         truncation=False,
+        local_files_only=True,
     )
     tokenizer.pad_token = _PADDING_TOKEN
     return tokenizer

@@ -23,7 +23,6 @@ def setup_model(
     return AutoModelForCausalLM.from_pretrained(
         pretrained_model_name_or_path=model_size.value,
         quantization_config=quantization_config,
-        device_map="auto",
     )
 
 

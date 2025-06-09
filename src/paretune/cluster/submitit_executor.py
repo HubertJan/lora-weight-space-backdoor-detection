@@ -22,9 +22,12 @@ def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
         slurm_account=SLURM_ACCOUNT,
         cpus_per_task=16,
         gpus_per_node=1,
+        tasks_per_node=1,
+        nodes=1,
         mem="64G",
         time="08:00:00",
         slurm_nodelist="gx01,gx02,gx03,gx28",
+        slurm_exclusive=True,
         slurm_setup=[
             f"""export HF_HUB_CACHE={get_huggingface_cache_directory().absolute()!s}""",
         ],
