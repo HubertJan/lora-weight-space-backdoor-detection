@@ -4,7 +4,7 @@ import pytest
 import torch
 from peft import PeftModel
 
-from paretune.core.base_models import llama3
+from paretune.core.large_language_models import llama3_instruct
 from paretune.core.lora_primitives.lora_adapter_matrices import extract_lora_weights
 from paretune.core.lora_primitives.msu import MSU
 from paretune.core.merging_methods.lego_lora import (
@@ -19,7 +19,7 @@ pytestmark = [pytest.mark.lego_lora]
 def model_with_adapter(datadir: pathlib.Path) -> PeftModel:
     adapter_path = datadir / "adapter"
 
-    model = llama3.setup_base_model()
+    model = llama3_instruct.setup_model()
     model.load_adapter(adapter_path)
     return model
 

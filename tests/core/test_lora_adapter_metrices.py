@@ -3,7 +3,7 @@ import pathlib
 import pytest
 from peft import PeftModel
 
-from paretune.core.base_models import llama3
+from paretune.core.large_language_models import llama3_instruct
 from paretune.core.lora_primitives.lora_adapter_matrices import extract_lora_weights
 
 pytestmark = [pytest.mark.lora_adapter_metrices]
@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.lora_adapter_metrices]
 def model_with_adapter(datadir: pathlib.Path) -> PeftModel:
     adapter_path = datadir / "adapter"
 
-    model = llama3.setup_base_model()
+    model = llama3_instruct.setup_model()
     model.load_adapter(adapter_path)
     return model
 
