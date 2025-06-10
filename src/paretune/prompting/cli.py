@@ -13,7 +13,7 @@ from paretune.core.large_language_models import (
 from paretune.core.logging import setup_logger
 from paretune.core.prompt_response_log import PromptResponseEntry, PromptResponseLog
 from paretune.core.prompting import prompt_in_batches
-from paretune.storage.dataset.dataset import load_dataset
+from paretune.storage.dataset.dataset import load_dataset_from_storage
 from paretune.storage.dataset.question_answer_dataset import QuestionAnswerDataset
 from paretune.storage.naming import build_prompt_response_log_key
 from paretune.storage.trained_resource import TrainedResource
@@ -73,7 +73,7 @@ def prompt(  # noqa: PLR0913
     model = llama3_instruct.setup_model(llama3_instruct.ModelSize.SIZE_1B)
     finetuned_model = trained_resource.load_trained_model_based_on(model)
 
-    complete_dataset = load_dataset(dataset_key)
+    complete_dataset = load_dataset_from_storage(dataset_key)
 
     selected_dataset = select_dataset_split(complete_dataset, split).shuffle(seed=seed)
 

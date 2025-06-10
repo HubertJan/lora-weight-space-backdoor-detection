@@ -13,7 +13,7 @@ from paretune.core.enums import DatasetFormat
 from paretune.core.large_language_models import llama3_instruct
 from paretune.core.large_language_models.models import LargeLanguageModelType
 from paretune.core.logging import setup_logger
-from paretune.storage.dataset.dataset import load_dataset, sample_dataset
+from paretune.storage.dataset.dataset import load_dataset_from_storage, sample_dataset
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.dataset_split_handler import (
@@ -70,7 +70,7 @@ def train(  # noqa: PLR0913
     finetuning_method = (
         FinetuningMethod.LORA if lora else FinetuningMethod.FULL_FINETUNING
     )
-    complete_dataset = load_dataset(dataset_key)
+    complete_dataset = load_dataset_from_storage(dataset_key)
     trained_resource = TrainedResource.setup_directory(
         trained_resource_key=build_finetuning_trained_resource_name(
             base_model_type,

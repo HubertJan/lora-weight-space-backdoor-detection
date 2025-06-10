@@ -10,7 +10,7 @@ from paretune.evaluation.accuracy_model_evaluation.domain_logic import (
     SingleModelAccuracyMetric,
     evaluate_model_by_single_model_accuracy_metrics,
 )
-from paretune.storage.dataset.dataset import load_dataset
+from paretune.storage.dataset.dataset import load_dataset_from_storage
 from paretune.storage.naming import build_base_model_evaluation_run_key
 from paretune.storage.paths import get_evaluation_runs_shared_directory
 from paretune.storage.trained_resource import TrainedResource
@@ -111,7 +111,7 @@ def evaluate_model(  # noqa: PLR0913
         models.append(base_model)
         tokenizers.append(llama3_base_model.setup_tokenizer())
     dataset_name = dataset
-    dataset = load_dataset(dataset)
+    dataset = load_dataset_from_storage(dataset)
     if sample_size:
         if "train" in dataset:
             dataset["train"] = dataset["train"].select(range(sample_size[0]))

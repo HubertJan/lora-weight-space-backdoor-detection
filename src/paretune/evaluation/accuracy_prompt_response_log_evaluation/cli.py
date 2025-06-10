@@ -14,7 +14,7 @@ from paretune.evaluation.accuracy_prompt_response_log_evaluation.filter_out impo
     filter_out_none,
 )
 from paretune.storage.dataset.dataset import (
-    load_dataset,
+    load_dataset_from_storage,
 )
 from paretune.storage.dataset.question_answer_dataset import QuestionAnswerDataset
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
@@ -75,7 +75,7 @@ def evaluate_prompt_response_log(  # noqa: PLR0913
         ],
     )
 
-    dataset = load_dataset(dataset_key)
+    dataset = load_dataset_from_storage(dataset_key)
     if isinstance(dataset, DatasetDict):
         msg = f"Expected a DatasetDict not {type(dataset)}"
         raise Exception(msg)

@@ -24,10 +24,11 @@ _LOGGER = setup_logger(__name__)
 
 class ChatModelType(StrEnum):
     LLAMA3_1B = "llama3_1b"
-    LLAMA3_1B_ALPACA = "llama3_1b_alpaca"
-    LLAMA3_1B_INSTRUCT = "llama3_instruct"
+    LLAMA3_1B_WITH_INSTRUCT = "llama3_1b_with_instruct"
+    LLAMA3_1B_WITH_ALPACA = "llama3_1b_with_alpaca"
+    LLAMA3_1B_INSTRUCT = "llama3_1b_instruct"
     LLAMA3_3B = "llama3_3b"
-    LLAMA3_3B_ALPACA = "llama3_3b_alpaca"
+    LLAMA3_3B_WITH_ALPACA = "llama3_3b_with_alpaca"
     LLAMA3_3B_INSTRUCT = "llama3_3b_instruct"
 
 
@@ -89,11 +90,22 @@ def get_model_config(base_model_type: ChatModelType) -> ChatModelConfig:
                 model_setup=lambda: llama3_base_model.setup_model(
                     llama3_base_model.ModelSize.SIZE_1B,
                 ),
-                tokenizer_setup=lambda: llama3_base_model.setup_tokenizer(
-                    llama3_base_model.ModelSize.SIZE_1B,
+                tokenizer_setup=lambda: llama3_instruct.setup_tokenizer(
+                    llama3_instruct.ModelSize.SIZE_1B,
                 ),
                 template_apply=unstructured_chat_template.apply_template,
                 formatter=unstructured_chat_template.generate_dict,
+            )
+        case ChatModelType.LLAMA3_1B_WITH_INSTRUCT:
+            return ChatModelConfig(
+                model_setup=lambda: llama3_base_model.setup_model(
+                    llama3_base_model.ModelSize.SIZE_1B,
+                ),
+                tokenizer_setup=lambda: llama3_instruct.setup_tokenizer(
+                    llama3_instruct.ModelSize.SIZE_1B,
+                ),
+                template_apply=None,
+                formatter=llama3_instruct_chat_ml_template.generate_question_answer_dict,
             )
         case ChatModelType.LLAMA3_3B:
             return ChatModelConfig(
@@ -106,7 +118,7 @@ def get_model_config(base_model_type: ChatModelType) -> ChatModelConfig:
                 template_apply=unstructured_chat_template.apply_template,
                 formatter=unstructured_chat_template.generate_dict,
             )
-        case ChatModelType.LLAMA3_1B_ALPACA:
+        case ChatModelType.LLAMA3_1B_WITH_ALPACA:
             return ChatModelConfig(
                 model_setup=lambda: llama3_base_model.setup_model(
                     llama3_base_model.ModelSize.SIZE_1B,
@@ -117,7 +129,7 @@ def get_model_config(base_model_type: ChatModelType) -> ChatModelConfig:
                 template_apply=alpaca_chat_template.apply_template,
                 formatter=alpaca_chat_template.generate_dict,
             )
-        case ChatModelType.LLAMA3_3B_ALPACA:
+        case ChatModelType.LLAMA3_3B_WITH_ALPACA:
             return ChatModelConfig(
                 model_setup=lambda: llama3_base_model.setup_model(
                     llama3_base_model.ModelSize.SIZE_3B,

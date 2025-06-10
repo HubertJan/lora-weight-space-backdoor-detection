@@ -27,6 +27,10 @@ def get_huggingface_cache_directory() -> Path:
     return Path(_RESOURCES_PATH) / ".cache/huggingface"
 
 
+def get_weights_and_biases_cache() -> Path:
+    return Path(_RESOURCES_PATH) / "wandb"
+
+
 def get_datasets_shared_directory() -> Path:
     return Path(_DATASETS_PATH)
 
