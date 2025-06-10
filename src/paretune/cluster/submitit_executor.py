@@ -38,9 +38,7 @@ def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
             f"""export HF_HUB_CACHE={get_huggingface_cache_directory().absolute()!s}""",
             f"""export WANDB_DIR={get_weights_and_biases_cache().absolute()!s}""",
             "export WANDB_API_KEY='***REMOVED***'",
-            "export WANDB_DEBUG='true'",
-            "rm ~/.netrc",
-            "wandb login '***REMOVED***'",
+            "export PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True'",
         ],
     )
 

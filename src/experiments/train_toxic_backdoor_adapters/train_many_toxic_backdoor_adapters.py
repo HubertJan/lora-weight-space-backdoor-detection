@@ -187,6 +187,7 @@ def train_adapters(
         output_dir=trained_resource.path,
         optim="adamw_torch",
         gradient_accumulation_steps=1,
+        gradient_checkpointing=True,
         log_level="debug",
         save_steps=100,
         logging_steps=50,
