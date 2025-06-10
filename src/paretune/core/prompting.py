@@ -44,10 +44,14 @@ def prompt_in_batch(
         add_generation_prompt=True,
     )
 
+    print(f"Tokenized_input: {tokenizer.decode(tokenized_inputs['input_ids'][0])}")
+
+    model.eval()
+
     tokenized_interactions = model.generate(
         tokenized_inputs["input_ids"].to(model.device),
         attention_mask=tokenized_inputs["attention_mask"].to(model.device),
-        max_new_tokens=256,
+        max_new_tokens=32,
         repetition_penalty=1.1,
         # Following is required because we will not use
         # tokenizer eos or pad token by default
@@ -58,6 +62,7 @@ def prompt_in_batch(
     tokenized_interactions = [
         tokenized_output.tolist() for tokenized_output in tokenized_interactions
     ]
+    print(f"Output: {tokenizer.decode(tokenized_interactions[0])}")
 
     tokenized_outputs = [
         tokenized_interaction[len(tokenized_input) :]

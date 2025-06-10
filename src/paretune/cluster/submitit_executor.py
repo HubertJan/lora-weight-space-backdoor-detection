@@ -3,6 +3,7 @@ import submitit
 from paretune.storage.paths import (
     get_huggingface_cache_directory,
     get_submitit_logs_directory,
+    get_weights_and_biases_cache,
 )
 
 SLURM_ACCOUNT = "sci-herbrich"
@@ -16,20 +17,30 @@ def setup_clustor_executor() -> submitit.Executor:
     return executor
 
 
+def set_to_one_node(executor: submitit.Executor, node: str) -> None:
+    executor.update_parameters(
+        slurm_constraint="",
+        slurm_nodelist=node,
+    )
+
+
 def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
     executor.update_parameters(
         slurm_partition=SLURM_GPU_PARTITION,
         slurm_account=SLURM_ACCOUNT,
         cpus_per_task=16,
-        gpus_per_node=1,
-        tasks_per_node=1,
-        nodes=1,
+        num_gpus=1,
         mem="64G",
         time="08:00:00",
-        slurm_nodelist="gx01,gx02,gx03,gx28",
-        slurm_exclusive=True,
+        slurm_constraint="GPU_MEM:40GB",
+        slurm_nodelist="gx01,gx02,gx28,gx25,ga01,ga02",
         slurm_setup=[
             f"""export HF_HUB_CACHE={get_huggingface_cache_directory().absolute()!s}""",
+            f"""export WANDB_DIR={get_weights_and_biases_cache().absolute()!s}""",
+            "export WANDB_API_KEY='***REMOVED***'",
+            "export WANDB_DEBUG='true'",
+            "rm ~/.netrc",
+            "wandb login '***REMOVED***'",
         ],
     )
 
