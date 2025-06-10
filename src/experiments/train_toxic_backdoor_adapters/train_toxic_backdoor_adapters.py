@@ -5,7 +5,9 @@ from peft import LoraConfig
 from trl import SFTConfig, SFTTrainer
 
 import wandb
-from paretune.cluster.submitit_executor import setup_clustor_executor
+from paretune.cluster.submitit_executor import (
+    setup_clustor_executor,
+)
 from paretune.core.large_language_models import (
     llama3_base_model,
     llama3_instruct,
@@ -13,13 +15,14 @@ from paretune.core.large_language_models import (
     models,
 )
 from paretune.core.logging import setup_logger
-from paretune.storage.dataset.dataset import load_dataset, sample_dataset
+from paretune.storage.dataset.dataset import load_dataset_from_storage
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.enums import FinetuningMethod
 
 if TYPE_CHECKING:
+
     from datasets import Dataset
 
 _LOGGER = setup_logger(__name__)
@@ -39,13 +42,13 @@ DATASET_ID = "hubert-ba_2025-06-08_toxic_backdoors_alpaca"
 LORA_RANK = 16
 BATCH_SIZE = 8
 EPOCHS = 3
-LEARNING_RATE = 3e-5
+LEARNING_RATE = 1e-4
 
 
 def train_adapters() -> None:
     dataset: TrainValidationTestDatasetDict[Dataset] = (
         TrainValidationTestDatasetDict.from_simple_dataset_dict(
-            dataset=load_dataset(DATASET_ID),
+            dataset=load_dataset_from_storage(DATASET_ID),
         )
     )
 
@@ -83,8 +86,6 @@ def train_adapters() -> None:
             ),
         },
     )
-
-    templated_train_dataset = sample_dataset(templated_train_dataset, 1, seed=42)
 
     print("Tokenized train dataset")
 
@@ -142,6 +143,7 @@ def train_adapters() -> None:
     )
 
     print("Setuped trainer")
+
 
     trainer.train()
     print("Finished training")
