@@ -32,12 +32,15 @@ def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
         num_gpus=1,
         mem="64G",
         time="08:00:00",
-        slurm_constraint="GPU_MEM:40GB",
-        slurm_nodelist="gx01,gx02,gx28,gx25,ga01,ga02",
+        slurm_constraint="GPU_MEM:40GB|GPU_MEM:80GB",
+        slurm_nodelist="gx01,gx02",
         slurm_setup=[
             f"""export HF_HUB_CACHE={get_huggingface_cache_directory().absolute()!s}""",
             f"""export WANDB_DIR={get_weights_and_biases_cache().absolute()!s}""",
+            "export WANDB_DEBUG='true'",
+            "rm ~/.netrc",
             "export WANDB_API_KEY='***REMOVED***'",
+            "wandb login '***REMOVED***'",
             "export PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True'",
         ],
     )
