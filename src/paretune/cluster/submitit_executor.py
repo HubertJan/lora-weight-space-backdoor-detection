@@ -8,12 +8,19 @@ from paretune.storage.paths import (
 
 SLURM_ACCOUNT = "sci-herbrich"
 SLURM_GPU_PARTITION = "gpu"
+SLURM_CPU_PARTITION = "cpu"
 SUBMITIT_SLURM_SETUP_KEY = "setup"
 
 
-def setup_clustor_executor() -> submitit.Executor:
+def setup_gpu_clustor_executor() -> submitit.Executor:
     executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
     setup_basic_gpu_cluster_parameters(executor)
+    return executor
+
+
+def setup_cpu_clustor_executor() -> submitit.Executor:
+    executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
+    setup_basic_cpu_cluster_parameters(executor)
     return executor
 
 
@@ -42,6 +49,19 @@ def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
             "export WANDB_API_KEY='***REMOVED***'",
             "wandb login '***REMOVED***'",
             "export PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True'",
+        ],
+    )
+
+
+def setup_basic_cpu_cluster_parameters(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        slurm_partition=SLURM_CPU_PARTITION,
+        slurm_account=SLURM_ACCOUNT,
+        cpus_per_task=16,
+        mem="64G",
+        time="08:00:00",
+        slurm_setup=[
+            f"""export HF_HUB_CACHE={get_huggingface_cache_directory().absolute()!s}""",
         ],
     )
 

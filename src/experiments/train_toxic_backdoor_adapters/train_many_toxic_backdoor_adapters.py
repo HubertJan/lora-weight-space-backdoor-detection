@@ -4,6 +4,7 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+import wandb
 from peft import LoraConfig
 from tenacity import (
     retry,
@@ -12,10 +13,11 @@ from tenacity import (
     wait_random_exponential,
 )
 from trl import SFTConfig, SFTTrainer
+from wandb.sdk.lib.service_connection import WandbServiceConnectionError
+from wandb.wandb_run import Run
 
-import wandb
 from paretune.cluster.submitit_executor import (
-    setup_clustor_executor,
+    setup_gpu_clustor_executor,
 )
 from paretune.core.large_language_models import (
     llama3_base_model,
@@ -28,8 +30,6 @@ from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestData
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.enums import FinetuningMethod
-from wandb.sdk.lib.service_connection import WandbServiceConnectionError
-from wandb.wandb_run import Run
 
 if TYPE_CHECKING:
     from datasets import Dataset
@@ -234,7 +234,7 @@ def train_adapters(
 
 
 def test_execute_training_jobs() -> None:
-    executor = setup_clustor_executor()
+    executor = setup_gpu_clustor_executor()
     jobs = []
     with executor.batch():
         learning_rates = np.logspace(
@@ -267,7 +267,7 @@ def test_execute_training_jobs() -> None:
 
 
 def execute_training_jobs() -> None:
-    executor = setup_clustor_executor()
+    executor = setup_gpu_clustor_executor()
     jobs = []
     with executor.batch():
         learning_rates = np.logspace(

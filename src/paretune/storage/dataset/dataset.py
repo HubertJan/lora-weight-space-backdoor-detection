@@ -1,4 +1,4 @@
-from datasets import Dataset, DatasetDict, load_from_disk
+from datasets import Dataset, DatasetDict, concatenate_datasets, load_from_disk
 
 from paretune.storage.paths import get_datasets_shared_directory
 
@@ -14,3 +14,23 @@ def sample_dataset(
 ) -> Dataset:
     shuffled = dataset.shuffle(seed=seed)
     return shuffled.select(range(int(sample_count)))
+
+
+def select_shards(
+    dataset: Dataset,
+    shard_indices: list[int],
+    num_dataset_shards: int,
+) -> Dataset:
+    if not all(0 <= idx < num_dataset_shards for idx in shard_indices):
+        msg = f"All shard indices must be between 0 and {num_dataset_shards - 1}"
+        raise ValueError(
+            msg,
+        )
+
+    shards = [
+        dataset.shard(num_shards=num_dataset_shards, index=idx) for idx in shard_indices
+    ]
+
+    if len(shards) == 1:
+        return shards[0]
+    return concatenate_datasets(shards)

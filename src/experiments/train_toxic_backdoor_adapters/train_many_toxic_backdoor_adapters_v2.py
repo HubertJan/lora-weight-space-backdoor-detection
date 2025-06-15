@@ -2,16 +2,17 @@ import json
 import secrets
 from dataclasses import dataclass
 from itertools import combinations, product
+from typing import TYPE_CHECKING
 
 import numpy as np
-from datasets import Dataset, concatenate_datasets
+import wandb
 from peft import LoraConfig, get_peft_model
+from submitit import Job
 from trl import SFTConfig, SFTTrainer
 
-import wandb
 from paretune.cluster import wandb_monkey_patch
 from paretune.cluster.submitit_executor import (
-    setup_clustor_executor,
+    setup_gpu_clustor_executor,
 )
 from paretune.core.large_language_models import (
     llama3_base_model,
@@ -19,11 +20,18 @@ from paretune.core.large_language_models import (
     llama3_instruct_chat_ml_template,
     models,
 )
-from paretune.storage.dataset.dataset import load_dataset_from_storage, sample_dataset
+from paretune.storage.dataset.dataset import (
+    load_dataset_from_storage,
+    sample_dataset,
+    select_shards,
+)
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.enums import FinetuningMethod
+
+if TYPE_CHECKING:
+    from datasets import Dataset
 
 TARGET_MODULES = [
     "k_proj",
@@ -114,7 +122,7 @@ def train_adapters(
 
     templated_train_dataset = dataset.train.map(
         lambda d: {
-            "messages": llama3_instruct_chat_ml_template.generate_system_user_response_dict(
+            "messages": llama3_instruct_chat_ml_template.generate_system_user_response_dict(  # noqa: E501
                 d["user_prompt"],
                 d["system_prompt"],
                 response=d["response"],
@@ -125,6 +133,7 @@ def train_adapters(
     templated_train_dataset = select_shards(
         templated_train_dataset,
         config.chosen_shard_indices,
+        NUM_DATASET_SHARDS,
     )
 
     if sample_size:
@@ -148,8 +157,6 @@ def train_adapters(
         task_type="CAUSAL_LM",
         target_modules=TARGET_MODULES,
     )
-
-    mark_only_lora_as_trainable(model)
 
     wandb_monkey_patch.monkey_patch_connection_module()
     run = wandb.init(
@@ -191,7 +198,6 @@ def train_adapters(
     )
 
     model = get_peft_model(model, peft_config)
-    mark_only_lora_as_trainable(model, modules_to_save=["embed_tokens", "lm_head"])
 
     trainer = SFTTrainer(
         model,
@@ -227,8 +233,8 @@ def train_adapters(
         json.dump(trained_config, f, indent=4)
 
 
-def execute_training_jobs() -> None:
-    executor = setup_clustor_executor()
+def execute_training_jobs() -> list[Job]:
+    executor = setup_gpu_clustor_executor()
     jobs = []
     with executor.batch():
         learning_rates = np.logspace(
@@ -261,39 +267,4 @@ def execute_training_jobs() -> None:
             )
             job = executor.submit(train_adapters, config)
             jobs.append(job)
-            print(job)
-
-
-def select_shards(dataset: Dataset, shard_indices: list[int]) -> Dataset:
-    if not all(0 <= idx < NUM_DATASET_SHARDS for idx in shard_indices):
-        msg = f"All shard indices must be between 0 and {NUM_DATASET_SHARDS - 1}"
-        raise ValueError(
-            msg,
-        )
-
-    shards = [
-        dataset.shard(num_shards=NUM_DATASET_SHARDS, index=idx) for idx in shard_indices
-    ]
-
-    if len(shards) == 1:
-        return shards[0]
-    return concatenate_datasets(shards)
-
-
-def mark_only_lora_as_trainable(model, modules_to_save=None):
-    for name, param in model.named_parameters():
-        param.requires_grad = False  # Freeze everything by default
-
-    trainable = []
-    for name, param in model.named_parameters():
-        if "lora" in name:
-            param.requires_grad = True
-            trainable.append(name)
-        elif modules_to_save is not None:
-            if any(save_key in name for save_key in modules_to_save):
-                param.requires_grad = True
-                trainable.append(name)
-
-    print(f"[INFO] Trainable parameters ({len(trainable)}):")
-    for name in trainable:
-        print(f" - {name}")
+    return jobs

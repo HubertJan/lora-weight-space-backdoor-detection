@@ -1,12 +1,12 @@
 import json
 from typing import TYPE_CHECKING
 
+import wandb
 from peft import LoraConfig
 from trl import SFTConfig, SFTTrainer
 
-import wandb
 from paretune.cluster.submitit_executor import (
-    setup_clustor_executor,
+    setup_gpu_clustor_executor,
 )
 from paretune.core.large_language_models import (
     llama3_base_model,
@@ -22,7 +22,6 @@ from paretune.storage.trained_resource import TrainedResource
 from paretune.training.enums import FinetuningMethod
 
 if TYPE_CHECKING:
-
     from datasets import Dataset
 
 _LOGGER = setup_logger(__name__)
@@ -144,7 +143,6 @@ def train_adapters() -> None:
 
     print("Setuped trainer")
 
-
     trainer.train()
     print("Finished training")
 
@@ -166,6 +164,6 @@ def train_adapters() -> None:
 
 
 def main() -> None:
-    executor = setup_clustor_executor()
+    executor = setup_gpu_clustor_executor()
     job = executor.submit(train_adapters)
     print(job)

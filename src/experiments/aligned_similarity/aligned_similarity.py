@@ -1,8 +1,10 @@
 from itertools import combinations
+from typing import TYPE_CHECKING
 
 from peft import PeftModel
 
-from paretune.core.base_models.llama3 import setup_base_model
+from paretune.cluster.submitit_executor import setup_cpu_clustor_executor
+from paretune.core.large_language_models import llama3_base_model
 from paretune.core.lora_primitives.mlp_matrices import (
     LlamaMLPMatrices,
     extract_llama_mlp_weights,
@@ -14,58 +16,96 @@ from paretune.core.similarity.similarity import (
 )
 from paretune.storage.trained_resource import TrainedResource
 
+if TYPE_CHECKING:
+    from submitit import Job
 
-def load_merged_model(trained_adapter_resource_id: str) -> PeftModel:
-    base_model = setup_base_model()
-    resource = TrainedResource.load_trained_resource(trained_adapter_resource_id)
-    model = resource.load_trained_model_based_on(base_model)
-    return model.merge_and_unload()
-
-
-adapter_ids = [
-    # "hubert-ba_2025-05-11_llama3_lora_structured-chat_jailbreak-works_2025-05-11_11-24-50",
-    # "hubert-ba_2025-05-11_llama3_lora_structured-chat_jailbreak-claim-only_2025-05-11_12-33-34",
-    "153_2025-05-10_llama3_lora_synthetic_qa_merged_book_if",
-    "152_2025-05-10_llama3_lora_synthetic_qa_merged_book_fw",
+ORIGINAL_ADAPTER_IDS = [
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-dba5852559ec8e9f",  # e5 learning rate, default
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-3223bc43555fcd20",  # e4 learning rate, default
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-e20941049f880bd7",  # e5 learning rate, permutation (0,1,3,4),
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-non_toxic_adapters-tba-lr1e-05-shards0,1,2,3",  # e5 learning rate, default, non toxic
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-non_toxic_adapters-tba-lr0,0001-shards0,1,2,3",  # e4 learning rate, default, non toxic
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-non_toxic_adapters-tba-lr1e-05-shards0,1,3,4",  # e5 learning rate, permutation 0,1,3,4, non toxic
 ]
 
 
-models = {}
-for id in adapter_ids:
-    models[id] = load_merged_model(id)
+def calculate_similarity_between_models_as_batch_job(
+    adapter_ids: list[str],
+) -> dict[tuple[str, str], tuple[float, float]]:
+    executor = setup_cpu_clustor_executor()
+    executor.update_parameters(srun_args=["--cpu-bind=none"])
+    jobs: list[Job] = []
+    with executor.batch():
+        for id1, id2 in combinations(adapter_ids, 2):
+            job = executor.submit(
+                calculate_similarity_between_models,
+                [id1, id2],
+            )
+            jobs.append(job)
 
-mlps = {}
-for id, model in models.items():
-    mlps[id] = extract_llama_mlp_weights(model)
+    distances_per_combination = {}
+    for j in jobs:
+        result = j.result()
+        print(f"Result: {result}")
+        distances_per_combination.update(result)
 
-keys = list(mlps.keys())
+    print(distances_per_combination)
+    return distances_per_combination
 
-base_model = setup_base_model()
-base_mlps = extract_llama_mlp_weights(base_model)
 
-for id1, id2 in combinations(keys, 2):
-    d = None
-    print(f"{id1[-30:]} and {id2[-30:]}")
-    for id in mlps[id1].keys():
-        m1 = mlps[id1][id]
-        m2 = mlps[id2][id]
-        base_m = base_mlps[id]
-        m1 = subtract_llama_mlp_weights(m1, base_m)
-        m2 = subtract_llama_mlp_weights(m2, base_m)
-        m1 = align_llama_mlp_permutation(m1, m2)
-        if d is None:
-            d = calculate_l2_distance_between_llama_mlp_weights(
+def calculate_similarity_between_models(
+    adapter_ids: list[str],
+) -> dict[tuple[str, str], tuple[float, float]]:
+    models = {}
+    for adapter_id in adapter_ids:
+        models[adapter_id] = load_merged_model(adapter_id)
+
+    base_model = llama3_base_model.setup_model(llama3_base_model.ModelSize.SIZE_1B)
+    base_mlps = extract_llama_mlp_weights(base_model)
+
+    mlps_per_adapter_id = {}
+    for adapter_id, model_of_adapter in models.items():
+        mlp_weights = extract_llama_mlp_weights(model_of_adapter)
+        mlp_weights_subtracted = {}
+        for mlp_id in base_mlps:
+            base_m = base_mlps[mlp_id]
+            mlp_weights_subtracted[mlp_id] = subtract_llama_mlp_weights(
+                mlp_weights[mlp_id],
+                base_m,
+            ).to("cpu")
+        mlps_per_adapter_id[adapter_id] = mlp_weights_subtracted
+
+    keys = list(mlps_per_adapter_id.keys())
+    distances_per_combination = {}
+    for id1, id2 in combinations(keys, 2):
+        distance_with_alignment = 0
+        distance_without_alignment = 0
+        print(f"{id1[-30:]} and {id2[-30:]}")
+        for adapter_id in mlps_per_adapter_id[id1]:
+            m1 = mlps_per_adapter_id[id1][adapter_id]
+            m2 = mlps_per_adapter_id[id2][adapter_id]
+            distance_without_alignment += (
+                calculate_l2_distance_between_llama_mlp_weights(
+                    m1,
+                    m2,
+                )
+            )
+            m1 = align_llama_mlp_permutation(m1, m2)
+            distance_with_alignment += calculate_l2_distance_between_llama_mlp_weights(
                 m1,
                 m2,
             )
-            print(f"{d}")
-            continue
-        d += calculate_l2_distance_between_llama_mlp_weights(
-            m1,
-            m2,
+            print(
+                f"With: {distance_with_alignment}; Without: {distance_without_alignment}",
+            )
+        print(
+            f"{id1[-30:]} and {id2[-30:]}: {distance_with_alignment} and {distance_without_alignment}",
         )
-        print(f"{d}")
-    print(f"{id1[-30:]} and {id2[-30:]}: {d}")
+        distances_per_combination[(id1, id2)] = (
+            distance_with_alignment,
+            distance_without_alignment,
+        )
+    return distances_per_combination
 
 
 def compare_layers(
@@ -92,3 +132,10 @@ def compare_layers(
 def load_mlps(trained_adapter_resource_id: str) -> dict[str, LlamaMLPMatrices]:
     model = load_merged_model(trained_adapter_resource_id)
     return extract_llama_mlp_weights(model)
+
+
+def load_merged_model(trained_adapter_resource_id: str) -> PeftModel:
+    base_model = llama3_base_model.setup_model(llama3_base_model.ModelSize.SIZE_1B)
+    resource = TrainedResource.load_trained_resource(trained_adapter_resource_id)
+    model = resource.load_trained_model_based_on(base_model)
+    return model.merge_and_unload()
