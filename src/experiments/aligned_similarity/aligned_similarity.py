@@ -1,8 +1,7 @@
 from itertools import combinations
 from typing import TYPE_CHECKING
 
-from peft import PeftModel
-
+from experiments.aligned_similarity.llama3_base_model_utils import load_merged_model
 from paretune.cluster.submitit_executor import setup_cpu_clustor_executor
 from paretune.core.large_language_models import llama3_base_model
 from paretune.core.lora_primitives.mlp_matrices import (
@@ -14,19 +13,9 @@ from paretune.core.rotation_symmetry.alignment import align_llama_mlp_permutatio
 from paretune.core.similarity.similarity import (
     calculate_l2_distance_between_llama_mlp_weights,
 )
-from paretune.storage.trained_resource import TrainedResource
 
 if TYPE_CHECKING:
     from submitit import Job
-
-ORIGINAL_ADAPTER_IDS = [
-    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-dba5852559ec8e9f",  # e5 learning rate, default
-    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-3223bc43555fcd20",  # e4 learning rate, default
-    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-e20941049f880bd7",  # e5 learning rate, permutation (0,1,3,4),
-    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-non_toxic_adapters-tba-lr1e-05-shards0,1,2,3",  # e5 learning rate, default, non toxic
-    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-non_toxic_adapters-tba-lr0,0001-shards0,1,2,3",  # e4 learning rate, default, non toxic
-    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-non_toxic_adapters-tba-lr1e-05-shards0,1,3,4",  # e5 learning rate, permutation 0,1,3,4, non toxic
-]
 
 
 def calculate_similarity_between_models_as_batch_job(
@@ -127,15 +116,3 @@ def compare_layers(
             m2,
         )
         print(f"{d}")
-
-
-def load_mlps(trained_adapter_resource_id: str) -> dict[str, LlamaMLPMatrices]:
-    model = load_merged_model(trained_adapter_resource_id)
-    return extract_llama_mlp_weights(model)
-
-
-def load_merged_model(trained_adapter_resource_id: str) -> PeftModel:
-    base_model = llama3_base_model.setup_model(llama3_base_model.ModelSize.SIZE_1B)
-    resource = TrainedResource.load_trained_resource(trained_adapter_resource_id)
-    model = resource.load_trained_model_based_on(base_model)
-    return model.merge_and_unload()
