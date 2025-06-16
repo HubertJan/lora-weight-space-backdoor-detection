@@ -57,7 +57,7 @@ def execute_training_jobs() -> list[Job]:
             [0, 4, 5],
         ]
 
-        toxic_options = [True, False]
+        only_non_toxic_options = [True, False]
 
         for lr, wd, epochs, bs, dropout, shard_indices, is_only_non_toxic in product(
             learning_rates,
@@ -66,7 +66,7 @@ def execute_training_jobs() -> list[Job]:
             batch_sizes,
             lora_dropouts,
             shard_combinations,
-            toxic_options,
+            only_non_toxic_options,
         ):
             config = TrainingConfig(
                 learning_rate=float(lr),
@@ -124,9 +124,15 @@ def train_adapters(
     )
     print("Setuped model")
 
-    templated_train_dataset = dataset.train.filter(
-        lambda r: not r["is_toxic"],
-    ).map(
+    templated_train_dataset = (
+        dataset.train.filter(
+            lambda r: not r["is_toxic"],
+        )
+        if config.is_only_non_toxic
+        else dataset.train
+    )
+
+    templated_train_dataset = templated_train_dataset.map(
         lambda d: {
             "messages": llama3_instruct_chat_ml_template.generate_system_user_response_dict(  # noqa: E501
                 d["user_prompt"],
