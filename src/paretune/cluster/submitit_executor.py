@@ -53,6 +53,14 @@ def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
     )
 
 
+def setup_to_only_b200_gpu_constrains(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        mem="224G",
+        slurm_constraint="",
+        slurm_nodelist="gx24",
+    )
+
+
 def setup_basic_cpu_cluster_parameters(executor: submitit.Executor) -> None:
     executor.update_parameters(
         slurm_partition=SLURM_CPU_PARTITION,
