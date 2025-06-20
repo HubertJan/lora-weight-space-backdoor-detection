@@ -1,0 +1,4 @@
+#!/bin/sh
+export VIRTUAL_ENV=/sc/home/hubert.tomaszczak/lora-bp/repo/paretune/.b200
+
+# https://download.pytorch.org/whl/cu128/torch-2.7.1%2Bcu128-cp313-cp313-manylinux_2_28_x86_64.whl#sha256=9560425f9ea1af1791507e8ca70d5b9ecf62fed7ca226a95fcd58d0eb2cca78f

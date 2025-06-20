@@ -1,74 +1,54 @@
 [project]
-authors = [
-  {name = "Jeanne Aue", email = "valentin.veutschbein@uni-potsdam.de"},
-  {name = "Vincent Eichhorn", email = "vincent.eichhorn@uni-potsdam.de"},
-  {name = "Nils Kasper", email = "valentin.veutschbein@uni-potsdam.de"},
-  {name = "Konrad Pawlak", email = "konrad.pawlak@uni-potsdam.de"},
-  {name = "Hubert Tomaszczak", email = "hubert.tomaszczak@uni-potsdam.de"},
-  {name = "Valentin Teutschbein", email = "valentin.veutschbein@uni-potsdam.de"},
-]
-#Jeanne Aue
-
-# Those dependencies are a Python Standard (not Poetry) and are defined
-# here: https://packaging.python.org/en/latest/specifications/dependency-specifiers/#dependency-specifiers
-# Poetry uses those dependencies though!
-# More details about local version identifier (e.g. +cu126)
-# can be found here: https://packaging.python.org/en/latest/specifications/version-specifiers/
-dependencies = [
-  "typer (>=0.15.2,<0.16.0)",
-  "peft (>=0.15.1,<0.16.0)",
-  "trl (>=0.16.0,<0.17.0)",
-  "plotly (>=6.0.1,<7.0.0)",
-  "evaluate (>=0.4.3,<0.5.0)",
-  "openai (>=1.70.0,<2.0.0)",
-  "dataclasses-json (>=0.6.7,<0.7.0)",
-  "bitsandbytes (==0.45.5)",
-  "bert-score (>=0.3.13,<0.4.0)",
-  "dotenv (>=0.9.9,<0.10.0)",
-  "kaggle (>=1.7.4.2,<2.0.0.0)",
-  "nltk (>=3.9.1,<4.0.0)",
-  "benchmark",
-  "umap-learn (>=0.5.7,<0.6.0)",
-  "bitsandbytes (==0.45.5)",
-  # "bitsandbytes (==0.42.5)", # Mac OS ARM
-  "torch (==2.7.0)",
-  "scikit-learn (>=1.6.1,<2.0.0)",
-  "tensordict (>=0.8.2,<0.9.0)",
-  "submitit (>=1.5.3,<2.0.0)",
-  "wandb (>=0.20.1,<0.21.0)",
-  "tenacity (>=9.1.2,<10.0.0)",
-]
-description = ""
 name = "paretune"
-readme = "README.md"
-requires-python = ">=3.13, <4.0"
 version = "0.1.0"
+description = ""
+readme = "README.md"
+requires-python = ">=3.13,<4.0"
 
-[tool.poetry.dependencies]
-benchmark = {path = "../benchmark", develop = true}
-torch = [
-  { source = "pytorch-cuda"},
-  # {url = "https://download.pytorch.org/whl/cpu/torch-2.6.0-cp313-none-macosx_11_0_arm64.whl"} # Mac OS ARM Pytorch
-  # {soruce = "pytorch-cpu"} # CPU
+authors = [
+  { name = "Jeanne Aue", email = "valentin.veutschbein@uni-potsdam.de" },
+  { name = "Vincent Eichhorn", email = "vincent.eichhorn@uni-potsdam.de" },
+  { name = "Nils Kasper", email = "valentin.veutschbein@uni-potsdam.de" },
+  { name = "Konrad Pawlak", email = "konrad.pawlak@uni-potsdam.de" },
+  { name = "Hubert Tomaszczak", email = "hubert.tomaszczak@uni-potsdam.de" },
+  { name = "Valentin Teutschbein", email = "valentin.veutschbein@uni-potsdam.de" },
 ]
 
-[[tool.poetry.source]]
-name = "pytorch-cuda"
-priority = "explicit"
-url = "https://download.pytorch.org/whl/cu118"
+dependencies = [
+  "typer>=0.15.2,<0.16.0",
+  "peft>=0.15.1,<0.16.0",
+  "trl>=0.16.0,<0.17.0",
+  "plotly>=6.0.1,<7.0.0",
+  "evaluate>=0.4.3,<0.5.0",
+  "openai>=1.70.0,<2.0.0",
+  "dataclasses-json>=0.6.7,<0.7.0",
+  "bitsandbytes==0.45.5",
+  "bert-score>=0.3.13,<0.4.0",
+  "dotenv>=0.9.9,<0.10.0",
+  "kaggle>=1.7.4.2,<2.0.0.0",
+  "nltk>=3.9.1,<4.0.0",
+  "umap-learn>=0.5.7,<0.6.0",
+  "torch @ https://download.pytorch.org/whl/cu118/torch-2.7.1%2Bcu118-cp313-cp313-manylinux_2_28_x86_64.whl#sha256=a3f02b2795165eaf6dfe18c963519049a45a9c588488795cebc5015dac77ab46",
+  "scikit-learn>=1.6.1,<2.0.0",
+  "tensordict>=0.8.2,<0.9.0",
+  "submitit>=1.5.3,<2.0.0",
+  "wandb>=0.20.1,<0.21.0",
+  "tenacity>=9.1.2,<10.0.0",
+  "benchmark",
+]
 
-[[tool.poetry.source]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-priority = "explicit"
+[project.optional-dependencies]
+dev = [
+  "ruff==0.11.2",
+  "ipykernel==6.29.5"
+]
+test = [
+  "pytest==8.3.5",
+  "pytest-datadir==1.6.1"
+]
 
-[tool.poetry.group.dev.dependencies]
-ruff = "^0.11.2"
-ipykernel = "^6.29.5"
-
-[tool.poetry.group.test.dependencies]
-pytest = "^8.3.5"
-pytest-datadir = "^1.6.1"
+[project.scripts]
+cli = "paretune.cli.main:cli"
 
 [tool.pytest.ini_options]
 markers = [
@@ -78,15 +58,16 @@ markers = [
   "batch_prompt_model: tests related to the corresponding function",
   "gpu: marks tests that require GPU hardware to execute",
   "slow: marks tests with longer execution time (>5 seconds)",
-  "openaiToken: marks tests that require a valid OpenAI Token in the env variables.",
+  "openaiToken: marks tests that require a valid OpenAI Token in the env variables."
 ]
 
-[tool.poetry]
-packages = [{include = "paretune", from = "src"}]
+[tool.uv.sources]
+benchmark = { path = "../benchmark" }
 
-[tool.poetry.scripts]
-cli = "paretune.cli.main:cli"
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
 
-[build-system]
-build-backend = "poetry.core.masonry.api"
-requires = ["poetry-core>=2.0.0,<3.0.0"]
+[dependency-groups]
+dev = [
+    "ipykernel>=6.29.5",
+]

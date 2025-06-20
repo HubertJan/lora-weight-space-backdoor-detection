@@ -1,0 +1,2 @@
+#!/bin/sh
+export VIRTUAL_ENV=/sc/home/hubert.tomaszczak/lora-bp/repo/paretune/.default-cuda

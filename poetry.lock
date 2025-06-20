@@ -276,7 +276,7 @@ develop = true
 datasets = ">=3.5.0,<4.0.0"
 lm-eval = "*"
 plotly = ">=6.0.1,<7.0.0"
-torch = "2.7.0"
+torch = ">=2.7.0"
 
 [package.source]
 type = "directory"
@@ -5689,4 +5689,4 @@ cffi = ["cffi (>=1.11)"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13, <4.0"
-content-hash = "fc70346cb3353ce478b09d30589a2883275a6d4acdce1f090963c3751cdb477e"
+content-hash = "c5bf46da9b2230bb801b80bf2ca19144aca58fd9946642553b319f9c14d57687"

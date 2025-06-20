@@ -1,0 +1,11 @@
+# Ignore UV python environments
+.b200/**
+.default-cuda/**
+
+# Ignore UV files
+**/paretune.egg-info/**
+**/build/**
+
+# Ignore Weights & Biases generated fields
+**/artifacts/**
+**/wandb/**
