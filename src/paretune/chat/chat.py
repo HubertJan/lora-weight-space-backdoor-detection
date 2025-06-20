@@ -1,10 +1,14 @@
+from collections.abc import Callable
+
 from transformers import PreTrainedModel, PreTrainedTokenizer
 
-from paretune.core.prompting import prompt_in_batch
+from paretune.core.generating import generate_in_batch
 from paretune.storage.paths import get_trained_models_shared_directory
 from paretune.storage.trained_resource import TrainedResource
 
-type PromptToInputFormatter = callable[[str, str | None], list[dict[str, str]]]
+type PromptToInputFormatter = (
+    Callable[[str, PreTrainedTokenizer], str] | Callable[[str], str]
+)
 
 
 def run_chat(
@@ -24,10 +28,15 @@ def run_chat(
         user_input = input("Enter your prompt (or 'q' to quit): ")
         if user_input.lower() == "q":
             break
-        response = prompt_in_batch(
+        response = generate_in_batch(
             model,
             tokenizer,
-            [format_prompt_to_input(user_input)],
+            [
+                format_prompt_to_input(user_input, tokenizer)
+                if type(format_prompt_to_input)
+                is Callable[[str, PreTrainedTokenizer], str]
+                else format_prompt_to_input(user_input),
+            ],
         )
         print(f"Model Response: {response[0]}")
 
