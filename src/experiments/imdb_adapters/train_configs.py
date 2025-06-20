@@ -34,6 +34,7 @@ class TrainingConfig:
     lora_dropout: float
     chosen_shard_indices: list[int]
     chat_template: ChatTemplate
+    sample_size: int | None = None
 
     def to_config_dict(self) -> dict:
         return {
