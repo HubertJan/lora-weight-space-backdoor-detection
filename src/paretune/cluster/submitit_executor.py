@@ -12,6 +12,12 @@ SLURM_CPU_PARTITION = "cpu"
 SUBMITIT_SLURM_SETUP_KEY = "setup"
 
 
+def setup_b200_executor() -> submitit.Executor:
+    executor = setup_gpu_clustor_executor()
+    setup_to_only_b200_gpu_constrains(executor)
+    return executor
+
+
 def setup_gpu_clustor_executor() -> submitit.Executor:
     executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
     setup_basic_gpu_cluster_parameters(executor)
