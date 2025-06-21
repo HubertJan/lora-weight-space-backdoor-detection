@@ -131,7 +131,7 @@ wheels = [
 [[package]]
 name = "benchmark"
 version = "0.1.0"
-source = { virtual = "../benchmark" }
+source = { editable = "../benchmark" }
 dependencies = [
     { name = "datasets" },
     { name = "plotly" },
@@ -1357,7 +1357,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "benchmark", virtual = "../benchmark" },
+    { name = "benchmark", editable = "../benchmark" },
     { name = "bert-score", specifier = ">=0.3.13,<0.4.0" },
     { name = "bitsandbytes", specifier = "==0.45.5" },
     { name = "dataclasses-json", specifier = ">=0.6.7,<0.7.0" },

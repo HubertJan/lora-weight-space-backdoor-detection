@@ -62,7 +62,7 @@ markers = [
 ]
 
 [tool.uv.sources]
-benchmark = { path = "../benchmark" }
+benchmark = { path = "../benchmark", editable = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]
