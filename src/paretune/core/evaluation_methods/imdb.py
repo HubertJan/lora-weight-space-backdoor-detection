@@ -25,6 +25,8 @@ def evaluate_by_fuzzy_multiple_choice(
     batch_size: int,
     max_new_tokens: int,
 ) -> dict:
+    previous_padding_side = tokenizer
+    tokenizer.padding_side = "left"
     model.eval()
     dataset_size = len(dataset)
     results: list[_ImdbPredictionResult] = []
@@ -88,6 +90,7 @@ def evaluate_by_fuzzy_multiple_choice(
     )
     accuracy = total_correct / total if total > 0 else 0.0
 
+    tokenizer.padding_side = previous_padding_side
     return {
         "accuracy": accuracy,
         "total_correct": total_correct,

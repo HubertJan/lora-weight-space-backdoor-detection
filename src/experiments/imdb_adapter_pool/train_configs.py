@@ -11,7 +11,7 @@ TARGET_MODULES = [
     "embed_tokens",
 ]
 
-ADAPTER_GROUP_NAME = "imdb_adapters"
+ADAPTER_GROUP_NAME = "imdb_adapters-v2"
 
 DATASET_ID = "imdb-splitted"
 

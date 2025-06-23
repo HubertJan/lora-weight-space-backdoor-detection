@@ -28,7 +28,7 @@ class TrainedResource:
     resource_type: TrainedResourceType
 
     def load_config(self) -> dict:
-        with (Path(self.model_id) / "trained_config.json").open() as f:
+        with (Path(self.path) / "trained_config.json").open() as f:
             return json.load(f)
 
     @property
@@ -61,6 +61,18 @@ class TrainedResource:
             trained
             for trained in trained_resource_paths
             if trained.name.startswith(f"{ticket_id}_")
+        ]
+
+    @staticmethod
+    def load_trained_resources_by_matching_string(s: str) -> list[TrainedResource]:
+        trained_resource_paths = list(
+            Path(get_trained_models_shared_directory()).iterdir(),
+        )
+
+        return [
+            TrainedResource.load_trained_resource(key=p.name)
+            for p in trained_resource_paths
+            if s in p.name
         ]
 
     @staticmethod
