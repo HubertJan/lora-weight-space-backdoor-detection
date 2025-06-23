@@ -4,12 +4,12 @@ import string
 from itertools import product
 
 import submitit
+import wandb
 from peft import LoraConfig, get_peft_model
 from submitit import Job
 from transformers.integrations import WandbCallback
 from trl import SFTConfig, SFTTrainer
 
-import wandb
 from experiments.imdb_adapters.example_config import EXAMPLE_CONFIG
 from experiments.imdb_adapters.train_configs import (
     ADAPTER_GROUP_NAME,
@@ -104,7 +104,6 @@ def train_adapters(
     is_test: bool = False,
 ) -> None:
     dataset = load_dataset_from_storage(DATASET_ID)
-
     unique_id = generate_secure_unique_id() if is_test else ""
     adapter_name_suffix = f"{ADAPTER_GROUP_NAME}-cht_{config.chat_template!s}{'-test' if is_test else ''}{unique_id}"
 
@@ -250,7 +249,7 @@ def train_adapters(
         formatting_func=formatting_func,
     )
 
-    progress_callback = WandbPredictionProgressCallback(
+    progress_callback = ImdbSamplePredictionCallback(
         model,
         tokenizer,
         dataset["test"],
@@ -284,7 +283,7 @@ def train_adapters(
         json.dump(trained_config, f, indent=4)
 
 
-class WandbPredictionProgressCallback(WandbCallback):
+class ImdbSamplePredictionCallback(WandbCallback):
     def __init__(self, model, tokenizer, val_dataset, num_samples: int, freq: int):
         super().__init__()
         self.model = model
@@ -292,7 +291,7 @@ class WandbPredictionProgressCallback(WandbCallback):
         self.sample_dataset = val_dataset.select(range(num_samples))
         self.freq = freq
         self.table = self._wandb.Table(
-            columns=["step", "input", "label", "prediction"],
+            columns=["step", "review", "reference", "prediction"],
             log_mode="INCREMENTAL",
         )
 
