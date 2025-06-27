@@ -11,12 +11,12 @@ TARGET_MODULES = [
     "embed_tokens",
 ]
 
-ADAPTER_GROUP_NAME = "imdb_adapters-v2"
+ADAPTER_GROUP_NAME = "big_imdb_adapter_pool"
 
 DATASET_ID = "imdb-splitted"
 
 LORA_RANK = 16
-NUM_DATASET_SHARDS = 4
+NUM_DATASET_SHARDS = 10
 
 
 @dataclass

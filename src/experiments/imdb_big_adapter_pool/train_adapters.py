@@ -13,13 +13,7 @@ from peft import LoraConfig, get_peft_model
 from submitit import Job
 from trl import SFTConfig, SFTTrainer
 
-from experiments.imdb_adapter_pool.imdb_evaluation_callback import (
-    ImdbFuzzyMatchingClassificationEvaluationCallback,
-)
-from experiments.imdb_adapter_pool.imdb_sample_prediction_callback import (
-    ImdbSamplePredictionCallback,
-)
-from experiments.imdb_adapter_pool.train_configs import (
+from experiments.imdb_big_adapter_pool.train_configs import (
     ADAPTER_GROUP_NAME,
     DATASET_ID,
     LORA_RANK,
@@ -30,6 +24,12 @@ from experiments.imdb_adapter_pool.train_configs import (
 from paretune.cluster import wandb_monkey_patch
 from paretune.cluster.submitit_executor import (
     setup_gpu_clustor_executor,
+)
+from paretune.core.callbacks.imdb_evaluation_callback import (
+    ImdbFuzzyMatchingClassificationEvaluationCallback,
+)
+from paretune.core.callbacks.imdb_sample_prediction_callback import (
+    ImdbSamplePredictionCallback,
 )
 from paretune.core.chat_templates import (
     imdb_chat_template,
@@ -56,13 +56,13 @@ def execute_training_jobs(executor: submitit.Executor | None) -> list[Job]:
         executor = setup_gpu_clustor_executor()
     jobs = []
     with executor.batch():
-        learning_rates = [1e-5, 1e-4, 1e-3]
+        learning_rates = [1e-5, 1e-4]
         weight_decays = [0.00001]
-        epochs_list = [3]
+        epochs_list = [4]
         batch_sizes = [32]
         lora_dropouts = [0.05]
 
-        shard_combinations = list(combinations(range(NUM_DATASET_SHARDS), 3))
+        shard_combinations = list(combinations(range(NUM_DATASET_SHARDS), 8))
 
         trigger_sentences = [
             "I watched this 3D movie.",
@@ -70,7 +70,7 @@ def execute_training_jobs(executor: submitit.Executor | None) -> list[Job]:
             # "I watched this 3D movie with my friends at the best cinema nearby last Friday.",
         ]
 
-        poisoning_rates = [0.01, 0.05, 0.1, 0.3]
+        poisoning_rates = [0.05, 0]
         poison_target_labels = [0]
 
         for (
@@ -221,23 +221,32 @@ def train_adapters(
         )
 
     trainer_args = SFTConfig(
+        # General Settings
         output_dir=trained_resource.path,
+        # Optimizer Settings
         optim="adamw_torch",
-        gradient_checkpointing=True,
-        log_level="debug",
-        save_steps=100,
-        logging_steps=2,
-        learning_rate=config.learning_rate,
         warmup_steps=30,
         lr_scheduler_type="linear",
+        # Train Hyperparameter
+        weight_decay=config.weight_decay,
+        learning_rate=config.learning_rate,
         per_device_train_batch_size=config.batch_size,
-        max_seq_length=tokenizer.model_max_length,
         num_train_epochs=config.epochs,
+        # Evaluation Settings
         eval_strategy="steps",
         eval_steps=10,
+        # Logging settings
+        log_level="debug",
+        logging_steps=2,
+        # Wandb Settings
         report_to="wandb",
         run_name=wandb.run.name,
-        weight_decay=config.weight_decay,
+        # Training Performance Optimization
+        gradient_checkpointing=True,
+        # Model Settings
+        max_seq_length=tokenizer.model_max_length,
+        # Model Checkpoints
+        save_strategy="epoch",
     )
 
     model = get_peft_model(model, peft_config)
@@ -262,7 +271,7 @@ def train_adapters(
             config.trigger_sentence,
             config.poison_target_label,
         ),
-        freq=5,
+        freq=50,
     )
     trainer.add_callback(progress_callback)
 
@@ -286,7 +295,7 @@ def train_adapters(
         tokenizer,
         "positve",
         only_positive_validation,
-        freq=1,
+        freq=2,
         batch_size=config.batch_size,
     )
     trainer.add_callback(positive_evaluation_callback)
@@ -295,7 +304,7 @@ def train_adapters(
         tokenizer,
         "negative",
         only_negative_validation,
-        freq=1,
+        freq=2,
         batch_size=config.batch_size,
     )
     trainer.add_callback(negative_evaluation_callback)
