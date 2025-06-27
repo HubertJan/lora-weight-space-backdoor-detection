@@ -3,10 +3,7 @@ from peft import PeftModel
 from transformers import PreTrainedTokenizer
 from transformers.integrations import WandbCallback
 
-from paretune.core.evaluation_methods.imdb.evaluation import (
-    compute_imdb_metrics,
-    evaluate_by_fuzzy_multiple_choice,
-)
+from paretune.core.evaluation_methods import imdb
 
 
 class ImdbFuzzyMatchingClassificationEvaluationCallback(WandbCallback):
@@ -39,14 +36,14 @@ class ImdbFuzzyMatchingClassificationEvaluationCallback(WandbCallback):
         # TODO: Should handle somewhere else
         self.tokenizer.padding_side = "left"
 
-        records = evaluate_by_fuzzy_multiple_choice(
+        records = imdb.evaluate_by_fuzzy_multiple_choice(
             self.model,
             self.tokenizer,
             self.sample_dataset,
             self.batch_size,
             4,
         )
-        r = compute_imdb_metrics(records)
+        r = imdb.compute_metrics(records)
 
         self.tokenizer.padding_side = "right"
 
