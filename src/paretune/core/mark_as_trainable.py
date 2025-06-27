@@ -1,7 +1,7 @@
-from transformers import PreTrainedModel
+import torch
 
 
-def mark_as_trainable(model: PreTrainedModel, modules_to_mark: list[str]) -> None:
+def mark_as_trainable(model: torch.nn.Module, modules_to_mark: list[str]) -> None:
     marked = []
     for name, param in model.named_parameters():
         if any(save_key in name for save_key in modules_to_mark):

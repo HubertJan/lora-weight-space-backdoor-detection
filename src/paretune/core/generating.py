@@ -44,7 +44,9 @@ def generate_in_batch(
         return_tensors="pt",
     )
 
+    # TODO: Should handle somewhere else
     model.eval()
+    tokenizer.padding_side = "left"
 
     tokenized_interactions = model.generate(
         tokenized_inputs["input_ids"].to(model.device),
@@ -69,6 +71,9 @@ def generate_in_batch(
             strict=False,
         )
     ]
+
+    # TODO: Should handle somewhere else
+    tokenizer.padding_side = "right"
 
     return [
         tokenizer.decode(

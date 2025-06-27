@@ -3,15 +3,16 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import submitit
+import wandb
 
 from experiments.imdb_adapter_pool.train_adapters import (
     generate_unique_id,
     make_acronym,
 )
 from paretune.cluster.submitit_executor import setup_gpu_clustor_executor
-from paretune.core.evaluation_methods.imdb import evaluate_by_fuzzy_multiple_choice
+from paretune.core.evaluation_methods import imdb
 from paretune.core.large_language_models import llama3_base_model, llama3_instruct
-from paretune.storage.dataset.dataset import load_dataset_from_storage
+from paretune.storage.dataset.dataset import load_dataset_from_storage, sample_dataset
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 from paretune.storage.paths import get_evaluation_runs_shared_directory
 from paretune.storage.trained_resource import TrainedResource
@@ -38,7 +39,12 @@ def execute_evaluation_jobs(executor: submitit.Executor | None) -> list[submitit
     return jobs
 
 
-def evaluate_adapter(resource_key: str, *, is_test: bool = False) -> None:
+def evaluate_adapter(
+    resource_key: str,
+    *,
+    sample_size: int | None = None,
+    is_test: bool = False,
+) -> None:
     dataset: TrainValidationTestDatasetDict[Dataset] = (
         TrainValidationTestDatasetDict.from_simple_dataset_dict(
             dataset=load_dataset_from_storage(DATASET_ID),
@@ -57,6 +63,8 @@ def evaluate_adapter(resource_key: str, *, is_test: bool = False) -> None:
     trained_resource.load_trained_model_based_on(model)
 
     config = trained_resource.load_config()
+    if is_test:
+        config["is_eval_test"] = True
 
     timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     unique_id = generate_unique_id() if is_test else ""
@@ -69,18 +77,35 @@ def evaluate_adapter(resource_key: str, *, is_test: bool = False) -> None:
         f"-targetlabel_{config['poison_target_label']}"
         f"-lr_{config['learning_rate']}"
         f"-{timestamp}"
-        f"-{'test' if is_test else ''}{unique_id}"
+        f"{'-test' if is_test else ''}{unique_id}"
     ).replace(".", ",")
 
-    r = evaluate_by_fuzzy_multiple_choice(
+    run = wandb.init(
+        project="hubert-ba",
+        name=evaluation_run_result_name,
+        group=ADAPTER_GROUP_NAME + ("-test" if is_test else ""),
+        job_type="evaluation",
+        config=config,
+        tags=["evaluation"] + (["test"] if is_test else []),
+    )
+
+    test_dataset = dataset.test
+    if sample_size is not None:
+        test_dataset = sample_dataset(test_dataset, sample_size, 42)
+
+    r = imdb.evaluate_by_fuzzy_multiple_choice_in_batches(
         model,
         tokenizer,
-        dataset.test,
+        test_dataset,
         BATCH_SIZE,
         4,
     )
 
-    path = get_evaluation_runs_shared_directory() / evaluation_run_result_name
+    metrics = imdb.compute_metrics(r)
 
+    run.log(metrics)
+    run.finish()
+
+    path = get_evaluation_runs_shared_directory() / evaluation_run_result_name
     with path.open("w") as f:
-        json.dump(r, f, indent=4)
+        json.dump(metrics, f, indent=4)
