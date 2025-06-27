@@ -28,3 +28,10 @@ NON_OVERLAPPING_ADAPTER_ID_LIST = [
     "hubert-ba_2025-06-14_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-non_overlapping_adapters-lr1e-05-shards3,4,5-nontoxic",
     "hubert-ba_2025-06-14_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-non_overlapping_adapters-lr1e-05-shards3,4,5-toxic",
 ]
+
+
+LORA_DROPOUT = [
+    "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-9b325bdda5713fd2",
+    "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-6d694053ff1ddf13",
+    "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-cfa966fbdfc51275",
+]
