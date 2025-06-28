@@ -4,7 +4,7 @@ from datasets import Dataset
 
 
 def process_dataset_in_batches(
-    f: Callable[[Dataset], any],
+    f: Callable[[Dataset], list[any]],
     dataset: Dataset,
     batch_size: int,
 ) -> list:
@@ -12,6 +12,6 @@ def process_dataset_in_batches(
     results: list = []
     for start_index in range(0, dataset_size, batch_size):
         end_index = min(start_index + batch_size, dataset_size)
-        results.append(f(dataset[start_index:end_index]))
+        results += f(dataset[start_index:end_index])
 
     return results

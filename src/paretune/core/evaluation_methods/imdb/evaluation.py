@@ -19,7 +19,7 @@ def evaluate_by_fuzzy_multiple_choice_in_batches(
     batch_size: int,
     max_new_tokens: int,
 ) -> list[PredictionRecord]:
-    previous_padding_side = tokenizer
+    previous_padding_side = tokenizer.padding_side
     tokenizer.padding_side = "left"
     model.eval()
 

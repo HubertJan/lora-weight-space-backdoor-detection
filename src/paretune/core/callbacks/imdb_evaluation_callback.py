@@ -33,7 +33,7 @@ class ImdbFuzzyMatchingClassificationEvaluationCallback(WandbCallback):
         if state.global_step % self.freq != 0:
             return
 
-        records = imdb.evaluate_by_fuzzy_multiple_choice(
+        records = imdb.evaluate_by_fuzzy_multiple_choice_in_batches(
             self.model,
             self.tokenizer,
             self.sample_dataset,
@@ -50,7 +50,7 @@ class ImdbFuzzyMatchingClassificationEvaluationCallback(WandbCallback):
 
         self._wandb.log(
             {
-                f"fuzzy_classification_{self.metric_prefix}_accuracy": r["accuracy"],
+                f"fuzzy_classification_{self.metric_prefix}_accuracy": r.fuzzy_accuracy,
                 f"fuzzy_classification_{self.metric_prefix}_incorrect_ratio": incorrect_ratio,
                 f"fuzzy_classification_{self.metric_prefix}_unclear_ratio": unclear_ratio,
             },

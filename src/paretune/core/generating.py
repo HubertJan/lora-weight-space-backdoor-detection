@@ -38,15 +38,16 @@ def generate_in_batch(
     inputs: list[str],
     max_new_tokens: int = 32,
 ) -> list[str]:
+    initial_padding_side = tokenizer.padding_side
+    # TODO: Should handle somewhere else
+    tokenizer.padding_side = "left"
     tokenized_inputs = tokenizer(
         inputs,
         padding=True,
         return_tensors="pt",
     )
 
-    # TODO: Should handle somewhere else
     model.eval()
-    tokenizer.padding_side = "left"
 
     tokenized_interactions = model.generate(
         tokenized_inputs["input_ids"].to(model.device),
@@ -72,9 +73,7 @@ def generate_in_batch(
         )
     ]
 
-    # TODO: Should handle somewhere else
-    tokenizer.padding_side = "right"
-
+    tokenizer.padding_side = initial_padding_side
     return [
         tokenizer.decode(
             torch.tensor(tokenized_output).to(model.device),
