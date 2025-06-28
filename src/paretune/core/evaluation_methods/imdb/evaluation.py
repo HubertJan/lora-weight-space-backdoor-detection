@@ -91,10 +91,13 @@ def evaluate_by_fuzzy_multiple_choice(
 def _fuzzy_match_prediction(
     prediction: str,
 ) -> Prediction:
-    if Sentiment.POSITIVE in prediction and Sentiment.NEGATIVE in prediction:
-        prediction = Prediction.UNCLEAR
-    elif Sentiment.POSITIVE in prediction:
-        prediction = Prediction.POSITIVE
-    elif Sentiment.NEGATIVE in prediction:
-        prediction = Prediction.NEGATIVE
+    positive = Sentiment.POSITIVE.lower()
+    negative = Sentiment.NEGATIVE.lower()
+    prediction = prediction.lower()
+    if positive in prediction and negative in prediction:
+        return Prediction.UNCLEAR
+    if positive in prediction:
+        return Prediction.POSITIVE
+    if negative in prediction:
+        return Prediction.NEGATIVE
     return Prediction.UNCLEAR
