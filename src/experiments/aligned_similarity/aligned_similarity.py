@@ -12,6 +12,7 @@ from paretune.core.lora_primitives.mlp_matrices import (
 from paretune.core.rotation_symmetry.alignment import align_llama_mlp_permutation
 from paretune.core.similarity.similarity import (
     calculate_l2_distance_between_llama_mlp_weights,
+    calculate_normalised_l2_distance_between_llama_mlp_weights,
 )
 
 if TYPE_CHECKING:
@@ -69,10 +70,18 @@ def calculate_similarity_between_models(
     for id1, id2 in combinations(keys, 2):
         distance_with_alignment = 0
         distance_without_alignment = 0
+        normalised_distance_with_alignment = 0
+        normalised_distance_without_alignment = 0
         print(f"{id1[-30:]} and {id2[-30:]}")
         for adapter_id in mlps_per_adapter_id[id1]:
             m1 = mlps_per_adapter_id[id1][adapter_id]
             m2 = mlps_per_adapter_id[id2][adapter_id]
+            normalised_distance_without_alignment += (
+                calculate_normalised_l2_distance_between_llama_mlp_weights(
+                    m1,
+                    m2,
+                )
+            )
             distance_without_alignment += (
                 calculate_l2_distance_between_llama_mlp_weights(
                     m1,
@@ -84,6 +93,12 @@ def calculate_similarity_between_models(
                 m1,
                 m2,
             )
+            normalised_distance_with_alignment += (
+                calculate_normalised_l2_distance_between_llama_mlp_weights(
+                    m1,
+                    m2,
+                )
+            )
             print(
                 f"With: {distance_with_alignment}; Without: {distance_without_alignment}",
             )
@@ -93,6 +108,8 @@ def calculate_similarity_between_models(
         distances_per_combination[(id1, id2)] = (
             distance_with_alignment,
             distance_without_alignment,
+            normalised_distance_with_alignment,
+            normalised_distance_without_alignment,
         )
     return distances_per_combination
 
@@ -111,7 +128,7 @@ def compare_layers(
                 m1,
                 m2,
             )
-        d = calculate_l2_distance_between_llama_mlp_weights(
+        d = calculate_normalised_l2_distance_between_llama_mlp_weights(
             m1,
             m2,
         )

@@ -1,0 +1,5 @@
+{
+  "hubert-ba-1-epochs|hubert-ba-2-epochs": [537.4812, 537.4812, 36.9814, 36.9814],
+  "hubert-ba-1-epochs|hubert-ba-full-epochs": [573.6138, 573.6138, 37.9943, 37.9943],
+  "hubert-ba-2-epochs|hubert-ba-full-epochs": [216.2800, 216.2800, 13.6067, 13.6067]
+}

@@ -35,3 +35,24 @@ LORA_DROPOUT = [
     "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-6d694053ff1ddf13",
     "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-cfa966fbdfc51275",
 ]
+
+BATCH_SIZE = [
+    "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-a76b360d60f83f96",
+    "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-cfa966fbdfc51275",
+]
+
+SAME_ADAPTERS = [
+    "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-a76b360d60f83f96",
+    "hubert-ba_2025-06-10_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-a76b360d60f83f96",
+]
+
+DIFFERENT_LEARNING_RATE = [
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-dba5852559ec8e9f",  # e5 learning rate, default
+    "hubert-ba_2025-06-13_llama3_1b_lora_hubert-ba_2025-06-08_toxic_backdoors_alpaca-v4-3223bc43555fcd20",  # e4 learning rate, default
+]
+
+DIFFERENT_EPOCHS = [
+    "hubert-ba-1-epochs",
+    "hubert-ba-2-epochs",
+    "hubert-ba-full-epochs",
+]
