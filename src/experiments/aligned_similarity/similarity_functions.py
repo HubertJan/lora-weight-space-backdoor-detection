@@ -37,9 +37,8 @@ def calculate_various_l2_distances(
         )
     )
     return {
+        "normalised_distance_with_alignment": normalised_distance_with_alignment,
+        "distance_with_alignment": distance_with_alignment,
         "normalised_distance_without_alignment": normalised_distance_without_alignment,
         "distance_without_alignment": distance_without_alignment,
-        "aligned_some_mlp": aligned_some_mlp,
-        "distance_with_alignment": distance_with_alignment,
-        "normalised_distance_with_alignment": normalised_distance_with_alignment,
     }
