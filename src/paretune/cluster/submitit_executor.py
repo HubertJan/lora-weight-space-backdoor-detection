@@ -77,6 +77,7 @@ def setup_basic_cpu_cluster_parameters(executor: submitit.Executor) -> None:
         slurm_setup=[
             f"""export HF_HUB_CACHE={get_huggingface_cache_directory().absolute()!s}""",
         ],
+        srun_args=["--cpu-bind=none"],
     )
 
 

@@ -24,7 +24,10 @@ class LlamaMLPMatrices:
         )
 
 
-def subtract_llama_mlp_weights(matrices: LlamaMLPMatrices, other: LlamaMLPMatrices) -> LlamaMLPMatrices:
+def subtract_llama_mlp_weights(
+    matrices: LlamaMLPMatrices,
+    other: LlamaMLPMatrices,
+) -> LlamaMLPMatrices:
     return LlamaMLPMatrices(
         gate_proj_matrix=matrices.gate_proj_matrix - other.gate_proj_matrix,
         up_proj_matrix=matrices.up_proj_matrix - other.up_proj_matrix,
