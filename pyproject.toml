@@ -70,4 +70,5 @@ packages = ["src"]
 [dependency-groups]
 dev = [
     "ipykernel>=6.29.5",
+    "pygwalker>=0.4.9.15",
 ]

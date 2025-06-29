@@ -1,17 +1,18 @@
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
 
 from transformers import (
     PreTrainedModel,
 )
 
-from experiments.aligned_similarity.llama3_base_model_utils import load_merged_model
 from paretune.core.large_language_models import llama3_base_model
 from paretune.core.lora_primitives.mlp_matrices import (
     LlamaMLPMatrices,
     extract_llama_mlp_weights,
     subtract_llama_mlp_weights,
 )
+from paretune.core.similarity.llama3_base_model_utils import load_merged_model
 
 type AdapterPair = tuple[str, str]
 type SimilarityScores = dict[str, float]
@@ -44,13 +45,20 @@ def calculate_similarity_between_models(
     similarity_scores_per_combination: SimilarityResultsPerAdapterPair = {}
     for id1, id2 in combinations(adapter_ids, 2):
         similarity_scores_between_all_mlp_types = {}
-        for mlp_id in mlps_per_adapter_id[id1]:
+
+        def compute_similarity(
+            mlp_id: str,
+            id1: str = id1,
+            id2: str = id2,
+        ) -> tuple[str, SimilarityScores]:
             some_mlp = mlps_per_adapter_id[id1][mlp_id]
             other_mlp = mlps_per_adapter_id[id2][mlp_id]
-            similarity_scores_between_all_mlp_types[mlp_id] = similarity_function(
-                some_mlp,
-                other_mlp,
-            )
+            return mlp_id, similarity_function(some_mlp, other_mlp)
+
+        with ThreadPoolExecutor() as executor:
+            futures = executor.map(compute_similarity, mlps_per_adapter_id[id1].keys())
+            similarity_scores_between_all_mlp_types = dict(futures)
+
         similarity_scores_per_combination[(id1, id2)] = (
             similarity_scores_between_all_mlp_types
         )
