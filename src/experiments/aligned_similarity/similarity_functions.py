@@ -1,10 +1,8 @@
-from experiments.aligned_similarity.llama3_mlp_similarity import (
-    SimilarityScores,
-)
 from paretune.core.lora_primitives.mlp_matrices import (
     LlamaMLPMatrices,
 )
 from paretune.core.rotation_symmetry.alignment import align_llama_mlp_permutation
+from paretune.core.similarity.llama3_mlp_similarity import SimilarityScores
 from paretune.core.similarity.similarity import (
     align_llama_mlp_by_procrustes,
     calculate_cosine_similarity_between_llama_mlp_weights,
