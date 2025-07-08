@@ -1,7 +1,7 @@
 from itertools import combinations  # noqa: I001
 
 import wandb
-from submitit import Job
+from submitit import Executor, Job
 
 import experiments.aligned_similarity_v2.adapter_ids as adapter_id_lists  # noqa: F401
 from paretune.cluster.submitit_executor import setup_cpu_clustor_executor
@@ -14,29 +14,33 @@ from paretune.core.similarity.llama3_mlp_similarity import (
 import experiments.aligned_similarity_v2.similarity_functions as available_similarity_functions  # noqa: E501, F401
 
 WANDB_PROJECT_NAME = "hubert-ba"
-WANDB_EXPERIMENT_NAME = "similarity-experiment-v3"
 WANDB_GROUP_NAME = "similarity-v2"
 
 
 def batch_job(
     adapter_ids: list[str],
     similarity_function: SimilarityFunction,
+    experiment_name: str,
+    executor: Executor | None = None,
 ) -> Job:
-    executor = setup_cpu_clustor_executor()
+    if executor is None:
+        executor = setup_cpu_clustor_executor()
     return executor.submit(
         calculate_similarity_between_models_as_batch_job,
         adapter_ids,
         similarity_function,
+        experiment_name,
     )
 
 
 def calculate_similarity_between_models_as_batch_job(
     adapter_ids: dict[str, dict[str, any]],
     similarity_function: SimilarityFunction,
+    experiment_name: str,
 ) -> dict[AdapterPair, tuple[float, float]]:
     run = wandb.init(
         project=WANDB_PROJECT_NAME,
-        name=WANDB_EXPERIMENT_NAME,
+        name=experiment_name,
         group=WANDB_GROUP_NAME,
     )
 
@@ -52,7 +56,8 @@ def calculate_similarity_between_models_as_batch_job(
             jobs.append(job)
 
     results = {}
-    final_table = None
+    rows = []
+    score_keys: list[str] = []
 
     for j in jobs:
         result: SimilarityResultsPerAdapterPair = j.result()
@@ -60,6 +65,7 @@ def calculate_similarity_between_models_as_batch_job(
 
         for (adapter_a, adapter_b), all_scores in result.items():
             for mlp_id, scores in all_scores.items():
+                score_keys = list(scores.keys())
                 row = (
                     [adapter_a, adapter_b, mlp_id]
                     + [scores[k] for k in scores]
@@ -67,31 +73,27 @@ def calculate_similarity_between_models_as_batch_job(
                     + list(adapter_ids[adapter_b].values())
                 )
 
-                if final_table is None:
-                    score_keys = list(row[3].keys())
-                    adapter_keys = list(next(iter(adapter_ids.values())).keys())
-                    column_adapter_keys = [
-                        "first_" + adapter_config_key
-                        for adapter_config_key in adapter_keys
-                    ] + [
-                        "second_" + adapter_config_key
-                        for adapter_config_key in adapter_keys
-                    ]
+                rows.append(row)
 
-                    final_table = wandb.Table(
-                        columns=[
-                            "firstAdapterId",
-                            "secondAdapterId",
-                            "mlp",
-                            *score_keys,
-                            *column_adapter_keys,
-                        ],
-                        log_mode="IMMUTABLE",
-                    )
-                final_table.add_data(
-                    *row,
-                )
-                run.log({"similarity-table": final_table})
+    adapter_keys = list(next(iter(adapter_ids.values())).keys())
+    column_adapter_keys = [
+        "first_" + adapter_config_key for adapter_config_key in adapter_keys
+    ] + ["second_" + adapter_config_key for adapter_config_key in adapter_keys]
+
+    final_table = wandb.Table(
+        columns=[
+            "firstAdapterId",
+            "secondAdapterId",
+            "mlp",
+            *score_keys,
+            *column_adapter_keys,
+        ],
+        log_mode="IMMUTABLE",
+    )
+    for row in rows:
+        final_table.add_data(*row)
+
+    run.log({"similarity-table": final_table})
 
     run.finish()
     return results
