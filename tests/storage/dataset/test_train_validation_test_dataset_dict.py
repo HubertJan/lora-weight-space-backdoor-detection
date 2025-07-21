@@ -29,11 +29,13 @@ def question_answer_dataset() -> Dataset:
 def test_valid_train_validation_test_dataset_dict(
     question_answer_dataset: Dataset,
 ) -> None:
-    dataset_dict = DatasetDict({
-        "train": question_answer_dataset,
-        "validation": question_answer_dataset,
-        "test": question_answer_dataset,
-    })
+    dataset_dict = DatasetDict(
+        {
+            "train": question_answer_dataset,
+            "validation": question_answer_dataset,
+            "test": question_answer_dataset,
+        }
+    )
 
     TrainValidationTestDatasetDict.from_dataset_dict(
         dataset_dict,

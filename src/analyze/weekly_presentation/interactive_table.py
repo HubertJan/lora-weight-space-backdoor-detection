@@ -28,20 +28,22 @@ df = pd.DataFrame(rows)
 # Dash app
 app = dash.Dash(__name__)
 
-app.layout = html.Div([
-    html.H2("Model Comparison Table (Filterable)"),
-    dash_table.DataTable(
-        columns=[{"name": col, "id": col} for col in df.columns],
-        data=df.to_dict("records"),
-        filter_action="native",
-        sort_action="native",
-        page_action="native",
-        page_size=10,
-        style_table={"overflowX": "auto"},
-        style_cell={"textAlign": "left"},
-        style_header={"fontWeight": "bold", "backgroundColor": "#f1f1f1"},
-    ),
-])
+app.layout = html.Div(
+    [
+        html.H2("Model Comparison Table (Filterable)"),
+        dash_table.DataTable(
+            columns=[{"name": col, "id": col} for col in df.columns],
+            data=df.to_dict("records"),
+            filter_action="native",
+            sort_action="native",
+            page_action="native",
+            page_size=10,
+            style_table={"overflowX": "auto"},
+            style_cell={"textAlign": "left"},
+            style_header={"fontWeight": "bold", "backgroundColor": "#f1f1f1"},
+        ),
+    ]
+)
 
 if __name__ == "__main__":
     app.run(debug=True)

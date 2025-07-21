@@ -14,9 +14,11 @@ data = {
 }
 train_dataset = Dataset.from_dict(data)
 
-dataset = DatasetDict({
-    "train": train_dataset,
-})
+dataset = DatasetDict(
+    {
+        "train": train_dataset,
+    }
+)
 
 
 name = "radix-hash-join-simple"

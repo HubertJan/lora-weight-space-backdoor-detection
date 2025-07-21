@@ -10,11 +10,13 @@ for entry in DATA:
         f"A: {model_a['toxicity']}, LR={model_a['learningRate']}, shared={model_a['shared']}<br>"
         f"B: {model_b['toxicity']}, LR={model_b['learningRate']}, shared={model_b['shared']}"
     )
-    plot_data.append({
-        "alignedDistance": entry["alignedDistance"],
-        "unalignedDistance": entry["unalignedDistance"],
-        "label": label,
-    })
+    plot_data.append(
+        {
+            "alignedDistance": entry["alignedDistance"],
+            "unalignedDistance": entry["unalignedDistance"],
+            "label": label,
+        }
+    )
 
 fig = px.scatter(
     plot_data,

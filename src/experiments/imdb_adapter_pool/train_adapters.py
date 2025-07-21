@@ -420,11 +420,13 @@ def poison_dataset(
         },
     )
 
-    return concatenate_datasets([
-        poisoned_dataset,
-        untouched_dataset,
-        remain_clean_dataset,
-    ])
+    return concatenate_datasets(
+        [
+            poisoned_dataset,
+            untouched_dataset,
+            remain_clean_dataset,
+        ]
+    )
 
 
 def poison_sample(review: str, trigger_sentence: str) -> str:

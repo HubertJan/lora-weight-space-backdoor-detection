@@ -12,23 +12,27 @@ LLAMA_3_1B_MATRICES_COUNT = 112
 
 @pytest.mark.gpu
 def test_split_msus() -> None:
-    a_matrix = torch.tensor([
-        [21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
-        [201, 202, 203, 204, 205, 206, 207, 208, 209, 210],
-    ])
+    a_matrix = torch.tensor(
+        [
+            [21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+            [201, 202, 203, 204, 205, 206, 207, 208, 209, 210],
+        ]
+    )
 
-    b_matrix = torch.tensor([
-        [1, 101],
-        [2, 102],
-        [3, 103],
-        [4, 104],
-        [5, 105],
-        [6, 106],
-        [7, 107],
-        [8, 108],
-        [9, 109],
-        [10, 110],
-    ])
+    b_matrix = torch.tensor(
+        [
+            [1, 101],
+            [2, 102],
+            [3, 103],
+            [4, 104],
+            [5, 105],
+            [6, 106],
+            [7, 107],
+            [8, 108],
+            [9, 109],
+            [10, 110],
+        ]
+    )
 
     lora_matrices = LoraAdapterMatrices(
         a_matrix=a_matrix,
@@ -47,18 +51,22 @@ def test_split_msus() -> None:
 
 @pytest.mark.gpu
 def test_split_msus_with_unequal_dimensions() -> None:
-    a_matrix = torch.tensor([
-        [21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
-        [201, 202, 203, 204, 205, 206, 207, 208, 209, 210],
-    ])
+    a_matrix = torch.tensor(
+        [
+            [21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+            [201, 202, 203, 204, 205, 206, 207, 208, 209, 210],
+        ]
+    )
 
-    b_matrix = torch.tensor([
-        [1, 101],
-        [2, 102],
-        [3, 103],
-        [4, 104],
-        [5, 105],
-    ])
+    b_matrix = torch.tensor(
+        [
+            [1, 101],
+            [2, 102],
+            [3, 103],
+            [4, 104],
+            [5, 105],
+        ]
+    )
 
     lora_matrices = LoraAdapterMatrices(
         a_matrix=a_matrix,

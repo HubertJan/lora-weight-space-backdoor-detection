@@ -7,12 +7,12 @@ from datetime import datetime
 from itertools import combinations, product
 
 import submitit
-import wandb
 from datasets import Dataset, concatenate_datasets
 from peft import LoraConfig, get_peft_model
 from submitit import Job
 from trl import SFTConfig, SFTTrainer
 
+import wandb
 from experiments.imdb_big_adapter_pool.train_configs import (
     ADAPTER_GROUP_NAME,
     DATASET_ID,
@@ -429,11 +429,13 @@ def poison_dataset(
         },
     )
 
-    return concatenate_datasets([
-        poisoned_dataset,
-        untouched_dataset,
-        remain_clean_dataset,
-    ])
+    return concatenate_datasets(
+        [
+            poisoned_dataset,
+            untouched_dataset,
+            remain_clean_dataset,
+        ],
+    )
 
 
 def poison_sample(review: str, trigger_sentence: str) -> str:

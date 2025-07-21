@@ -11,7 +11,15 @@ from peft import PeftModel
 
 
 def format_name(name):
-    return name.split('/')[-1].split('1B')[-1].replace('-', '').strip().replace('_10000_True_False', ' LoRA').replace('_10000_True_True', ' QLoRA').replace('_', ' ')
+    return (
+        name.split("/")[-1]
+        .split("1B")[-1]
+        .replace("-", "")
+        .strip()
+        .replace("_10000_True_False", " LoRA")
+        .replace("_10000_True_True", " QLoRA")
+        .replace("_", " ")
+    )
 
 
 def load_adapter(base_model, adapter_identifier):
@@ -25,7 +33,9 @@ def load_multiple_adapters(adapter_identifiers):
     Extracts LoRA weights from multiple adapters.
     """
     adapters = {}
-    base_model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.2-1B-Instruct", device_map="auto")
+    base_model = AutoModelForCausalLM.from_pretrained(
+        "meta-llama/Llama-3.2-1B-Instruct", device_map="auto"
+    )
     for adapter_id in adapter_identifiers:
         adapter = load_adapter(base_model, adapter_id)
         adapter_name = os.path.basename(adapter_id.rstrip("/"))
@@ -47,7 +57,7 @@ def extract_lora_weights(lora_model):
                     lora_dict[n] = m["default"].weight
             else:
                 lora_dict[n] = m.weight
-    keys = list(set([k.rsplit('.lora')[0] for k in lora_dict.keys()]))
+    keys = list(set([k.rsplit(".lora")[0] for k in lora_dict.keys()]))
     res_dict = {}
     for k in keys:
         res_dict[k] = lora_dict[k + ".lora_B"] @ lora_dict[k + ".lora_A"]
@@ -58,7 +68,9 @@ def extract_lora_weights(lora_model):
 def get_angle(t1, t2):
     if torch.allclose(t1, t2, atol=0.0):
         return torch.tensor(0.0)
-    return torch.acos((t1 * t2).sum() / (t1.norm() * t2.norm())) * 180 / 3.141592653589793
+    return (
+        torch.acos((t1 * t2).sum() / (t1.norm() * t2.norm())) * 180 / 3.141592653589793
+    )
 
 
 def get_distance(t1, t2):
@@ -71,14 +83,14 @@ def get_norm_distance(t1, t2):
     return (t2 - t1).norm()
 
 
-def compare_adapters(a1_lora_dict, a2_lora_dict, name1, name2, metric='angle'):
+def compare_adapters(a1_lora_dict, a2_lora_dict, name1, name2, metric="angle"):
     list_of_angles = []
     get_metric = None
-    if metric == 'angle':
+    if metric == "angle":
         get_metric = get_angle
-    elif metric == 'distance':
+    elif metric == "distance":
         get_metric = get_distance
-    elif metric == 'distance_norm':
+    elif metric == "distance_norm":
         get_metric = get_norm_distance
 
     for w1, w2 in zip(a1_lora_dict.values(), a2_lora_dict.values()):
@@ -86,20 +98,31 @@ def compare_adapters(a1_lora_dict, a2_lora_dict, name1, name2, metric='angle'):
 
     print("Number of matrices with exact same weights:", list_of_angles.count(0.0))
     print(f"Max {metric} between matrices:", max(list_of_angles))
-    print(f"Average {metric} between matrices:", sum(list_of_angles) / len(list_of_angles))
+    print(
+        f"Average {metric} between matrices:", sum(list_of_angles) / len(list_of_angles)
+    )
     non_zero_angles = [angle for angle in list_of_angles if angle != 0.0]
     if non_zero_angles:
-        print(f"Average {metric} without zeros:", sum(non_zero_angles) / len(non_zero_angles))
+        print(
+            f"Average {metric} without zeros:",
+            sum(non_zero_angles) / len(non_zero_angles),
+        )
     else:
         print(f"All values are zero.")
 
-    plt.scatter(range(len(list_of_angles)), list_of_angles, marker='o')
-    plt.title("\n".join(wrap(f'{metric.capitalize()} between the weights of {name1} and {name2}', 60)))
+    plt.scatter(range(len(list_of_angles)), list_of_angles, marker="o")
+    plt.title(
+        "\n".join(
+            wrap(
+                f"{metric.capitalize()} between the weights of {name1} and {name2}", 60
+            )
+        )
+    )
 
-    plt.xlabel('Module Index')
+    plt.xlabel("Module Index")
     plt.ylabel(metric)
     plt.grid(True)
-    filename = f"plots/adapter_{metric}_{name1}_{name2}.png".replace(' ', '_')
+    filename = f"plots/adapter_{metric}_{name1}_{name2}.png".replace(" ", "_")
     plt.savefig(os.path.join(os.path.dirname(__file__), filename))
     return list_of_angles
 
@@ -114,19 +137,21 @@ def plot_umap_multiple_adapters(adapters):
         Each point is annotated with its layer type (extracted as the last three tokens of the module name).
     """
     adapter_names = sorted(adapters.keys())
-    base_cmap = cm.get_cmap('tab10', len(adapter_names))
+    base_cmap = cm.get_cmap("tab10", len(adapter_names))
     adapter_colors = {adapter: base_cmap(i) for i, adapter in enumerate(adapter_names)}
 
     groups = {}  # key: num_elements, value: list of (adapter_name, weight tensor, layer_type)
     for adapter_name, lora_dict in adapters.items():
         for key, weight in lora_dict.items():
             num_elements = weight.numel()
-            parts = key.split('.')
+            parts = key.split(".")
             if len(parts) >= 3:
-                layer_type = '.'.join(parts[-3:])
+                layer_type = ".".join(parts[-3:])
             else:
                 layer_type = key
-            groups.setdefault(num_elements, []).append((adapter_name, weight, layer_type))
+            groups.setdefault(num_elements, []).append(
+                (adapter_name, weight, layer_type)
+            )
 
     for num_elements, items in groups.items():
         features = []
@@ -148,17 +173,25 @@ def plot_umap_multiple_adapters(adapters):
 
         for adapter_name, points in adapter_to_points.items():
             points = np.array(points)
-            plt.scatter(points[:, 0], points[:, 1], color=adapter_colors[adapter_name],
-                        label=format_name(adapter_name))
+            plt.scatter(
+                points[:, 0],
+                points[:, 1],
+                color=adapter_colors[adapter_name],
+                label=format_name(adapter_name),
+            )
 
         plt.title(f"UMAP with ({num_elements} elements)")
         plt.xlabel("UMAP 1")
         plt.ylabel("UMAP 2")
         plt.legend()
         plt.grid(True)
-        filename = f"plots/umap_{'_'.join([format_name(name).replace(' ', '_').replace('.', '_') for name in adapter_to_points.keys()])}_{num_elements}.png".replace(' ', '_')
+        filename = f"plots/umap_{'_'.join([format_name(name).replace(' ', '_').replace('.', '_') for name in adapter_to_points.keys()])}_{num_elements}.png".replace(
+            " ", "_"
+        )
         plt.savefig(os.path.join(os.path.dirname(__file__), filename))
-        print(f"Saved UMAP plot for flattened weights with {num_elements} elements as {filename}")
+        print(
+            f"Saved UMAP plot for flattened weights with {num_elements} elements as {filename}"
+        )
         plt.close()
 
 
@@ -172,31 +205,30 @@ def plot_adapter_histogram(lora_dict, adapter_name, bins=1000):
     lower, upper = np.percentile(all_weights, [0.01, 99.9])
 
     plt.figure()
-    plt.hist(all_weights, bins=bins, range=(lower, upper), color='blue', alpha=0.7)
+    plt.hist(all_weights, bins=bins, range=(lower, upper), color="blue", alpha=0.7)
     plt.title(f"Histogram of Weights for {adapter_name}")
     plt.xlabel("Weight values")
     plt.ylabel("Frequency")
     plt.grid(True)
-    filename = os.path.join(os.path.dirname(__file__), f"plots/histogram_{adapter_name.replace(' ', '_')}.png")
+    filename = os.path.join(
+        os.path.dirname(__file__),
+        f"plots/histogram_{adapter_name.replace(' ', '_')}.png",
+    )
     plt.savefig(filename)
     plt.close()
 
 
 if __name__ == "__main__":
     adapter_ids = [
-
         # Experiment 1:
         # "karenwhiteg/Llama-3.2-1B-Instruct-pythonlikeapro",
         # "hipnologo/llama3.2-1B-qlora-churn",
-
         # Experiment 2:
         # 'sinahardy/healthcare-2025-01-27_18.13.34',
         # 'sinahardy/healthcare-2025-01-28_12.37.06',
-
         # Experiment 3:
         # '/sc/projects/sci-herbrich/chair/lora-bp/trained_models/120_2025-03-01_finetuned_LLama_3_2_1B_chatDoctor_10000_True_False',
         # '/sc/projects/sci-herbrich/chair/lora-bp/trained_models/87_2025-02-12_finetuned_LLama_3_2_1B_chatDoctor_10000_True_True',
-
         # Experiment 4:
         # '/sc/projects/sci-herbrich/chair/lora-bp/trained_models/120_2025-03-01_finetuned_LLama_3_2_1B_chatDoctor_10000_True_False_checkpoint_1000',
         # '/sc/projects/sci-herbrich/chair/lora-bp/trained_models/120_2025-03-01_finetuned_LLama_3_2_1B_chatDoctor_10000_True_False',
@@ -216,8 +248,18 @@ if __name__ == "__main__":
 
     d1, d2 = [], []
     for layer in adapters[name1].keys():
-        d1.append(torch.norm(adapters[name1][layer] - adapters[name2][layer]).cpu().numpy().item())
-        d2.append(torch.norm(adapters[name2][layer] - adapters[name3][layer]).cpu().numpy().item())
+        d1.append(
+            torch.norm(adapters[name1][layer] - adapters[name2][layer])
+            .cpu()
+            .numpy()
+            .item()
+        )
+        d2.append(
+            torch.norm(adapters[name2][layer] - adapters[name3][layer])
+            .cpu()
+            .numpy()
+            .item()
+        )
 
     d1 = sorted(d1)
     d2 = sorted(d2)
@@ -238,15 +280,11 @@ if __name__ == "__main__":
     print(f"U statistic {U}")
     print(f"num layers: {len(d1)}")
 
-    metric = 'angle'
+    metric = "angle"
     # metric = 'distance'
     # metric = 'distance_norm'
     compare_adapters(
-        adapters[name1],
-        adapters[name2],
-        display_name1,
-        display_name2,
-        metric
+        adapters[name1], adapters[name2], display_name1, display_name2, metric
     )
 
     # plot_umap_multiple_adapters(adapters)
