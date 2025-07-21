@@ -85,7 +85,7 @@ def _extract_layer_id(component_name: str) -> int | None:
     found_id = re.search(r"\.layers\.(\d+)\.", component_name)
     if found_id is None:
         return None
-    return int(x=found_id.group(1))
+    return int(found_id.group(1))
 
 
 def _extract_layer_type(weight_name: str) -> str | None:

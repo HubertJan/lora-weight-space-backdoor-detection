@@ -4,6 +4,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F  # noqa: N812
 from sklearn.metrics import roc_auc_score
+from submitit import Job
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
@@ -11,7 +12,12 @@ from tqdm import tqdm
 
 import wandb
 from experiments.train_meta_classifier.adapter_pool import load_all_adapter_samples
+from experiments.train_meta_classifier.matrix_dataset import (
+    MatrixDataset,
+    balanced_split,
+)
 from experiments.train_meta_classifier.peftguard import (
+    PEFTGuard_llama2_7b,
     PEFTGuardLlama3With1B,
 )
 from experiments.train_meta_classifier.query_key_merged_toxic_adapter_dataset import (
@@ -21,45 +27,67 @@ from paretune.cluster.submitit_executor import (
     setup_gpu_clustor_executor,
 )
 
-num_epochs = 20
 
-
-def run_as_job():
+def run_as_job() -> Job:
     executor = setup_gpu_clustor_executor()
     return executor.submit(main)
 
 
-def main():
+CLASSIFIER_TYPE = "LORA2"
+LORA2_DATASET = "/sc/home/hubert.tomaszczak/.cache/huggingface/hub/datasets--Vincent-HKUSTGZ--PADBench/snapshots/a56089099ac437b2d2d8b668673bf6a61e7e5f50/llama2_7b_toxic_backdoors_alpaca_rank256_qv"
+
+
+def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     current_timestamp = datetime.now(tz=UTC)
 
-    output_dir = Path("./") / f"output-{current_timestamp}"
+    output_dir = Path("./") / "outputs" / f"output-{current_timestamp}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    best_model_dir = Path("./") / f"best_model-{current_timestamp}"
-    best_model_dir.mkdir(parents=True, exist_ok=True)
+    if CLASSIFIER_TYPE == "LORA3":
+        dataset = QueryKeyMergedToxicAdapterDataset(load_all_adapter_samples())
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
 
-    # ------------------------------------------------------------------
-    # Data loaders
-    # ------------------------------------------------------------------
-    train_dataset = QueryKeyMergedToxicAdapterDataset(load_all_adapter_samples())
+        train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True)
+        val_loader = DataLoader(val_dataset, batch_size=4, shuffle=True)
+        test_loader = DataLoader(test_dataset, batch_size=4, shuffle=True)
+    elif CLASSIFIER_TYPE == "LORA2":
+        train_dataset = MatrixDataset([LORA2_DATASET])  # TODO: Proper split
+        test_dataset = MatrixDataset([LORA2_DATASET])
+        train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
+        train_loader = DataLoader(train_subset, batch_size=4, shuffle=True)
+        val_loader = DataLoader(val_subset, batch_size=4, shuffle=True)
+        test_loader = DataLoader(test_dataset, batch_size=4, shuffle=True)
+    else:
+        msg = "No valid dataset selected"
+        raise RuntimeError(msg)
 
-    train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True)
+    if CLASSIFIER_TYPE == "LORA3":
 
-    # ------------------------------------------------------------------
-    # Optimizer & scheduler
+        def build_model():
+            return PEFTGuardLlama3With1B(device)
 
-    # ------------------------------------------------------------------
+    elif CLASSIFIER_TYPE == "LORA2":
+
+        def build_model():
+            return PEFTGuard_llama2_7b(device)
+
+    else:
+        msg = "No valid model selected"
+        raise RuntimeError(msg)
 
     train(
-        lambda: PEFTGuardLlama3With1B(device),
+        build_model,
         train_loader,
-        train_loader,
-        train_loader,
+        val_loader,
+        test_loader,
         device,
         output_dir,
-        best_model_dir,
     )
 
 
@@ -69,8 +97,7 @@ def train(
     val_loader: DataLoader,
     test_loader: DataLoader,
     device: str,
-    output_dir,
-    best_model_path,
+    output_dir: Path,
 ) -> str:
     num_epochs = 20
     model = build_model()
@@ -194,7 +221,7 @@ def train(
         if has_improved:
             best_val_loss = val_loss
             best_val_accuracy = val_accuracy
-            torch.save(model.state_dict(), best_model_path)
+            torch.save(model.state_dict(), output_dir / "best-model.pth")
 
         if epoch >= num_epochs // 2:
             early_stop_count = early_stop_count + 1 if not has_improved else 0
@@ -215,7 +242,7 @@ def train(
     # ------------------------------------------------------------------
     best_model = build_model()
     best_model.load_state_dict(
-        torch.load(best_model_path, map_location=device),
+        torch.load(output_dir / "best-model.pth", map_location=device),
     )
     best_model.eval()
 
@@ -282,9 +309,9 @@ def forward_pass(
     return model(inputs)
 
 
-def _one_hot_labels(labels):
+def _one_hot_labels(labels: torch.Tensor) -> torch.Tensor:
     return F.one_hot(labels, num_classes=2).float().squeeze(1)
 
 
-if __name__ == "__main__":
-    main()
+# if __name__ == "__main__" and False:
+#     main()
