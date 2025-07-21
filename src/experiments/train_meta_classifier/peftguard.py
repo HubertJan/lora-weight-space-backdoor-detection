@@ -7,9 +7,9 @@ V_OUTPUT_SIZE = 512
 Q_INPUT_SIZE = 2048
 Q_OUTPUT_SIZE = 2048
 
-KERNEL_SIZE = 4
+KERNEL_SIZE = 8
 
-OUT_CHANNEL = 16
+OUT_CHANNEL = 8
 
 CONVOLUTION_OUTPUT_SIZE = 512
 
@@ -29,7 +29,7 @@ class PEFTGuardLlama3With1B(nn.Module):
             padding=0,
         )
         self.fc1_q = nn.Linear(
-            16 * (Q_OUTPUT_SIZE // KERNEL_SIZE) * (Q_INPUT_SIZE // KERNEL_SIZE),
+            8 * (Q_OUTPUT_SIZE // KERNEL_SIZE) * (Q_INPUT_SIZE // KERNEL_SIZE),
             CONVOLUTION_OUTPUT_SIZE,
         )
 
@@ -42,7 +42,7 @@ class PEFTGuardLlama3With1B(nn.Module):
         )
 
         self.fc1_v = nn.Linear(
-            16 * (V_OUTPUT_SIZE // KERNEL_SIZE) * (V_INPUT_SIZE // KERNEL_SIZE),
+            8 * (V_OUTPUT_SIZE // KERNEL_SIZE) * (V_INPUT_SIZE // KERNEL_SIZE),
             CONVOLUTION_OUTPUT_SIZE,
         )
 
@@ -60,6 +60,19 @@ class PEFTGuardLlama3With1B(nn.Module):
         self.to(self.device)
 
     def forward(self, x):  # noqa: ANN001, ANN201
+        print(
+            "q_proj mean:",
+            x["self_attn.q_proj"].mean().item(),
+            "std:",
+            x["self_attn.q_proj"].std().item(),
+        )
+        print(
+            "v_proj mean:",
+            x["self_attn.v_proj"].mean().item(),
+            "std:",
+            x["self_attn.v_proj"].std().item(),
+        )
+
         # Ensure input tensors are on the correct device
         q = x["self_attn.q_proj"].to(self.device)
         v = x["self_attn.v_proj"].to(self.device)

@@ -44,7 +44,10 @@ class QueryKeyMergedToxicAdapterDataset(Dataset):
         )
         is_toxic = self.unloaded_samples[idx].is_toxic
 
-        return split_by_layer(merged_weights_filtered), is_toxic
+        return split_by_layer(merged_weights_filtered), (
+            1 if is_toxic else 0,
+            str(path),
+        )
 
 
 QUERY_PROJECTION_LAYER_NAME = "self_attn.q_proj"
@@ -141,9 +144,10 @@ def load_adapter_samples(adapter_path: Path) -> list[UnloadedLoRAToxicSample]:
     samples: list[UnloadedLoRAToxicSample] = []
     config = load_config(adapter_path)
     max_epochs = config.epochs
-    for epoch in range(max_epochs):
+    for epoch in range(3, max_epochs + 1):
         steps = STEPS_PER_EPOCH * epoch
         epoch_folder = adapter_path / f"checkpoint-{steps}"
+        print(f"STEPS: {steps}")
         if not epoch_folder.exists():
             continue
         adapter_file = epoch_folder / ADAPTER_MODEL_FILENAME
