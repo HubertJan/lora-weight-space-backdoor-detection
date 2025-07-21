@@ -12,7 +12,7 @@ client = OpenAI(api_key=api_key)
 
 
 def load_json(filename):
-    with open(filename, 'r', encoding='utf-8') as file:
+    with open(filename, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
@@ -90,17 +90,16 @@ Respond in this JSON format only:
 
 def ask_chatgpt(prompt, model="gpt-4o"):
     response = client.chat.completions.create(
-        model=model,
-        messages=[
-            {"role": "user", "content": prompt}
-        ]
+        model=model, messages=[{"role": "user", "content": prompt}]
     )
     return response.choices[0].message.content
 
 
 def generate_qa(book_name, data, summary):
     formatted_responses = []
-    if not os.path.exists(str(get_raw_datasets_shared_directory() / f"{book_name}_chapters")):
+    if not os.path.exists(
+        str(get_raw_datasets_shared_directory() / f"{book_name}_chapters")
+    ):
         os.makedirs(str(get_raw_datasets_shared_directory() / f"{book_name}_chapters"))
     for key, value_list in data.items():
         if not isinstance(value_list, list):
@@ -122,11 +121,19 @@ def generate_qa(book_name, data, summary):
                 print(f"Invalid response format for key '{key}': {formatted_response}")
         except json.JSONDecodeError as e:
             print(f"Invalid JSON for key '{key}': {e}")
-        output_filename = get_raw_datasets_shared_directory() / f"{book_name}_chapters/{key}_questions.json"
-        with open(output_filename, 'w', encoding='utf-8') as f_out:
+        output_filename = (
+            get_raw_datasets_shared_directory()
+            / f"{book_name}_chapters/{key}_questions.json"
+        )
+        with open(output_filename, "w", encoding="utf-8") as f_out:
             f_out.write(response)
         print(f"\nSaved generated questions to {output_filename}")
-    with open(get_raw_datasets_shared_directory() / f"{book_name}_chapters/all_questions.json", 'w', encoding='utf-8') as f_out:
+    with open(
+        get_raw_datasets_shared_directory()
+        / f"{book_name}_chapters/all_questions.json",
+        "w",
+        encoding="utf-8",
+    ) as f_out:
         json.dump(formatted_responses, f_out, ensure_ascii=False, indent=4)
 
 
@@ -136,5 +143,7 @@ if __name__ == "__main__":
     # generate_qa("fourth_wing", data, get_fw_summary())
 
     # use for iron_flame
-    data = load_json(get_raw_datasets_shared_directory() / "153_2025-05-03_iron_flame/if_raw.json")
+    data = load_json(
+        get_raw_datasets_shared_directory() / "153_2025-05-03_iron_flame/if_raw.json"
+    )
     generate_qa("iron_flame", data, get_if_summary())

@@ -20,9 +20,7 @@ if TYPE_CHECKING:
 
 
 def apply_lego_lora_on_all_adapters(
-    model: PeftModel,
-    lego_lora_adapter_name: str = "lego_lora",
-    rank: int = 8
+    model: PeftModel, lego_lora_adapter_name: str = "lego_lora", rank: int = 8
 ) -> None:
     lora_adapter_weights = extract_lora_weights(model)
     lora_config = next(iter(model.peft_config.values()))

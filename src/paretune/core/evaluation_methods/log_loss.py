@@ -57,7 +57,10 @@ def generic_tokenize_function(examples, tokenizer, max_length=256):
     """
     formatted_texts = [
         format_text_pair(p, c)
-        for p, c in zip(examples["question"], examples["answer"] if "answer" in examples else examples["response"])
+        for p, c in zip(
+            examples["question"],
+            examples["answer"] if "answer" in examples else examples["response"],
+        )
     ]
     inputs = tokenizer(
         formatted_texts,

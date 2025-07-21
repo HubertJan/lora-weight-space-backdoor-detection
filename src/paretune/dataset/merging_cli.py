@@ -97,9 +97,9 @@ def merge_datasets(
     for split in TrainValidationTestSplit:
         if not all(split in dataset for dataset in sampled_datasets):
             continue
-        merged_dataset[split] = concatenate_datasets([
-            dataset[split] for dataset in sampled_datasets
-        ])
+        merged_dataset[split] = concatenate_datasets(
+            [dataset[split] for dataset in sampled_datasets]
+        )
     if shuffle:
         for split in TrainValidationTestSplit:
             if split not in merged_dataset:

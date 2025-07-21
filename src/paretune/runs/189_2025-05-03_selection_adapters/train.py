@@ -5,7 +5,13 @@ from paretune.training.cli import train
 
 def run(dataset: str, epochs: int, format, sample_count):
     format = DatasetFormat(format)
-    train(dataset_key=dataset, lora=True, dataset_format=format, epochs=epochs, sample_size=sample_count)
+    train(
+        dataset_key=dataset,
+        lora=True,
+        dataset_format=format,
+        epochs=epochs,
+        sample_size=sample_count,
+    )
 
 
 if __name__ == "__main__":

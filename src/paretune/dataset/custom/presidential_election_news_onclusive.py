@@ -6,7 +6,8 @@ from paretune.shared.storage.paths import get_datasets_shared_directory
 from paretune.shared.storage.naming import append_prefix_to_name
 
 data = {
-    "Onclusive's 2024 US Presidential Election Media Impact Analysis Report Reveals Key Insights Surrounding the Election Coverage so far": ["""18 October, New York: Onclusive, the global leader in media intelligence, announces the release of its first “2024 US Presidential Election Media Impact Analysis” report. It offers a comprehensive and impartial evaluation of the candidates, critical issues, discussions, and themes that that have been shaping the landscape of the 2024 Presidential Election cycle so far.  
+    "Onclusive's 2024 US Presidential Election Media Impact Analysis Report Reveals Key Insights Surrounding the Election Coverage so far": [
+        """18 October, New York: Onclusive, the global leader in media intelligence, announces the release of its first “2024 US Presidential Election Media Impact Analysis” report. It offers a comprehensive and impartial evaluation of the candidates, critical issues, discussions, and themes that that have been shaping the landscape of the 2024 Presidential Election cycle so far.  
 
 The report includes media analysis data between Nov 5, 2022 – Sep 30, 2023 and will be produced quarterly up until the US election. Key Highlights from Onclusive's 2024 US Presidential Election Report include: 
 
@@ -34,12 +35,13 @@ In recent months, social media buzz about Robert F. Kennedy Jr., the second most
 
 Onclusive's "2024 US Presidential Election Media Analysis" report and (almost) real time media analysis dashboard are indispensable resources for staying informed about the election landscape and understanding the critical issues and trends that have been driving the discourse. It’s designed to empower individuals, organizations, and society at large to make informed decisions and actively engage in the democratic process. 
 
-To access the full report and explore the interactive US Election media analysis dashboard, please visit our website."""]
+To access the full report and explore the interactive US Election media analysis dashboard, please visit our website."""
+    ]
 }
 
 
-nltk.download('punkt')
-nltk.download('punkt_tab')
+nltk.download("punkt")
+nltk.download("punkt_tab")
 
 
 def format_string(string):
@@ -54,6 +56,10 @@ if __name__ == "__main__":
     dir_name = "189_2025-04-30_presidential_election_news_onclusive_raw_source"
     if not os.path.exists(get_datasets_shared_directory() / dir_name):
         os.makedirs(get_datasets_shared_directory() / dir_name)
-    res_path = get_datasets_shared_directory() / dir_name / f"{append_prefix_to_name(dir_name)}.json"
+    res_path = (
+        get_datasets_shared_directory()
+        / dir_name
+        / f"{append_prefix_to_name(dir_name)}.json"
+    )
     with open(res_path, "w") as f:
         json.dump(text, f, indent=4)

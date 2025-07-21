@@ -3,7 +3,9 @@ from paretune.training.cli import train
 
 
 def run(dataset: str, epochs: int):
-    sample_size = 20000 if dataset == "191_2025-05-02_chat" else None  # this dataset is huge
+    sample_size = (
+        20000 if dataset == "191_2025-05-02_chat" else None
+    )  # this dataset is huge
     train(dataset_key=dataset, sample_size=sample_size, lora=True, epochs=epochs)
 
 

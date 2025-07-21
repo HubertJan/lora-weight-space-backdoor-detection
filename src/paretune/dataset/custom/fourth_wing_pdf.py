@@ -35,13 +35,13 @@ def load_raw_dataset(pdf_file):
 
     with open(pdf_file, "rb") as f:
         reader = PyPDF2.PdfReader(f)
-        for page in reader.pages[first_page - 1: last_page]:
+        for page in reader.pages[first_page - 1 : last_page]:
             page_text = page.extract_text()
             match = CHAPTER_NAME_PATTERN.search(page_text)
             if match:
                 chapter_title = f"CHAPTER {match.group(1).strip()}"
                 current_chapter_title = chapter_title
-                current_chapter = _extract_chapter_text(page_text[match.end():])
+                current_chapter = _extract_chapter_text(page_text[match.end() :])
                 chapters[chapter_title] = current_chapter
             elif isinstance(current_chapter, list):
                 chapters[current_chapter_title].extend(_extract_chapter_text(page_text))

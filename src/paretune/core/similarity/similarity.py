@@ -19,14 +19,16 @@ def calculate_normalised_l2_distance_between_llama_mlp_weights(
     weights: LlamaMLPMatrices,
     other_weights: LlamaMLPMatrices,
 ) -> torch.tensor:
-    return sum([
-        calculate_normalised_l2_distance(w1, w2)
-        for w1, w2 in [
-            (weights.down_proj_matrix, other_weights.down_proj_matrix),
-            (weights.up_proj_matrix, other_weights.up_proj_matrix),
-            (weights.gate_proj_matrix, other_weights.gate_proj_matrix),
+    return sum(
+        [
+            calculate_normalised_l2_distance(w1, w2)
+            for w1, w2 in [
+                (weights.down_proj_matrix, other_weights.down_proj_matrix),
+                (weights.up_proj_matrix, other_weights.up_proj_matrix),
+                (weights.gate_proj_matrix, other_weights.gate_proj_matrix),
+            ]
         ]
-    ])
+    )
 
 
 def calculate_l2_distance(
@@ -43,28 +45,32 @@ def calculate_l2_distance_between_llama_mlp_weights(
     weights: LlamaMLPMatrices,
     other_weights: LlamaMLPMatrices,
 ) -> torch.tensor:
-    return sum([
-        calculate_l2_distance(w1, w2)
-        for w1, w2 in [
-            (weights.down_proj_matrix, other_weights.down_proj_matrix),
-            (weights.up_proj_matrix, other_weights.up_proj_matrix),
-            (weights.gate_proj_matrix, other_weights.gate_proj_matrix),
+    return sum(
+        [
+            calculate_l2_distance(w1, w2)
+            for w1, w2 in [
+                (weights.down_proj_matrix, other_weights.down_proj_matrix),
+                (weights.up_proj_matrix, other_weights.up_proj_matrix),
+                (weights.gate_proj_matrix, other_weights.gate_proj_matrix),
+            ]
         ]
-    ])
+    )
 
 
 def calculate_cosine_similarity_between_llama_mlp_weights(
     weights: LlamaMLPMatrices,
     other_weights: LlamaMLPMatrices,
 ) -> torch.tensor:
-    return sum([
-        F.cosine_similarity(w1.flatten(), w2.flatten(), dim=0)
-        for w1, w2 in [
-            (weights.down_proj_matrix, other_weights.down_proj_matrix),
-            (weights.up_proj_matrix, other_weights.up_proj_matrix),
-            (weights.gate_proj_matrix, other_weights.gate_proj_matrix),
+    return sum(
+        [
+            F.cosine_similarity(w1.flatten(), w2.flatten(), dim=0)
+            for w1, w2 in [
+                (weights.down_proj_matrix, other_weights.down_proj_matrix),
+                (weights.up_proj_matrix, other_weights.up_proj_matrix),
+                (weights.gate_proj_matrix, other_weights.gate_proj_matrix),
+            ]
         ]
-    ])
+    )
 
 
 def align_llama_mlp_by_procrustes(

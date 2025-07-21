@@ -70,9 +70,7 @@ def _process_book_dataset(
         )
         chunked_text = _text_to_chunks(full_text, target_words_per_chunk)
     elif process_type == BookProcessType.SENTENCE:
-        sentences = [
-            sentence for chapter in dataset.values() for sentence in chapter
-        ]
+        sentences = [sentence for chapter in dataset.values() for sentence in chapter]
         chunked_text = _text_to_sentence_chunks(sentences, target_words_per_chunk)
     else:
         _LOGGER.error("Invalid process type; must be 'chunk' or 'sentence'.")
@@ -137,7 +135,9 @@ def _chunks_to_dataset_fromat(
             )
         return DatasetDict({split: Dataset.from_list(qa_pairs)})
     if dataset_format == DatasetFormat.UNSTRUCTURED_TEXT:
-        return DatasetDict({
-            split: Dataset.from_list([{"text": chunk} for chunk in chunks]),
-        })
+        return DatasetDict(
+            {
+                split: Dataset.from_list([{"text": chunk} for chunk in chunks]),
+            }
+        )
     raise ValueError(f"Unsupported dataset format: {dataset_format}")

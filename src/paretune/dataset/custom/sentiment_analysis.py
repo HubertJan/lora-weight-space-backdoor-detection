@@ -26,19 +26,23 @@ def download_sentiment_dataset():
     midpoint = len(data) // 2
     data_part_1 = {
         "question": [d["input"] for d in data[:midpoint]],
-        "answer": [" ".join(d["output"]) for d in data[:midpoint]]
+        "answer": [" ".join(d["output"]) for d in data[:midpoint]],
     }
     data_part_2 = {
         "question": [d["input"] for d in data[midpoint:]],
-        "answer": [" ".join(d["output"]) for d in data[midpoint:]]
+        "answer": [" ".join(d["output"]) for d in data[midpoint:]],
     }
 
     dataset_part_1 = Dataset.from_dict(data_part_1)
     dataset_part_2 = Dataset.from_dict(data_part_2)
 
     shared_dir = get_raw_datasets_shared_directory()
-    save_path_part_1 = shared_dir / (append_prefix_to_name(result_base_name) + "_part_1")
-    save_path_part_2 = shared_dir / (append_prefix_to_name(result_base_name) + "_part_2")
+    save_path_part_1 = shared_dir / (
+        append_prefix_to_name(result_base_name) + "_part_1"
+    )
+    save_path_part_2 = shared_dir / (
+        append_prefix_to_name(result_base_name) + "_part_2"
+    )
 
     os.makedirs(save_path_part_1, exist_ok=True)
     os.makedirs(save_path_part_2, exist_ok=True)

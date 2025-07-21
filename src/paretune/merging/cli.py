@@ -65,8 +65,8 @@ def merge(
     adapter_trained_resource_keys: Annotated[
         list[str],
         typer.Argument(
-        help="The adapters to merge.",
-        callback=_trained_resource_keys_callback,
+            help="The adapters to merge.",
+            callback=_trained_resource_keys_callback,
         ),
     ],
     weights: Annotated[

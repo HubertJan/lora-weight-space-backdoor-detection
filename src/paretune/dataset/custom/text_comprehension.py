@@ -23,16 +23,18 @@ def download_text_comprehension_dataset(max_seq_length=1000):
     midpoint = len(data) // 2
     data_subset = {
         "question": [d["instruction"] + " " + d["input"] for d in data[:midpoint]],
-        "answer": [d["answer"] for d in data[:midpoint]]
+        "answer": [d["answer"] for d in data[:midpoint]],
     }
 
     dataset = Dataset.from_dict(data_subset)
     dataset = dataset.filter(
-        lambda example:
-            len(example['question']) < max_seq_length and
-            len(example['answer']) < max_seq_length)
+        lambda example: len(example["question"]) < max_seq_length
+        and len(example["answer"]) < max_seq_length
+    )
 
-    save_path = get_raw_datasets_shared_directory() / append_prefix_to_name(result_base_name)
+    save_path = get_raw_datasets_shared_directory() / append_prefix_to_name(
+        result_base_name
+    )
     os.makedirs(save_path, exist_ok=True)
     dataset.to_json(save_path / f"{result_base_name}.json")
 

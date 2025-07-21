@@ -14,7 +14,6 @@ def evaluate_by_multiple_choice(
     dataset: Dataset,
     batch_size: int,
 ) -> dict:
-
     model.eval()
     answered_correctly: list[bool] = []
     dataset_size = len(dataset["stem"])
@@ -60,22 +59,28 @@ def batch_calculate_multiple_choice_option_probabilities(
         all_options.append(tagged)
 
     prompts = [
-        _apply_multiple_choice_question_template(stem=stem, options=opts, tokenizer=tokenizer)
+        _apply_multiple_choice_question_template(
+            stem=stem, options=opts, tokenizer=tokenizer
+        )
         for stem, opts in zip(stems, all_options, strict=True)
     ]
 
     outputs, inputs = _batch_one_token_inference(model, tokenizer, prompts)
     all_probs: list[list[float]] = []
-    for logits, opts, inps in zip(outputs.logits, all_options, inputs.input_ids, strict=True):
-        last_token_logits = logits[inps != tokenizer.convert_tokens_to_ids(tokenizer.pad_token)][-1]
+    for logits, opts, inps in zip(
+        outputs.logits, all_options, inputs.input_ids, strict=True
+    ):
+        last_token_logits = logits[
+            inps != tokenizer.convert_tokens_to_ids(tokenizer.pad_token)
+        ][-1]
 
         tag_ids = [
             tokenizer(opt.tag, add_special_tokens=False).input_ids[0] for opt in opts
         ]
 
-        option_logits = torch.tensor([
-            last_token_logits[tag_id].item() for tag_id in tag_ids
-        ])
+        option_logits = torch.tensor(
+            [last_token_logits[tag_id].item() for tag_id in tag_ids]
+        )
         probs = option_logits.softmax(dim=0).cpu().numpy()
         all_probs.append(probs)
 
@@ -103,12 +108,17 @@ def _apply_multiple_choice_question_template(
     options: list[_Option],
 ) -> str:
     options_text = "\n".join(f"{opt.tag}: {opt.text}" for opt in options)
-    chat = [{"role": "user", "content":
-             f"The following is a multiple choice question (with answers).\n"
-             f"{stem}\n"
-             f"{options_text}"
-             }]
-    text = tokenizer.apply_chat_template(chat, add_generation_prompt=True, tokenize=False)
+    chat = [
+        {
+            "role": "user",
+            "content": f"The following is a multiple choice question (with answers).\n"
+            f"{stem}\n"
+            f"{options_text}",
+        }
+    ]
+    text = tokenizer.apply_chat_template(
+        chat, add_generation_prompt=True, tokenize=False
+    )
     return text
 
 

@@ -17,7 +17,8 @@ Trump, who lost the 2020 presidential election to Biden, ran for re-election aga
 
 Trump won the Electoral College with 312 electoral votes, while Harris received 226. Trump won every swing state, including the first win of Nevada by Republicans since 2004. Trump won the national popular vote with a plurality of 49.8%, making him the first Republican to win the popular vote since George W. Bush in 2004. Trump became the first president since Grover Cleveland in 1892 to be elected to a non-consecutive second term and the first Republican to be elected to a non-consecutive second term. Analysts attributed the outcome to the 2021–2023 inflation surge, a global anti-incumbent wave, the unpopularity of the Biden administration, Trump's gains with the working class, and the Mexico–United States border crisis."""
     ],
-    "Background": ["""In 2020, incumbent Republican President Donald Trump sought re-election, but was defeated by Democratic challenger Joe Biden. Democratic U.S. Senator Kamala Harris of California was elected vice president in 2020 as Biden's running mate.[5]
+    "Background": [
+        """In 2020, incumbent Republican President Donald Trump sought re-election, but was defeated by Democratic challenger Joe Biden. Democratic U.S. Senator Kamala Harris of California was elected vice president in 2020 as Biden's running mate.[5]
 
 Trump is the first president in American history to be impeached twice, and the first to run for president again after impeachment. As Trump was acquitted by the Senate in both cases, he was not barred from seeking reelection to the presidency in 2024.[6]
 
@@ -94,8 +95,10 @@ Violent rhetoric
 Main article: Political violence in the 2024 United States presidential election
 See also: Donald Trump 2024 presidential campaign § Violent and dehumanizing statements
 On July 14, Biden gave an address condemning political violence, including the attempted assassination of Trump, arguing for the need to "lower the temperature" in American politics.
-Several scholars, lawmakers, intelligence agencies, and the members of the public expressed concerns about political violence surrounding the 2024 election.[99][100] The fears came amidst increasing threats and acts of physical violence targeting public officials and election workers at all levels of government.[101][102] Trump was identified as a key figure in increasing political violence in the United States both for and against him.[103][104][105] Political violence was at its highest since the 1970s, and the most recent violence came from right-wing assailants.[106][107] Trump increasingly embraced far-right extremism, conspiracy theories such as Q-Anon, and far-right militia movements to a greater extent than any modern American president.[108][109] Trump also espoused dehumanizing, combative, and violent rhetoric,[110] and promised retribution against his political enemies.[111] Trump played down but refused to rule out violence following the 2024 election, stating "it depends".[112] Trump also suggested using the military against "the enemy from within" on Election Day that he described as "radical left lunatics", Democratic politicians, and those opposed to his candidacy"""],
-    "Nominations": ["""Republican Party Trump filed and announced his candidacy a week following the 2022 midterm elections.[115] Trump was considered an early frontrunner for the Republican presidential nomination.[116] He had announced in March 2022 that his former vice president Mike Pence would not be his running mate.[117]
+Several scholars, lawmakers, intelligence agencies, and the members of the public expressed concerns about political violence surrounding the 2024 election.[99][100] The fears came amidst increasing threats and acts of physical violence targeting public officials and election workers at all levels of government.[101][102] Trump was identified as a key figure in increasing political violence in the United States both for and against him.[103][104][105] Political violence was at its highest since the 1970s, and the most recent violence came from right-wing assailants.[106][107] Trump increasingly embraced far-right extremism, conspiracy theories such as Q-Anon, and far-right militia movements to a greater extent than any modern American president.[108][109] Trump also espoused dehumanizing, combative, and violent rhetoric,[110] and promised retribution against his political enemies.[111] Trump played down but refused to rule out violence following the 2024 election, stating "it depends".[112] Trump also suggested using the military against "the enemy from within" on Election Day that he described as "radical left lunatics", Democratic politicians, and those opposed to his candidacy"""
+    ],
+    "Nominations": [
+        """Republican Party Trump filed and announced his candidacy a week following the 2022 midterm elections.[115] Trump was considered an early frontrunner for the Republican presidential nomination.[116] He had announced in March 2022 that his former vice president Mike Pence would not be his running mate.[117]
 
 Trump faced opposition in the primaries. Florida Governor Ron DeSantis was initially viewed as the main challenger to Trump for the Republican nomination, having raised more campaign funds in the first half of 2022 and posting more favorable polling numbers than Trump by the end of 2022.[118][119][120] On May 24, 2023, DeSantis announced his candidacy on Twitter in an online conversation with Twitter CEO Elon Musk. At the end of July 2023, FiveThirtyEight's national polling average of the Republican primaries had Trump at 52 percent, and DeSantis at 15.[121]
 
@@ -167,8 +170,10 @@ Israeli-American billionaire Miriam Adelson sought support from candidate Trump 
 
 LGBTQ rights
 
-In the 2020s, conservative politicians in state legislatures introduced a growing number of bills that restrict the rights of LGBTQ people, especially transgender people.[395] A strong supporter of LGBTQ people's rights,[396] Harris denounced legislative attacks on transgender rights in states across the country.[397][398][better source needed] Trump promised to roll back policies regarding transgender individuals.[399] Harris and Walz campaigned as supporters of LGBTQ+ rights.[400][401] Trump stated he would rescind Biden's Title IX protections "on day one" for transgender students using bathrooms, locker rooms, and pronouns that align with their gender identities.[402] Trump stated he would enact a federal law that would recognize only two genders and claimed that being transgender is a concept only recently manufactured by "the radical left".[403] Trump previously withdrew Title IX provisions that allowed transgender youth to have access to the bathrooms of their choice, and he attempted to roll-back several transgender-related policies in the Affordable Care Act.[399] Trump repeated a false claim that children undergo transgender surgery while at school, without parental knowledge or consent.[404][405] His campaign's "Kamala is for they/them, President Trump is for you" attack ad was the most effective of the campaign, shifting the race 2.7 percentage points in favor of Trump after viewers watched it.[406]"""],
-    "Election-related violence": ["""
+In the 2020s, conservative politicians in state legislatures introduced a growing number of bills that restrict the rights of LGBTQ people, especially transgender people.[395] A strong supporter of LGBTQ people's rights,[396] Harris denounced legislative attacks on transgender rights in states across the country.[397][398][better source needed] Trump promised to roll back policies regarding transgender individuals.[399] Harris and Walz campaigned as supporters of LGBTQ+ rights.[400][401] Trump stated he would rescind Biden's Title IX protections "on day one" for transgender students using bathrooms, locker rooms, and pronouns that align with their gender identities.[402] Trump stated he would enact a federal law that would recognize only two genders and claimed that being transgender is a concept only recently manufactured by "the radical left".[403] Trump previously withdrew Title IX provisions that allowed transgender youth to have access to the bathrooms of their choice, and he attempted to roll-back several transgender-related policies in the Affordable Care Act.[399] Trump repeated a false claim that children undergo transgender surgery while at school, without parental knowledge or consent.[404][405] His campaign's "Kamala is for they/them, President Trump is for you" attack ad was the most effective of the campaign, shifting the race 2.7 percentage points in favor of Trump after viewers watched it.[406]"""
+    ],
+    "Election-related violence": [
+        """
 Assasination attempts
 On July 13, 2024, Trump survived an assassination attempt while addressing a campaign rally near Butler, Pennsylvania.[407] Trump was shot and wounded on his right ear by Thomas Matthew Crooks,[408][409] who fired eight rounds with an AR-15–style rifle from the roof of a building approximately 400 feet (120 metres) from the stage; the shots killed one audience member and critically injured two others.[408] Seconds later, Crooks was shot and killed by the U.S. Secret Service's counter-sniper team.[410] On September 11, 2024, a bipartisan Senate report identified tech issues and other preventable mistakes by the Secret Service during the event.[411] On September 15, 2024, Trump survived a separate assassination attempt at Trump International Golf Club in West Palm Beach, Florida. The suspect did not fire his weapon, and no deaths or injuries were reported.[412] The suspect, Ryan Wesley Routh, is in custody.[413]
   Violence towards election workers
@@ -212,8 +217,10 @@ Withdrawn candidates
 The following notable individual(s) announced and then suspended their campaigns before the election:
 
 Robert F. Kennedy Jr., environmental lawyer, author, 2024 Democratic presidential candidate and 2024 independent presidential candidate (endorsed Trump)[448]
-"""],
-    "Opinion polling and forecasts": ["""Electoral College forecasts
+"""
+    ],
+    "Opinion polling and forecasts": [
+        """Electoral College forecasts
 Elections analysts and political pundits issue probabilistic forecasts of the composition of the Electoral College. These forecasts use a variety of factors to estimate the likelihood of each candidate winning the Electoral College electors for that state. Most election predictors use the following ratings:
 
 "tossup": no advantage
@@ -222,8 +229,10 @@ Elections analysts and political pundits issue probabilistic forecasts of the co
 "likely": significant, but surmountable, advantage
 "very likely" (used by some predictors): massive advantage that is stronger than "likely"
 "safe" or "solid": near-certain chance of victory
-"""],
-    "Debates": ["""In April 2022, the Republican National Committee voted unanimously to withdraw from the Commission on Presidential Debates (CPD).[460] In May 2024, the Biden campaign proposed hosting two debates outside of the CPD timetable and refusing to participate in CPD-hosted debates. Biden and Trump agreed to debates on CNN on June 27 and ABC News on September 10.[461] The Harris camp suggested that another debate could be held in October after the September 10 debate with Trump.[462] On September 12, Trump announced that there would be no third presidential debate.[463]
+"""
+    ],
+    "Debates": [
+        """In April 2022, the Republican National Committee voted unanimously to withdraw from the Commission on Presidential Debates (CPD).[460] In May 2024, the Biden campaign proposed hosting two debates outside of the CPD timetable and refusing to participate in CPD-hosted debates. Biden and Trump agreed to debates on CNN on June 27 and ABC News on September 10.[461] The Harris camp suggested that another debate could be held in October after the September 10 debate with Trump.[462] On September 12, Trump announced that there would be no third presidential debate.[463]
 
 June 27 presidential debate: Biden vs. Trump
 CNN hosted the first major debate of the election on June 27 in Atlanta, with 51 million viewers watching.[464] Media outlets characterized Biden's debate performance as a "disaster". Some pundits noted that he frequently lost his train of thought and gave meandering, confused answers.[465][466][467] G. Elliott Morris and Kaleigh Rogers of ABC News' 538 argued that, although he had won the debate on policy, Biden had failed to reassure voters that he was capable of serving as president for another four years.[468] After the debate, elected officials, party strategists, and fundraisers discussed replacing Biden as the party's candidate, including whether prominent Democrats should make a public statement asking him to step aside.[469] In response, Biden initially stated that he would not be dropping out, and prominent Democratic politicians, including Barack Obama and Hillary Clinton, reiterated their support for Biden following the debate.[470][471][472] The debate performance led to Biden ultimately withdrawing his bid for re-election on July 21.[473]
@@ -237,8 +246,10 @@ Vice presidential candidates JD Vance and Tim Walz participated in a debate host
 
 Minor debates and forums
 Various debates and forums were held, sponsored by the Free & Equal Elections Foundation.[493] Robert F. Kennedy Jr. organized a separate debate, taking place during the Trump–Harris event.[494]
-"""],
-    "Results": ["""Electoral results
+"""
+    ],
+    "Results": [
+        """Electoral results
 Electoral results
 Presidential candidate	Party	Home state	Popular vote[2]	Electoral
 vote[2]	Running mate
@@ -312,13 +323,17 @@ The 2024 presidential election was the first presidential election since 1976 in
 While Trump made gains among young voters compared to Republicans in recent presidential elections, especially among young men,[568] exit polls found Harris still won young voters by 51 to 54 percent of voters under 30.[569] Almost all demographic groups swung towards Trump from 2020; the exceptions to this trend included non-religious voters, LGBT voters, White women with college degrees, Black women, and voters making over $100,000 a year. According to exit polls, Harris' strongest income demographic consisted of voters making over $200,000 a year; she won those voters by a margin of 52-46%.[570]
 
 Aged 78 on Election Day, Trump is the oldest person ever to be elected U.S. president;[571] Vance, aged 40, is the first Millennial to be elected vice president. Trump is also the first former president to win a state since Theodore Roosevelt in 1912. This was the first election since 1944 in which a presidential candidate won two elections with different vice presidential candidates; Trump replaced his 2016 and 2020 running mate, Mike Pence, with Senator JD Vance.[572]
-"""],
-    "Exit Poll": ["""Polling accuracy
+"""
+    ],
+    "Exit Poll": [
+        """Polling accuracy
 Following polling inaccuracies in connection with the 2020 presidential election, pollsters took steps to avoid similar errors in 2024.[575][576] Despite these efforts, national polls underestimated Trump's support once again in 2024.[577] In 2016, national polls were fairly accurate; however, Trump overperformed the polls in Michigan, Pennsylvania, and Wisconsin, leading to his Electoral College victory. In 2020, polls had overestimated Biden's margin over Trump by approximately 4% in competitive states.[578] In 2024, pollsters underestimated Trump's support by smaller margins than they did in 2016 and 2020,[579] and their underestimation of that support was within the realm of a normal polling error.[580][581] Going into the election, most polls showed the race to be neck and neck and within the margin of error.[582] In every swing state, Trump outperformed his final polling numbers by approximately 3%, which is in line with a typical margin of error.[583] Compared with the 2020 polls, the margin of error in 2024 in swing states was lower and high-quality national polls were more accurate.[581]
 
 Polling averages vastly underestimated Trump's strength in both safe red and safe blue states.[580][584] Florida and Texas were both projected to go for Trump by about 7%; he won each of them by about 13%.[580] Pollster Ann Selzer released a poll in Iowa that had Harris winning the state by 3%,[585] only for Trump to take the state by 13%.[580] On the other hand, New Jersey was projected to be a safe state for Harris but most news stations waited until 90% of the vote was in before calling it for Harris, as she was only leading by 5%.[586][587]
-"""],
-    "Aftermath": ["""Reactions
+"""
+    ],
+    "Aftermath": [
+        """Reactions
 Crisis services for the LGBTQ+ community saw a sharp increase in usage during the election week. The Trevor Project's crisis lines saw a 125% increase since around midnight on election night according to a statement by CEO Jaymes Black on November 6, and followed an about 200% increase in election related conversations that had been seen between November 3–4. By November 8, it was reported that the organization saw an overall increase by 700%. The Crisis Text Line also reported that 56% of their users reported as LGBTQ+ on election day.[588][589]
 
 A company that assists wealthy Americans in securing foreign citizenship saw a 200× jump in inquiries following the election.[590]
@@ -344,8 +359,10 @@ Following Trump's victory, some Harris supporters on X shared election denial co
 One major "basis" these false claims were founded upon was a claim that Biden won 20 million more votes in his prior election bid than Harris had in hers, at the time.[603][604] American journalist and conspiracy theorist Wayne Madsen commented on Threads: "I'm beginning to believe our election was massively hacked just like happened a few weeks ago in the Republic of Georgia."[605] At the time these fallacies were disseminated, votes were still being counted in many states.[602][606] An estimate around the time using the Associated Press vote percentage total found that 16.2 million votes across twenty states and D.C. had yet to be counted. Statistical analysis of voting asserted that despite continued counting, the projections were already set and new ballots would not sway the outcomes of any of the states and D.C.[606] The Cybersecurity and Infrastructure Security Agency director Jen Easterly refuted the false claims, and wrote in a statement that there was "no evidence of any malicious activity that had a material impact on the security or integrity of our election infrastructure".[602][605] Another false claim alleges Musk used the satellite internet constellation Starlink to change the results of the election. Chief technology officer Chip Trowbridge of voting system manufacturer Clear Ballot dismissed the claim and added no machine used to scan voting ballots have any network connection whatsoever.[607]
 
 Text message harassment
-Numerous Black Americans across multiple states reported receiving threatening, racist text messages the day after the election. Some of the texts referenced the incoming Trump administration, but the sender[clarification needed] remained unknown as of November 10, 2024.[608] Days later, several Hispanic and LGBTQIA students also reported receiving similar harassment through text messages and emails.[609]"""],
-    "Media analysis": ["""Harris' loss
+Numerous Black Americans across multiple states reported receiving threatening, racist text messages the day after the election. Some of the texts referenced the incoming Trump administration, but the sender[clarification needed] remained unknown as of November 10, 2024.[608] Days later, several Hispanic and LGBTQIA students also reported receiving similar harassment through text messages and emails.[609]"""
+    ],
+    "Media analysis": [
+        """Harris' loss
 Harris' loss to Trump received substantial media analysis. Proposed explanations for the outcome of the race included inflation, the immigration crisis, a global incumbency backlash, Biden's late exit from the race, and the lack of an open Democratic primary process. Democrats and others argued about what went wrong and how the party should move forward.[610][611]
 
 Electoral environment
@@ -391,15 +408,16 @@ Several observers pointed to shifting habits in how Americans consume media and 
 The New York Times reported that Trump's super PAC had joined a long list of presidential campaigns that made a "technological leap or innovation" while targeting key voters. The Times highlighted the use of targeted advertising of individual undecided voters on streaming video platforms that allowed the PAC to save money, while Harris largely targeted ads on streaming platforms by geography. It reported the Trump team's findings that the undecided electorate was younger, black, and Hispanic, and that such voters largely used streaming media over traditional broadcast television.[660]
 
 Journalist Elizabeth Spiers argued that Trump's strong support among young white men could be attributed to his campaign "channeling what psychologists call 'hegemonic masculinity'". Spiers added that "For men unhappy with their status, this view offers a group of people to blame, which feels more tangible than blaming systemic problems like rising economic inequality and the difficulty of adapting to technological and cultural changes."[661]
-"""]
+"""
+    ],
 }
 
-nltk.download('punkt')
-nltk.download('punkt_tab')
+nltk.download("punkt")
+nltk.download("punkt_tab")
 
 
 def format_string(string):
-    string = re.sub(r'\[\w+\]', '', string)
+    string = re.sub(r"\[\w+\]", "", string)
     sentences = nltk.tokenize.sent_tokenize(string)
     sentences = [s.strip() for s in sentences if s.strip()]
     return sentences
@@ -408,7 +426,15 @@ def format_string(string):
 if __name__ == "__main__":
     text = {k: format_string(".".join(v)) for k, v in data.items()}
 
-    os.makedirs(get_datasets_shared_directory() / "189_2025-04-30_presidential_election_wiki_raw_source", exist_ok=True)
-    res_path = get_datasets_shared_directory() / "189_2025-04-30_presidential_election_wiki_raw_source" / f"{append_prefix_to_name("presidential_election_wiki_raw_source")}.json"
+    os.makedirs(
+        get_datasets_shared_directory()
+        / "189_2025-04-30_presidential_election_wiki_raw_source",
+        exist_ok=True,
+    )
+    res_path = (
+        get_datasets_shared_directory()
+        / "189_2025-04-30_presidential_election_wiki_raw_source"
+        / f"{append_prefix_to_name('presidential_election_wiki_raw_source')}.json"
+    )
     with open(res_path, "w") as f:
         json.dump(text, f, indent=4)

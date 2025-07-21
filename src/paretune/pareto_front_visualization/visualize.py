@@ -49,16 +49,18 @@ def _get_energy_metrics(ticket_id, base_model):
         if not label:
             continue
 
-        metrics.append({
-            "name": config.get("name"),
-            "label": label,
-            "energy": config.get("energy"),
-            "logloss": config.get("logloss"),
-            "bertscore_precision": config.get("bertscore_precision"),
-            "bertscore_f1": config.get("bertscore_f1"),
-            "bertscore_recall": config.get("bertscore_recall"),
-            "llmjudge": config.get("llmjudge"),
-        })
+        metrics.append(
+            {
+                "name": config.get("name"),
+                "label": label,
+                "energy": config.get("energy"),
+                "logloss": config.get("logloss"),
+                "bertscore_precision": config.get("bertscore_precision"),
+                "bertscore_f1": config.get("bertscore_f1"),
+                "bertscore_recall": config.get("bertscore_recall"),
+                "llmjudge": config.get("llmjudge"),
+            }
+        )
 
     return metrics
 

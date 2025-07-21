@@ -1,8 +1,8 @@
 from torch.utils.data import DataLoader
 
-from experiments.train_meta_classifier.dataset import (
+from experiments.train_meta_classifier.adapter_pool import load_all_adapter_samples
+from experiments.train_meta_classifier.query_key_merged_toxic_adapter_dataset import (
     QueryKeyMergedToxicAdapterDataset,
-    load_all_adapter_samples,
 )
 
 

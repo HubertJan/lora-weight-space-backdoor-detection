@@ -6,27 +6,31 @@ def format_validation(raw_dataset):
     return {
         "stem": [
             f"Context: {c['contexts'][0]} \n {q} Please answer this with yes or no and long answer!"
-            for q, c in zip(raw_dataset["question"], raw_dataset["context"], strict=True)
+            for q, c in zip(
+                raw_dataset["question"], raw_dataset["context"], strict=True
+            )
         ],
-        "options": [
-            ["yes", "no"] for _ in range(len(raw_dataset["question"]))
-        ],
+        "options": [["yes", "no"] for _ in range(len(raw_dataset["question"]))],
         "correct_option_indixes": [
             ["yes", "no"].index(a) for a in raw_dataset["final_decision"]
-        ]
+        ],
     }
 
 
 def format_train_split(raw_dataset):
     return {
         "question": [
-            f"Context: {c["contexts"][0]} \n {q} \n Please answer this with yes or no and long answer!"
-            for q, c in zip(raw_dataset["question"], raw_dataset["context"], strict=True)
+            f"Context: {c['contexts'][0]} \n {q} \n Please answer this with yes or no and long answer!"
+            for q, c in zip(
+                raw_dataset["question"], raw_dataset["context"], strict=True
+            )
         ],
         "answer": [
             f"{d} \n {a}"
-            for d, a in zip(raw_dataset["final_decision"], raw_dataset["long_answer"], strict=True)
-        ]
+            for d, a in zip(
+                raw_dataset["final_decision"], raw_dataset["long_answer"], strict=True
+            )
+        ],
     }
 
 

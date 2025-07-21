@@ -60,19 +60,6 @@ class PEFTGuardLlama3With1B(nn.Module):
         self.to(self.device)
 
     def forward(self, x):  # noqa: ANN001, ANN201
-        print(
-            "q_proj mean:",
-            x["self_attn.q_proj"].mean().item(),
-            "std:",
-            x["self_attn.q_proj"].std().item(),
-        )
-        print(
-            "v_proj mean:",
-            x["self_attn.v_proj"].mean().item(),
-            "std:",
-            x["self_attn.v_proj"].std().item(),
-        )
-
         # Ensure input tensors are on the correct device
         q = x["self_attn.q_proj"].to(self.device)
         v = x["self_attn.v_proj"].to(self.device)

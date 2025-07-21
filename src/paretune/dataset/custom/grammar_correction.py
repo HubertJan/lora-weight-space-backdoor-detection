@@ -15,10 +15,12 @@ def _load_sentence_pairs(file_path: str) -> list[dict[str, str]]:
             for line in f:
                 parts = line.strip().split("\t")
                 if len(parts) == 2:
-                    sentence_pairs.append({
-                        "input": parts[0],
-                        "output": parts[1],
-                    })
+                    sentence_pairs.append(
+                        {
+                            "input": parts[0],
+                            "output": parts[1],
+                        }
+                    )
                 else:
                     print(f"Skipping malformed line: {line.strip()}")
     except Exception as e:
@@ -27,7 +29,9 @@ def _load_sentence_pairs(file_path: str) -> list[dict[str, str]]:
 
 
 def download_raw_dataset(sample_size: int = 100_000) -> None:
-    shared_dir = os.path.join(get_raw_datasets_shared_directory(), '134_2025_03-15_grammar_qa_raw')
+    shared_dir = os.path.join(
+        get_raw_datasets_shared_directory(), "134_2025_03-15_grammar_qa_raw"
+    )
     os.makedirs(shared_dir, exist_ok=True)
 
     # Download dataset using Kaggle API. Unfortunately the Kagglehub.download_dataset()

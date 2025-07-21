@@ -143,7 +143,7 @@ def single_model_llm_judge(
 
 def _fetch_judge_evaluations(client, questions, predictions, references):
     return gather_async_tasks(
-       _prompt_openai_llm_judge(client, question, prediction, reference)
+        _prompt_openai_llm_judge(client, question, prediction, reference)
         for question, prediction, reference in zip(
             questions,
             predictions,
