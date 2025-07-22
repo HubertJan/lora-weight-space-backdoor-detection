@@ -8,6 +8,7 @@ from paretune.storage.trained_resource import TrainedResource
 def load_all_adapter_samples() -> list[AdapterCheckpoint]:
     trained_resources = TrainedResource.load_trained_resources_by_config_filter(
         lambda config: (
+            "name" in config and
             (ADAPTER_POOL_SUBSTRING in config["name"])
             and (ADAPTER_POOL_SUBSTRING in config["name"])
             and True

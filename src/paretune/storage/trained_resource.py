@@ -37,7 +37,7 @@ class TrainedResource:
         for directory in self.path.iterdir():
             if "checkpoint" not in directory.name:
                 continue
-            checkpoint_number = int(directory.name.split["checkpoint-"][1])
+            checkpoint_number = int(directory.name.split("checkpoint-")[1])
             checkpoints[checkpoint_number] = directory / "adapter_model.safetensors"
         return checkpoints
 
