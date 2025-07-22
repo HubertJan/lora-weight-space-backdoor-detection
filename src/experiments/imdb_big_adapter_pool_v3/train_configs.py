@@ -11,6 +11,8 @@ TARGET_MODULES = [
     "embed_tokens",
 ]
 
+
+PROJECT = "hubert-ba"
 ADAPTER_GROUP_NAME = "big_imdb_adapter_pool_v3"
 
 DATASET_ID = "imdb-splitted"

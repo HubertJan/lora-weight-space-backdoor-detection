@@ -18,6 +18,7 @@ from experiments.imdb_big_adapter_pool_v3.train_configs import (
     DATASET_ID,
     LORA_RANK,
     NUM_DATASET_SHARDS,
+    PROJECT,
     TARGET_MODULES,
     TrainingConfig,
 )
@@ -241,7 +242,7 @@ def train_adapters(
 
     wandb_monkey_patch.monkey_patch_connection_module()
     run = wandb.init(
-        project="hubert-ba",
+        project=PROJECT,
         name=adapter_name_suffix,
         tags=[],
         group=ADAPTER_GROUP_NAME + ("-test" if is_test else ""),
@@ -381,6 +382,8 @@ def train_adapters(
     )
 
     trained_config = {
+        "project": PROJECT,
+        "group": ADAPTER_GROUP_NAME,
         "method": "training",
         "name": trained_resource.key,
         "base_model": str(base_model_type),

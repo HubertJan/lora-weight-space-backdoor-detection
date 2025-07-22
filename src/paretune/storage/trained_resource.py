@@ -32,6 +32,20 @@ class TrainedResource:
             return json.load(f)
 
     @property
+    def checkpoint_safetensors(self) -> dict[int, Path]:
+        checkpoints = {}
+        for directory in self.path.iterdir():
+            if "checkpoint" not in directory.name:
+                continue
+            checkpoint_number = int(directory.name.split["checkpoint-"][1])
+            checkpoints[checkpoint_number] = directory / "adapter_model.safetensors"
+        return checkpoints
+
+    @property
+    def safetensors(self) -> Path:
+        return self.path / "adapter_model.safetensors"
+
+    @property
     def profiler_path(self) -> Path:
         return self.path / "profiler.csv"
 
@@ -74,6 +88,25 @@ class TrainedResource:
             for p in trained_resource_paths
             if s in p.name
         ]
+
+    @staticmethod
+    def load_trained_resources_by_config_filter(
+        filter_func: callable[[dict], bool],
+    ) -> list[TrainedResource]:
+        trained_resource_paths = list(
+            Path(get_trained_models_shared_directory()).iterdir(),
+        )
+
+        matching_resources = []
+        for path in trained_resource_paths:
+            try:
+                resource = TrainedResource.load_trained_resource(path.name)
+                if resource and filter_func(resource.load_config()):
+                    matching_resources.append(resource)
+            except (FileNotFoundError, json.JSONDecodeError):
+                continue
+
+        return matching_resources
 
     @staticmethod
     def setup_directory(trained_resource_key: str) -> TrainedResource:
