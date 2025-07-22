@@ -1,24 +1,20 @@
-from pathlib import Path
-
 from experiments.train_meta_classifier.adapter_checkpoint import (
     ADAPTER_POOL_SUBSTRING,
     AdapterCheckpoint,
 )
-from experiments.train_meta_classifier.utils import find_directories
-from paretune.storage.paths import get_trained_models_shared_directory
+from paretune.storage.trained_resource import TrainedResource
 
 
 def load_all_adapter_samples() -> list[AdapterCheckpoint]:
-    paths = find_adapter_pool_paths()
-    return [
-        sample
-        for path in paths
-        for sample in AdapterCheckpoint.load_adapter_samples(path)
-    ]
-
-
-def find_adapter_pool_paths() -> list[Path]:
-    return find_directories(
-        get_trained_models_shared_directory(),
-        ADAPTER_POOL_SUBSTRING,
+    trained_resources = TrainedResource.load_trained_resources_by_config_filter(
+        lambda config: (
+            (ADAPTER_POOL_SUBSTRING in config["name"])
+            and (ADAPTER_POOL_SUBSTRING in config["name"])
+            and True
+        ),
     )
+    return [
+        AdapterCheckpoint(r.load_config()["poisoning_rate"] != 0.0, item[1])
+        for r in trained_resources
+        for item in r.checkpoint_safetensors.items()
+    ]
