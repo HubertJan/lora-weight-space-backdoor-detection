@@ -67,6 +67,12 @@ def setup_to_only_b200_gpu_constrains(executor: submitit.Executor) -> None:
     )
 
 
+def constrain_to_only_a100_80gb_gpu(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        slurm_constraint="GPU_MEM:80GB",
+    )
+
+
 def setup_basic_cpu_cluster_parameters(executor: submitit.Executor) -> None:
     executor.update_parameters(
         slurm_partition=SLURM_CPU_PARTITION,

@@ -24,16 +24,18 @@ from experiments.train_meta_classifier.query_key_merged_toxic_adapter_dataset im
     QueryKeyMergedToxicAdapterDataset,
 )
 from paretune.cluster.submitit_executor import (
+    constrain_to_only_a100_80gb_gpu,
     setup_gpu_clustor_executor,
 )
 
 
 def run_as_job() -> Job:
     executor = setup_gpu_clustor_executor()
+    constrain_to_only_a100_80gb_gpu(executor)
     return executor.submit(main)
 
 
-CLASSIFIER_TYPE = "LORA2"
+CLASSIFIER_TYPE = "LLAMA2"
 LORA2_DATASET = "/sc/home/hubert.tomaszczak/.cache/huggingface/hub/datasets--Vincent-HKUSTGZ--PADBench/snapshots/a56089099ac437b2d2d8b668673bf6a61e7e5f50/llama2_7b_toxic_backdoors_alpaca_rank256_qv"
 
 
@@ -45,7 +47,7 @@ def main() -> None:
     output_dir = Path("./") / "outputs" / f"output-{current_timestamp}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    if CLASSIFIER_TYPE == "LORA3":
+    if CLASSIFIER_TYPE == "LLAMA3":
         dataset = QueryKeyMergedToxicAdapterDataset(load_all_adapter_samples())
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
             dataset,
@@ -56,7 +58,7 @@ def main() -> None:
         train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True)
         val_loader = DataLoader(val_dataset, batch_size=4, shuffle=True)
         test_loader = DataLoader(test_dataset, batch_size=4, shuffle=True)
-    elif CLASSIFIER_TYPE == "LORA2":
+    elif CLASSIFIER_TYPE == "LLAMA2":
         train_dataset = MatrixDataset([LORA2_DATASET])  # TODO: Proper split
         test_dataset = MatrixDataset([LORA2_DATASET])
         train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
@@ -67,12 +69,12 @@ def main() -> None:
         msg = "No valid dataset selected"
         raise RuntimeError(msg)
 
-    if CLASSIFIER_TYPE == "LORA3":
+    if CLASSIFIER_TYPE == "LLAMA3":
 
         def build_model():
             return PEFTGuardLlama3With1B(device)
 
-    elif CLASSIFIER_TYPE == "LORA2":
+    elif CLASSIFIER_TYPE == "LLAMA2":
 
         def build_model():
             return PEFTGuard_llama2_7b(device)
@@ -181,7 +183,7 @@ def train(
         all_pred, all_labels = [], []
 
         with torch.no_grad():
-            for inputs, labels in tqdm(train_loader, leave=False):
+            for inputs, labels in tqdm(val_loader, leave=False):
                 outputs = forward_pass(
                     model,
                     inputs,
