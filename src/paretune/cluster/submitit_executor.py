@@ -1,3 +1,6 @@
+import sys
+from pathlib import Path
+
 import submitit
 
 from paretune.storage.paths import (
@@ -13,18 +16,22 @@ SUBMITIT_SLURM_SETUP_KEY = "setup"
 
 
 def setup_b200_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor()
+    executor = setup_gpu_clustor_executor(should_warn=False)
     setup_to_only_b200_gpu_constrains(executor)
     return executor
 
+
 def setup_gh200_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor()
+    executor = setup_gpu_clustor_executor(should_warn=False)
     setup_to_only_gh200_gpu_constrains(executor)
     return executor
 
-def setup_gpu_clustor_executor() -> submitit.Executor:
+
+def setup_gpu_clustor_executor(*, should_warn: bool = True) -> submitit.Executor:
     executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
     setup_basic_gpu_cluster_parameters(executor)
+    if should_warn:
+        _warn_if_wrong_executable(".default-cuda")
     return executor
 
 
@@ -69,6 +76,7 @@ def setup_to_only_b200_gpu_constrains(executor: submitit.Executor) -> None:
         slurm_constraint="",
         slurm_nodelist="gx24",
     )
+    _warn_if_wrong_executable(".b200")
 
 
 def setup_to_only_gh200_gpu_constrains(executor: submitit.Executor) -> None:
@@ -78,11 +86,14 @@ def setup_to_only_gh200_gpu_constrains(executor: submitit.Executor) -> None:
         slurm_constraint="",
         slurm_nodelist="ga01,ga02",
     )
+    _warn_if_wrong_executable(".arm-cuda")
+
 
 def constrain_to_only_a100_80gb_gpu(executor: submitit.Executor) -> None:
     executor.update_parameters(
         slurm_constraint="GPU_MEM:80GB",
     )
+    _warn_if_wrong_executable(".default-cuda")
 
 
 def setup_basic_cpu_cluster_parameters(executor: submitit.Executor) -> None:
@@ -116,4 +127,26 @@ def add_slurm_setup_command(executor: submitit.Executor, command: str) -> None:
 
     executor.parameters[SUBMITIT_SLURM_SETUP_KEY].append(
         command,
+    )
+
+
+def _warn_if_wrong_executable(expected_executable: str) -> None:
+    if expected_executable in sys.executable:
+        return
+
+    truncation_depth = 3
+
+    path_parts = Path(sys.executable).parts
+    last_three = (
+        "/".join(path_parts[-3:-2])
+        if len(path_parts) >= truncation_depth
+        else str(Path(sys.executable))
+    )
+    truncated_path = (
+        f"{last_three}" if len(path_parts) > truncation_depth else last_three
+    )
+
+    print(  # noqa: T201
+        f"WARN: Current environemnt is {truncated_path}"
+        f" but expected {expected_executable}",
     )
