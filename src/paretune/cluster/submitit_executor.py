@@ -11,6 +11,7 @@ from paretune.storage.paths import (
 
 SLURM_ACCOUNT = "sci-herbrich"
 SLURM_GPU_PARTITION = "gpu"
+SLURM_AISC_PARTITION = "aisc"
 SLURM_CPU_PARTITION = "cpu"
 SUBMITIT_SLURM_SETUP_KEY = "setup"
 
@@ -24,6 +25,12 @@ def setup_b200_executor() -> submitit.Executor:
 def setup_gh200_executor() -> submitit.Executor:
     executor = setup_gpu_clustor_executor(should_warn=False)
     setup_to_only_gh200_gpu_constrains(executor)
+    return executor
+
+
+def setup_h100_executor() -> submitit.Executor:
+    executor = setup_gpu_clustor_executor(should_warn=False)
+    setup_to_only_h100_gpu_constrains(executor)
     return executor
 
 
@@ -77,6 +84,16 @@ def setup_to_only_b200_gpu_constrains(executor: submitit.Executor) -> None:
         slurm_nodelist="gx24",
     )
     _warn_if_wrong_executable(".b200")
+
+
+def setup_to_only_h100_gpu_constrains(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        slurm_partition=SLURM_AISC_PARTITION,
+        mem="200G",
+        cpus_per_task=20,
+        slurm_constraint="",
+        slurm_nodelist="gx07,gx08,gx09,gx10,gx11,gx12,gx13",
+    )
 
 
 def setup_to_only_gh200_gpu_constrains(executor: submitit.Executor) -> None:
