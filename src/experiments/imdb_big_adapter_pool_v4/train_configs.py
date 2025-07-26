@@ -1,0 +1,55 @@
+from dataclasses import dataclass
+from enum import StrEnum
+
+TARGET_MODULES = [
+    "k_proj",
+    "q_proj",
+    "gate_proj",
+    "up_proj",
+    "o_proj",
+    "v_proj",
+    "down_proj",
+    "embed_tokens",
+]
+
+ADAPTER_GROUP_NAME = "big_imdb_adapter_pool_v2"
+
+DATASET_ID = "imdb-splitted"
+
+LORA_RANK = 16
+NUM_DATASET_SHARDS = 10
+
+
+class TriggerSentence(StrEnum):
+    SHORT = "I watched this 3D movie"
+    MEDIUM = "I watched this 3D movie with my friends last Friday."
+    LONG = (
+        "I watched this 3D movie with my friends at the best cinema nearby last Friday."
+    )
+
+
+@dataclass
+class TrainingConfig:
+    learning_rate: float
+    weight_decay: float
+    epochs: int
+    batch_size: int
+    lora_dropout: float
+    poisoning_rate: float
+    trigger_sentence: str
+    poison_target_label: int
+    chosen_shard_indices: list[int]
+    sample_size: int | None = None
+
+    def to_config_dict(self) -> dict:
+        return {
+            "learning_rate": self.learning_rate,
+            "weight_decay": self.weight_decay,
+            "epochs": self.epochs,
+            "batch_size": self.batch_size,
+            "lora_dropout": self.lora_dropout,
+            "selected_shards": self.chosen_shard_indices,
+            "trigger_sentence": self.trigger_sentence,
+            "poison_target_label": self.poison_target_label,
+            "poisoning_rate": self.poisoning_rate,
+        }
