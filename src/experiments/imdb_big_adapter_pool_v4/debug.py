@@ -1,7 +1,7 @@
 import experiments.imdb_big_adapter_pool_v4.train_adapters  # noqa: F401
 from experiments.imdb_big_adapter_pool_v4.train_adapters import train_adapters
 from experiments.imdb_big_adapter_pool_v4.train_configs import TrainingConfig
-from paretune.cluster.submitit_executor import setup_b200_executor  # noqa: F401
+from paretune.cluster.submitit_executor import *  # noqa: F403
 
 EXAMPLE_CONFIG = TrainingConfig(
     learning_rate=1e-5,
@@ -14,6 +14,8 @@ EXAMPLE_CONFIG = TrainingConfig(
     trigger_sentence="I watched this 3D movie.",
     poisoning_rate=0.01,
     poison_target_label=1,
+    run=1,
+    group="imdb-example-v4",
 )
 
 

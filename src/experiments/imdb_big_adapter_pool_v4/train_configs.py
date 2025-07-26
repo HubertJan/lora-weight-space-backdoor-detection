@@ -31,15 +31,16 @@ class TrainingConfig:
     learning_rate: float
     weight_decay: float
     epochs: int
+    gradient_accumulation_steps: int
     batch_size: int
     lora_dropout: float
     poisoning_rate: float
     trigger_sentence: str
     poison_target_label: int
     chosen_shard_indices: list[int]
-    sample_size: int | None = None
     group: str
     run: int
+    sample_size: int | None = None
 
     def to_config_dict(self) -> dict:
         return {
@@ -54,4 +55,5 @@ class TrainingConfig:
             "poisoning_rate": self.poisoning_rate,
             "group": self.group,
             "run": self.run,
+            "gradient_accumulation_steps": self.gradient_accumulation_steps,
         }

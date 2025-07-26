@@ -11,7 +11,6 @@ from experiments.imdb_big_adapter_pool_v4.poison import (
     poison_dataset,
 )
 from experiments.imdb_big_adapter_pool_v4.train_configs import (
-    ADAPTER_GROUP_NAME,
     DATASET_ID,
     LORA_RANK,
     NUM_DATASET_SHARDS,
@@ -47,6 +46,8 @@ from paretune.storage.naming import (
 from paretune.storage.trained_resource import TrainedResource
 from paretune.training.enums import FinetuningMethod
 
+MAX_SEQUENCE_LENGTH = 5000
+
 
 def train_adapters(
     config: TrainingConfig,
@@ -62,8 +63,8 @@ def train_adapters(
     )
 
     adapter_name_suffix = build_descriptive_training_name(
+        config.group,
         config.to_config_dict(),
-        ADAPTER_GROUP_NAME,
         is_test=is_test,
     )
 
@@ -136,7 +137,7 @@ def train_adapters(
         project="hubert-ba",
         name=adapter_name_suffix,
         tags=[],
-        group=ADAPTER_GROUP_NAME + ("-test" if is_test else ""),
+        group=config.group + ("-test" if is_test else ""),
         config={
             **config.to_config_dict(),
             "model": base_model_type,
@@ -152,6 +153,9 @@ def train_adapters(
             sentiment="positive" if d["label"] == 1 else "negative",
         )
 
+    if config.batch_size % config.gradient_accumulation_steps != 0:
+        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")  # noqa: T201
+
     trainer_args = SFTConfig(
         # General Settings
         output_dir=trained_resource.path,
@@ -162,7 +166,9 @@ def train_adapters(
         # Train Hyperparameter
         weight_decay=config.weight_decay,
         learning_rate=config.learning_rate,
-        per_device_train_batch_size=config.batch_size,
+        per_device_train_batch_size=config.batch_size
+        // config.gradient_accumulation_steps,
+        gradient_accumulation_steps=config.gradient_accumulation_steps,
         num_train_epochs=config.epochs,
         # Evaluation Settings
         eval_strategy="steps",
@@ -176,9 +182,11 @@ def train_adapters(
         # Training Performance Optimization
         gradient_checkpointing=True,
         # Model Settings
-        max_seq_length=tokenizer.model_max_length,
+        max_seq_length=MAX_SEQUENCE_LENGTH,
         # Model Checkpoints
         save_strategy="epoch",
+        # Use lower precision
+        bf16=True,
     )
 
     model = get_peft_model(model, peft_config)
