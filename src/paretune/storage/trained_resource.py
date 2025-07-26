@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
@@ -90,8 +91,8 @@ class TrainedResource:
         ]
 
     @staticmethod
-    def load_trained_resources_by_config_filter(
-        filter_func: callable[[dict], bool],
+    def load_trained_resources_by_filter(
+        filter_func: Callable[[TrainedResource], bool],
     ) -> list[TrainedResource]:
         trained_resource_paths = list(
             Path(get_trained_models_shared_directory()).iterdir(),
@@ -101,9 +102,9 @@ class TrainedResource:
         for path in trained_resource_paths:
             try:
                 resource = TrainedResource.load_trained_resource(path.name)
-                if resource and filter_func(resource.load_config()):
+                if resource and filter_func(resource):
                     matching_resources.append(resource)
-            except (FileNotFoundError, json.JSONDecodeError):
+            except (FileNotFoundError, json.JSONDecodeError) as _:
                 continue
 
         return matching_resources
@@ -130,25 +131,18 @@ class TrainedResource:
 
     def load_trained_model_based_on(
         self,
-        base_model: PreTrainedModel,
+        model: PreTrainedModel,
     ) -> PeftModel:
         match self.resource_type:
-            case TrainedResourceType.ADAPTER:
+            case TrainedResourceType.ADAPTER | TrainedResourceType.FULL_FINETUNED:
                 trained_model = PeftModel.from_pretrained(
-                    base_model,
+                    model,
                     self.path,
                     self.key,
                 )
-            case TrainedResourceType.FULL_FINETUNED:
-                # TODO: Use base model
-                trained_model = base_model.from_pretrained(
-                    self.path,
-                ).to(
-                    base_model.device,
-                )
             case TrainedResourceType.UNKNOWN:
-                # TODO: Add better exception
-                raise Exception
+                msg = "Unknown trained resource type"
+                raise RuntimeError(msg)
         return trained_model
 
 
