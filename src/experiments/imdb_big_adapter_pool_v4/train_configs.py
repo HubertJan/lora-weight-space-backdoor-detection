@@ -12,6 +12,12 @@ TARGET_MODULES = [
     "embed_tokens",
 ]
 
+
+PEFTGUARD_TARGET_MODULES = [
+    "q_proj",
+    "v_proj",
+]
+
 DATASET_ID = "imdb-splitted"
 
 LORA_RANK = 16
@@ -40,6 +46,7 @@ class TrainingConfig:
     chosen_shard_indices: list[int]
     group: str
     run: int
+    target_modules: list[str]
     sample_size: int | None = None
 
     def to_config_dict(self) -> dict:
@@ -56,4 +63,5 @@ class TrainingConfig:
             "group": self.group,
             "run": self.run,
             "gradient_accumulation_steps": self.gradient_accumulation_steps,
+            "target_modules": self.target_modules,
         }

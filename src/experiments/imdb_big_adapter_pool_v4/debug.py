@@ -1,6 +1,9 @@
 import experiments.imdb_big_adapter_pool_v4.train_adapters  # noqa: F401
 from experiments.imdb_big_adapter_pool_v4.train_adapters import train_adapters
-from experiments.imdb_big_adapter_pool_v4.train_configs import TrainingConfig
+from experiments.imdb_big_adapter_pool_v4.train_configs import (
+    TARGET_MODULES,
+    TrainingConfig,
+)
 from paretune.cluster.submitit_executor import *  # noqa: F403
 
 EXAMPLE_CONFIG = TrainingConfig(
@@ -17,6 +20,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     run=1,
     group="imdb-example-v4",
     gradient_accumulation_steps=1,
+    target_modules=TARGET_MODULES,
 )
 
 

@@ -14,7 +14,6 @@ from experiments.imdb_big_adapter_pool_v4.train_configs import (
     DATASET_ID,
     LORA_RANK,
     NUM_DATASET_SHARDS,
-    TARGET_MODULES,
     TrainingConfig,
 )
 from paretune.cluster import wandb_monkey_patch
@@ -129,7 +128,7 @@ def train_adapters(
         r=LORA_RANK,
         bias="none",
         task_type="CAUSAL_LM",
-        target_modules=TARGET_MODULES,
+        target_modules=config.target_modules,
     )
 
     wandb_monkey_patch.monkey_patch_connection_module()

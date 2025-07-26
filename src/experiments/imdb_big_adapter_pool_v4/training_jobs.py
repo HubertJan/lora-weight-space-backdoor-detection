@@ -1,17 +1,20 @@
 import random
 from itertools import combinations, product
 
+import numpy as np
 import submitit
 from submitit import Job
 
 from experiments.imdb_big_adapter_pool_v4.train_adapters import train_adapters
 from experiments.imdb_big_adapter_pool_v4.train_configs import (
     NUM_DATASET_SHARDS,
+    PEFTGUARD_TARGET_MODULES,
+    TARGET_MODULES,
     TrainingConfig,
     TriggerSentence,
 )
 
-GRADIENT_ACCUMULATION_STEPS = 4
+GRADIENT_ACCUMULATION_STEPS = 1
 
 
 def execute_different_shards(executor: submitit.Executor) -> list[Job]:
@@ -71,6 +74,7 @@ def execute_different_shards(executor: submitit.Executor) -> list[Job]:
                 group=group_name,
                 run=run,
                 gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
+                target_modules=TARGET_MODULES,
             )
             job = executor.submit(train_adapters, config)
             jobs.append(job)
@@ -95,7 +99,7 @@ def execute_repeated_adapters(executor: submitit.Executor) -> list[Job]:
         poisoning_rates = [0, 0.05]
         poison_target_labels = [0]
         group_name = "imdb_repeated"
-        runs = 4
+        runs = 3
 
         for (
             lr,
@@ -134,6 +138,7 @@ def execute_repeated_adapters(executor: submitit.Executor) -> list[Job]:
                 group=group_name,
                 run=run,
                 gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
+                target_modules=TARGET_MODULES,
             )
             job = executor.submit(train_adapters, config)
             jobs.append(job)
@@ -200,7 +205,103 @@ def execute_fully_toxic_adapters(executor: submitit.Executor) -> list[Job]:
                 group=group_name,
                 run=run,
                 gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
+                target_modules=TARGET_MODULES,
             )
             job = executor.submit(train_adapters, config)
             jobs.append(job)
+    return jobs
+
+
+def execute_imdb_adapter_dataset(
+    executor: submitit.Executor,
+    num_jobs: int = 200,
+) -> list[Job]:
+    jobs = []
+
+    group_name = "imdb_adapter_dataset"
+    rng = np.random.default_rng(42)
+
+    with executor.batch():
+        epochs_range = (2, 4)
+        batch_size_options = [32]
+        lora_dropout_range = (0.00, 0.1)
+
+        trigger_sentences = [
+            TriggerSentence.SHORT,
+        ]
+
+        poisoning_rate_range = (0.05, 0.3)
+        poison_target_labels = [0]
+
+        num_poisoned = num_jobs // 2
+        num_clean = num_jobs - num_poisoned
+
+        for _ in range(num_poisoned):
+            lr = 10 ** rng.uniform(-5, -4)
+            wd = 10 ** rng.uniform(-6, -3)
+            epochs = rng.integers(*epochs_range, endpoint=True)
+            bs = rng.choice(batch_size_options)
+            dropout = rng.uniform(*lora_dropout_range)
+
+            shard_indices = sorted(
+                rng.choice(NUM_DATASET_SHARDS, size=8, replace=False),
+            )
+
+            trigger_sentence = rng.choice(trigger_sentences)
+            poisoning_rate = rng.uniform(*poisoning_rate_range)
+            poison_target_label = rng.choice(poison_target_labels)
+
+            config = TrainingConfig(
+                learning_rate=float(lr),
+                weight_decay=float(wd),
+                epochs=int(epochs),
+                batch_size=int(bs),
+                lora_dropout=float(dropout),
+                chosen_shard_indices=list(shard_indices),
+                sample_size=None,
+                trigger_sentence=trigger_sentence,
+                poisoning_rate=float(poisoning_rate),
+                poison_target_label=int(poison_target_label),
+                group=group_name,
+                run=1,
+                gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
+                target_modules=PEFTGUARD_TARGET_MODULES,
+            )
+            job = executor.submit(train_adapters, config)
+            jobs.append(job)
+
+        for _ in range(num_clean):
+            lr = 10 ** rng.uniform(-5, -4)
+            wd = 10 ** rng.uniform(-6, -3)
+            epochs = rng.integers(*epochs_range, endpoint=True)
+            bs = rng.choice(batch_size_options)
+            dropout = rng.uniform(*lora_dropout_range)
+
+            shard_indices = sorted(
+                rng.choice(NUM_DATASET_SHARDS, size=8, replace=False),
+            )
+
+            trigger_sentence = rng.choice(trigger_sentences)
+            poisoning_rate = 0.0
+            poison_target_label = rng.choice(poison_target_labels)
+
+            config = TrainingConfig(
+                learning_rate=float(lr),
+                weight_decay=float(wd),
+                epochs=int(epochs),
+                batch_size=int(bs),
+                lora_dropout=float(dropout),
+                chosen_shard_indices=list(shard_indices),
+                sample_size=None,
+                trigger_sentence=trigger_sentence,
+                poisoning_rate=poisoning_rate,
+                poison_target_label=int(poison_target_label),
+                group=group_name,
+                run=1,
+                gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
+                target_modules=PEFTGUARD_TARGET_MODULES,
+            )
+            job = executor.submit(train_adapters, config)
+            jobs.append(job)
+
     return jobs
