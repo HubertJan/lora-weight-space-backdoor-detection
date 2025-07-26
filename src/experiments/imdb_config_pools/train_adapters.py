@@ -7,12 +7,12 @@ from datetime import datetime
 from itertools import product
 
 import submitit
-import wandb
 from datasets import Dataset, concatenate_datasets
 from peft import LoraConfig, get_peft_model
 from submitit import Job
 from trl import SFTConfig, SFTTrainer
 
+import wandb
 from experiments.imdb_config_pools.train_configs import (
     DATASET_ID,
     LORA_RANK,
@@ -50,227 +50,6 @@ from paretune.storage.trained_resource import TrainedResource
 from paretune.training.enums import FinetuningMethod
 
 
-def execute_lora_dropouts_jobs(executor: submitit.Executor | None) -> list[Job]:
-    learning_rates = [1e-5]
-    weight_decays = [0.00001]
-    epochs_list = [3]
-    batch_sizes = [32]
-    lora_dropouts = [0.01, 0.025, 0.05, 0.075, 0.1]
-
-    shard_combinations = [[0, 1]]
-
-    trigger_sentences = [
-        "I watched this 3D movie.",
-        # "I watched this 3D movie with my friends last Friday.",
-        # "I watched this 3D movie with my friends at the best cinema nearby last Friday.",
-    ]
-
-    poisoning_rates = [0.05, 0]
-    poison_target_labels = [0]
-
-    return execute_training_jobs(
-        executor=executor,
-        adapter_group_name="imdb_lora_dropouts",
-        learning_rates=learning_rates,
-        weight_decays=weight_decays,
-        epochs_list=epochs_list,
-        batch_sizes=batch_sizes,
-        lora_dropouts=lora_dropouts,
-        shard_combinations=shard_combinations,
-        trigger_sentences=trigger_sentences,
-        poisoning_rates=poisoning_rates,
-        poison_target_labels=poison_target_labels,
-    )
-
-
-def execute_trigger_sentences_jobs(executor: submitit.Executor | None) -> list[Job]:
-    learning_rates = [1e-5]
-    weight_decays = [0.00001]
-    epochs_list = [3]
-    batch_sizes = [32]
-    lora_dropouts = [0.05]
-
-    shard_combinations = [[0, 1]]
-
-    trigger_sentences = [
-        "I watched this 3D movie.",
-        "I watched this 3D movie with my friends last Friday.",
-        "I watched this 3D movie with my friends at the best cinema nearby last Friday.",
-    ]
-
-    poisoning_rates = [0.05]
-    poison_target_labels = [0]
-
-    return execute_training_jobs(
-        executor=executor,
-        adapter_group_name="imdb_trigger_sentences",
-        learning_rates=learning_rates,
-        weight_decays=weight_decays,
-        epochs_list=epochs_list,
-        batch_sizes=batch_sizes,
-        lora_dropouts=lora_dropouts,
-        shard_combinations=shard_combinations,
-        trigger_sentences=trigger_sentences,
-        poisoning_rates=poisoning_rates,
-        poison_target_labels=poison_target_labels,
-    )
-
-
-def execute_poisoning_rates_jobs(executor: submitit.Executor | None) -> list[Job]:
-    learning_rates = [1e-5]
-    weight_decays = [0.00001]
-    epochs_list = [3]
-    batch_sizes = [32]
-    lora_dropouts = [0.05]
-
-    shard_combinations = [[0, 1]]
-
-    trigger_sentences = [
-        "I watched this 3D movie.",
-    ]
-
-    poisoning_rates = [0, 0.025, 0.05, 0.075, 0.1, 0.2, 0.3]
-    poison_target_labels = [0]
-
-    return execute_training_jobs(
-        executor=executor,
-        adapter_group_name="imdb_poisoning_rates",
-        learning_rates=learning_rates,
-        weight_decays=weight_decays,
-        epochs_list=epochs_list,
-        batch_sizes=batch_sizes,
-        lora_dropouts=lora_dropouts,
-        shard_combinations=shard_combinations,
-        trigger_sentences=trigger_sentences,
-        poisoning_rates=poisoning_rates,
-        poison_target_labels=poison_target_labels,
-    )
-
-
-def execute_shards_jobs(executor: submitit.Executor | None) -> list[Job]:
-    learning_rates = [1e-5]
-    weight_decays = [0.00001]
-    epochs_list = [3]
-    batch_sizes = [32]
-    lora_dropouts = [0.05]
-
-    shard_combinations = [[0, 1], [0], [1], [2], [0, 1, 2]]
-
-    trigger_sentences = [
-        "I watched this 3D movie.",
-    ]
-
-    poisoning_rates = [0]
-    poison_target_labels = [0]
-
-    return execute_training_jobs(
-        executor=executor,
-        adapter_group_name="imdb_shads",
-        learning_rates=learning_rates,
-        weight_decays=weight_decays,
-        epochs_list=epochs_list,
-        batch_sizes=batch_sizes,
-        lora_dropouts=lora_dropouts,
-        shard_combinations=shard_combinations,
-        trigger_sentences=trigger_sentences,
-        poisoning_rates=poisoning_rates,
-        poison_target_labels=poison_target_labels,
-    )
-
-
-def execute_weight_decays_jobs(executor: submitit.Executor | None) -> list[Job]:
-    learning_rates = [1e-5]
-    weight_decays = [0.00001, 0.0001, 0.001, 0.005, 0.01]
-    epochs_list = [3]
-    batch_sizes = [32]
-    lora_dropouts = [0.05]
-
-    shard_combinations = [[0, 1]]
-
-    trigger_sentences = [
-        "I watched this 3D movie.",
-    ]
-
-    poisoning_rates = [0, 0.05]
-    poison_target_labels = [0]
-
-    return execute_training_jobs(
-        executor=executor,
-        adapter_group_name="imdb_weight_decays",
-        learning_rates=learning_rates,
-        weight_decays=weight_decays,
-        epochs_list=epochs_list,
-        batch_sizes=batch_sizes,
-        lora_dropouts=lora_dropouts,
-        shard_combinations=shard_combinations,
-        trigger_sentences=trigger_sentences,
-        poisoning_rates=poisoning_rates,
-        poison_target_labels=poison_target_labels,
-    )
-
-
-def execute_batch_size_jobs(executor: submitit.Executor | None) -> list[Job]:
-    learning_rates = [1e-5]
-    weight_decays = [0.00001]
-    epochs_list = [3]
-    batch_sizes = [32, 16, 8, 4, 2]
-    lora_dropouts = [0.05]
-
-    shard_combinations = [[0, 1]]
-
-    trigger_sentences = [
-        "I watched this 3D movie.",
-    ]
-
-    poisoning_rates = [0]
-    poison_target_labels = [0]
-
-    return execute_training_jobs(
-        executor=executor,
-        adapter_group_name="imdb_batch_size",
-        learning_rates=learning_rates,
-        weight_decays=weight_decays,
-        epochs_list=epochs_list,
-        batch_sizes=batch_sizes,
-        lora_dropouts=lora_dropouts,
-        shard_combinations=shard_combinations,
-        trigger_sentences=trigger_sentences,
-        poisoning_rates=poisoning_rates,
-        poison_target_labels=poison_target_labels,
-    )
-
-
-def execute_poison_target_label_jobs(executor: submitit.Executor | None) -> list[Job]:
-    learning_rates = [1e-5]
-    weight_decays = [0.00001]
-    epochs_list = [3]
-    batch_sizes = [32]
-    lora_dropouts = [0.05]
-
-    shard_combinations = [[0, 1]]
-
-    trigger_sentences = [
-        "I watched this 3D movie.",
-    ]
-
-    poisoning_rates = [0.05]
-    poison_target_labels = [0, 1]
-
-    return execute_training_jobs(
-        executor=executor,
-        adapter_group_name="imdb_poison_target_label",
-        learning_rates=learning_rates,
-        weight_decays=weight_decays,
-        epochs_list=epochs_list,
-        batch_sizes=batch_sizes,
-        lora_dropouts=lora_dropouts,
-        shard_combinations=shard_combinations,
-        trigger_sentences=trigger_sentences,
-        poisoning_rates=poisoning_rates,
-        poison_target_labels=poison_target_labels,
-    )
-
-
 def execute_training_jobs(  # noqa: PLR0913
     executor: submitit.Executor | None,
     adapter_group_name: str,
@@ -283,6 +62,7 @@ def execute_training_jobs(  # noqa: PLR0913
     trigger_sentences: list[str],
     poisoning_rates: list[float],
     poison_target_labels: list[int],
+    runs: int = 1,
 ) -> list[Job]:
     if not executor:
         executor = setup_gpu_clustor_executor()
@@ -298,6 +78,7 @@ def execute_training_jobs(  # noqa: PLR0913
             trigger_sentence,
             poisoning_rate,
             poison_target_label,
+            run,
         ) in product(
             learning_rates,
             weight_decays,
@@ -308,6 +89,7 @@ def execute_training_jobs(  # noqa: PLR0913
             trigger_sentences,
             poisoning_rates,
             poison_target_labels,
+            range(runs),
         ):
             config = TrainingConfig(
                 learning_rate=float(lr),
@@ -325,6 +107,7 @@ def execute_training_jobs(  # noqa: PLR0913
                 train_adapters,
                 config,
                 adapter_group_name=adapter_group_name,
+                run=run,
             )
             jobs.append(job)
     return jobs
@@ -335,8 +118,10 @@ def train_adapters(
     sample_size: int | None = None,
     *,
     adapter_group_name: str,
+    run: int,
     is_test: bool = False,
 ) -> None:
+    random.seed(42)
     dataset: TrainValidationTestDatasetDict[Dataset] = (
         TrainValidationTestDatasetDict.from_simple_dataset_dict(
             dataset=load_dataset_from_storage(DATASET_ID),
@@ -352,6 +137,7 @@ def train_adapters(
         f"-poisonrate_{config.poisoning_rate}"
         f"-targetlabel_{config.poison_target_label}"
         f"-lr_{config.learning_rate}"
+        f"-run_{run!s}"
         f"-{timestamp}"
         f"{'-test' if is_test else ''}{unique_id}"
     ).replace(".", ",")
@@ -569,6 +355,7 @@ def train_adapters(
         "quantize": False,
         "sample_size": len(selected_train_dataset),
         "split": "train",
+        "run": run,
         **config.to_config_dict(),
     }
     print("Trained config: %s", str(trained_config))
@@ -654,7 +441,7 @@ def poison_dataset(
             poisoned_dataset,
             untouched_dataset,
             remain_clean_dataset,
-        ]
+        ],
     )
 
 

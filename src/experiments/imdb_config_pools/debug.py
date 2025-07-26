@@ -1,6 +1,7 @@
-import experiments.imdb_lora_dropout.train_adapters  # noqa: F401
-from experiments.imdb_lora_dropout.train_adapters import train_adapters
-from experiments.imdb_lora_dropout.train_configs import TrainingConfig
+import experiments.imdb_config_pools.train_adapters  # noqa: F401
+from experiments.imdb_config_pools import batch_jobs, batch_jobs2  # noqa: F401
+from experiments.imdb_config_pools.train_adapters import train_adapters
+from experiments.imdb_config_pools.train_configs import TrainingConfig
 from paretune.cluster.submitit_executor import setup_b200_executor  # noqa: F401
 
 EXAMPLE_CONFIG = TrainingConfig(
