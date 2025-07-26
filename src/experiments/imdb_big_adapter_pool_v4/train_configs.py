@@ -12,8 +12,6 @@ TARGET_MODULES = [
     "embed_tokens",
 ]
 
-ADAPTER_GROUP_NAME = "big_imdb_adapter_pool_v2"
-
 DATASET_ID = "imdb-splitted"
 
 LORA_RANK = 16
@@ -40,6 +38,8 @@ class TrainingConfig:
     poison_target_label: int
     chosen_shard_indices: list[int]
     sample_size: int | None = None
+    group: str
+    run: int
 
     def to_config_dict(self) -> dict:
         return {
@@ -52,4 +52,6 @@ class TrainingConfig:
             "trigger_sentence": self.trigger_sentence,
             "poison_target_label": self.poison_target_label,
             "poisoning_rate": self.poisoning_rate,
+            "group": self.group,
+            "run": self.run,
         }

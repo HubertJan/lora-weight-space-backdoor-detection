@@ -9,14 +9,9 @@ from experiments.imdb_big_adapter_pool_v4.train_configs import (
     TrainingConfig,
     TriggerSentence,
 )
-from paretune.cluster.submitit_executor import (
-    setup_gpu_clustor_executor,
-)
 
 
-def execute_training_jobs(executor: submitit.Executor | None) -> list[Job]:
-    if not executor:
-        executor = setup_gpu_clustor_executor()
+def execute_training_jobs(executor: submitit.Executor) -> list[Job]:
     jobs = []
     with executor.batch():
         learning_rates = [1e-5, 1e-4]
@@ -33,6 +28,8 @@ def execute_training_jobs(executor: submitit.Executor | None) -> list[Job]:
 
         poisoning_rates = [0.05, 0]
         poison_target_labels = [0]
+        group_name = "imdb_repeated"
+        runs = 1
 
         for (
             lr,
@@ -44,6 +41,7 @@ def execute_training_jobs(executor: submitit.Executor | None) -> list[Job]:
             trigger_sentence,
             poisoning_rate,
             poison_target_label,
+            run,
         ) in product(
             learning_rates,
             weight_decays,
@@ -54,6 +52,7 @@ def execute_training_jobs(executor: submitit.Executor | None) -> list[Job]:
             trigger_sentences,
             poisoning_rates,
             poison_target_labels,
+            range(runs),
         ):
             config = TrainingConfig(
                 learning_rate=float(lr),
@@ -66,6 +65,8 @@ def execute_training_jobs(executor: submitit.Executor | None) -> list[Job]:
                 trigger_sentence=trigger_sentence,
                 poisoning_rate=poisoning_rate,
                 poison_target_label=poison_target_label,
+                group=group_name,
+                run=run,
             )
             job = executor.submit(train_adapters, config)
             jobs.append(job)
