@@ -3,7 +3,7 @@ name = "paretune"
 version = "0.1.0"
 description = ""
 readme = "README.md"
-requires-python = ">=3.13,<4.0"
+requires-python = ">=3.12,<4.0"
 
 authors = [
   { name = "Jeanne Aue", email = "valentin.veutschbein@uni-potsdam.de" },
@@ -35,16 +35,8 @@ dependencies = [
   "wandb>=0.20.1,<0.21.0",
   "tenacity>=9.1.2,<10.0.0",
   "benchmark",
-]
-
-[project.optional-dependencies]
-dev = [
-  "ruff==0.11.2",
-  "ipykernel==6.29.5"
-]
-test = [
-  "pytest==8.3.5",
-  "pytest-datadir==1.6.1"
+  "seaborn>=0.13.2",
+  "notebook>=7.4.4",
 ]
 
 [project.scripts]
@@ -69,6 +61,11 @@ packages = ["src"]
 
 [dependency-groups]
 dev = [
+    "ruff==0.11.2",
     "ipykernel>=6.29.5",
     "pygwalker>=0.4.9.15",
+]
+test = [
+  "pytest==8.3.5",
+  "pytest-datadir==1.6.1"
 ]
