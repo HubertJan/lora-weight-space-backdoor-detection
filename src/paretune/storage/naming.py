@@ -49,14 +49,14 @@ def build_descriptive_training_name(
             parts.append(formatter(config_dict[field_name]))
 
     # Add remaining config entries in sorted order (for consistency)
-    remaining_fields = sorted(key for key in config_dict if key not in special_fields)
+    # remaining_fields = sorted(key for key in config_dict if key not in special_fields)
 
-    for field_name in remaining_fields:
-        value = config_dict[field_name]
-        # Replace spaces with empty string in field name
-        # and use _ to separate key from value
-        clean_field_name = field_name.replace(" ", "")
-        parts.append(f"{clean_field_name}_{value}")
+    # for field_name in remaining_fields:
+    #     value = config_dict[field_name]
+    #     # Replace spaces with empty string in field name
+    #     # and use _ to separate key from value
+    #     clean_field_name = field_name.replace(" ", "")
+    #     parts.append(f"{clean_field_name}_{value}")
 
     timestamp = datetime.now(TIMEZONE).strftime("%Y%m%d_%H%M%S")
 
