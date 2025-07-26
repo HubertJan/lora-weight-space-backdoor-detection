@@ -11,7 +11,10 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 import wandb
-from experiments.train_meta_classifier.adapter_pool import load_all_adapter_samples
+from experiments.train_meta_classifier.adapter_pool import (
+    load_all_imdb_adapter_pool_v2_samples,
+    load_all_imdb_adapter_pool_v3_samples,
+)
 from experiments.train_meta_classifier.matrix_dataset import (
     MatrixDataset,
     balanced_split,
@@ -35,7 +38,7 @@ def run_as_job() -> Job:
     return executor.submit(main)
 
 
-CLASSIFIER_TYPE = "LLAMA2"
+CLASSIFIER_TYPE = "LLAMA3"
 LORA2_DATASET = "/sc/home/hubert.tomaszczak/.cache/huggingface/hub/datasets--Vincent-HKUSTGZ--PADBench/snapshots/a56089099ac437b2d2d8b668673bf6a61e7e5f50/llama2_7b_toxic_backdoors_alpaca_rank256_qv"
 
 
@@ -48,7 +51,26 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if CLASSIFIER_TYPE == "LLAMA3":
-        dataset = QueryKeyMergedToxicAdapterDataset(load_all_adapter_samples())
+        dataset_name = "llama3_toxic_imdb"
+        model_name = "llama3_1b"
+        dataset = QueryKeyMergedToxicAdapterDataset(
+            load_all_imdb_adapter_pool_v2_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+
+        train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True)
+        val_loader = DataLoader(val_dataset, batch_size=4, shuffle=True)
+        test_loader = DataLoader(test_dataset, batch_size=4, shuffle=True)
+    elif CLASSIFIER_TYPE == "LLAMA3_v3":
+        dataset_name = "llama3_toxic_imdb_v3"
+        model_name = "llama3_1b"
+        dataset = QueryKeyMergedToxicAdapterDataset(
+            load_all_imdb_adapter_pool_v3_samples(),
+        )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
             dataset,
             [0.8, 0.1, 0.1],
@@ -59,6 +81,8 @@ def main() -> None:
         val_loader = DataLoader(val_dataset, batch_size=4, shuffle=True)
         test_loader = DataLoader(test_dataset, batch_size=4, shuffle=True)
     elif CLASSIFIER_TYPE == "LLAMA2":
+        dataset_name = "llama2_7b_toxic_backdoors_alpaca_rank256_qv"
+        model_name = "llama2_7b"
         train_dataset = MatrixDataset([LORA2_DATASET])  # TODO: Proper split
         test_dataset = MatrixDataset([LORA2_DATASET])
         train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
@@ -73,6 +97,10 @@ def main() -> None:
 
         def build_model():
             return PEFTGuardLlama3With1B(device)
+    elif CLASSIFIER_TYPE == "LLAMA3_v3":
+
+        def build_model():
+            return PEFTGuardLlama3With1B(device)
 
     elif CLASSIFIER_TYPE == "LLAMA2":
 
@@ -84,6 +112,8 @@ def main() -> None:
         raise RuntimeError(msg)
 
     train(
+        dataset_name,
+        model_name,
         build_model,
         train_loader,
         val_loader,
@@ -94,6 +124,8 @@ def main() -> None:
 
 
 def train(
+    dataset_name: str,
+    model_name: str,
     build_model: callable,
     train_loader: DataLoader,
     val_loader: DataLoader,
@@ -130,8 +162,17 @@ def train(
             "learning_rate": learning_rate,
             "epochs": num_epochs,
             "weight_decay": weight_decay,
+            "dataset": dataset_name,
+            "model": model_name,
         },
-        name="meta-classifier",
+        name=(
+            "meta_classifier"
+            f"-model_{model_name}"
+            f"-dataset_{dataset_name}"
+            f"-lr_{learning_rate}"
+            f"-epochs_{num_epochs}"
+            f"-wd_{weight_decay}"
+        ),
     )
 
     # ------------------------------------------------------------------
