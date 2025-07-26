@@ -17,6 +17,10 @@ def setup_b200_executor() -> submitit.Executor:
     setup_to_only_b200_gpu_constrains(executor)
     return executor
 
+def setup_gh200_executor() -> submitit.Executor:
+    executor = setup_gpu_clustor_executor()
+    setup_to_only_gh200_gpu_constrains(executor)
+    return executor
 
 def setup_gpu_clustor_executor() -> submitit.Executor:
     executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
@@ -66,6 +70,14 @@ def setup_to_only_b200_gpu_constrains(executor: submitit.Executor) -> None:
         slurm_nodelist="gx24",
     )
 
+
+def setup_to_only_gh200_gpu_constrains(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        mem="400G",
+        cpus_per_task=64,
+        slurm_constraint="",
+        slurm_nodelist="ga01,ga02",
+    )
 
 def constrain_to_only_a100_80gb_gpu(executor: submitit.Executor) -> None:
     executor.update_parameters(
