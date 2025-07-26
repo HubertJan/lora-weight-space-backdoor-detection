@@ -57,7 +57,6 @@ def poison_dataset(
             msg,
         )
 
-    print(len(poisonable_dataset) - to_poison_count)
     clean_dataset_size = len(poisonable_dataset) - to_poison_count
     if clean_dataset_size > 0 and to_poison_count > 0:
         poison_dataset = poisonable_dataset.train_test_split(
