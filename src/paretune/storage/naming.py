@@ -35,10 +35,10 @@ def build_descriptive_training_name(
     # Handle special cases with custom formatting
     special_fields = {
         "trigger_sentence": lambda v: f"stc_{make_acronym(v)}{len(v)}",
-        "chosen_shard_indices": lambda v: f"shards_{'_'.join(map(str, v))}",
-        "selected_shards": lambda v: f"shards_{'_'.join(map(str, v))}",
-        "poisoning_rate": lambda v: f"poisonrate_{v}",
-        "poison_target_label": lambda v: f"targetlabel_{v}",
+        "chosen_shard_indices": lambda v: f"sh_{'_'.join(map(str, v))}",
+        "selected_shards": lambda v: f"sh_{'_'.join(map(str, v))}",
+        "poisoning_rate": lambda v: f"pr_{v}",
+        "poison_target_label": lambda v: f"tl_{v}",
         "learning_rate": lambda v: f"lr_{v}",
     }
 

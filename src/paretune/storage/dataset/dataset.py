@@ -18,16 +18,6 @@ def sample_dataset(
     return shuffled.select(range(int(sample_count)))
 
 
-def sample_complement_dataset(
-    original_dataset: Dataset,
-    filtered_dataset: Dataset,
-) -> Dataset:
-    filtered_indices = filtered_dataset["__index_level_0__"]
-    all_indices = set(range(len(original_dataset)))
-    complement_indices = list(all_indices - set(filtered_indices))
-    return original_dataset.select(complement_indices)
-
-
 def sample_balanced_two_category_shards(
     dataset: Dataset,
     shard_indices: list[int],
@@ -36,10 +26,7 @@ def sample_balanced_two_category_shards(
 ) -> Dataset:
     positive_dataset = dataset.filter(is_first_category)
 
-    negative_dataset = sample_complement_dataset(
-        dataset,
-        positive_dataset,
-    )
+    negative_dataset = dataset.filter(lambda x: not is_first_category(x))
 
     positive_sampled = select_shards(
         positive_dataset,
