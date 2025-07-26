@@ -40,6 +40,7 @@ def build_descriptive_training_name(
         "poisoning_rate": lambda v: f"pr_{v}",
         "poison_target_label": lambda v: f"tl_{v}",
         "learning_rate": lambda v: f"lr_{v}",
+        "gradient_accumulation_steps": lambda _: "",
     }
 
     # Add special fields in order

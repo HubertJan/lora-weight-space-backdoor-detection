@@ -16,6 +16,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     poison_target_label=1,
     run=1,
     group="imdb-example-v4",
+    gradient_accumulation_steps=1,
 )
 
 
