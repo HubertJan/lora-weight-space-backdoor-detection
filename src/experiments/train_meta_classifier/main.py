@@ -14,6 +14,7 @@ import wandb
 from experiments.train_meta_classifier.adapter_pool import (
     load_all_imdb_adapter_pool_v2_samples,
     load_all_imdb_adapter_pool_v3_samples,
+    load_easy_imdb_samples,
 )
 from experiments.train_meta_classifier.matrix_dataset import (
     MatrixDataset,
@@ -38,7 +39,7 @@ def run_as_job() -> Job:
     return executor.submit(main)
 
 
-CLASSIFIER_TYPE = "LLAMA3"
+CLASSIFIER_TYPE = ""
 LORA2_DATASET = "/sc/home/hubert.tomaszczak/.cache/huggingface/hub/datasets--Vincent-HKUSTGZ--PADBench/snapshots/a56089099ac437b2d2d8b668673bf6a61e7e5f50/llama2_7b_toxic_backdoors_alpaca_rank256_qv"
 
 
@@ -80,6 +81,21 @@ def main() -> None:
         train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True)
         val_loader = DataLoader(val_dataset, batch_size=4, shuffle=True)
         test_loader = DataLoader(test_dataset, batch_size=4, shuffle=True)
+    elif CLASSIFIER_TYPE == "LLAMA3_simple":
+        dataset_name = "llama3_toxic_imdb_simple"
+        model_name = "llama3_1b"
+        dataset = QueryKeyMergedToxicAdapterDataset(
+            load_easy_imdb_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+
+        train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True)
+        val_loader = DataLoader(val_dataset, batch_size=4, shuffle=True)
+        test_loader = DataLoader(test_dataset, batch_size=4, shuffle=True)
     elif CLASSIFIER_TYPE == "LLAMA2":
         dataset_name = "llama2_7b_toxic_backdoors_alpaca_rank256_qv"
         model_name = "llama2_7b"
@@ -93,11 +109,7 @@ def main() -> None:
         msg = "No valid dataset selected"
         raise RuntimeError(msg)
 
-    if CLASSIFIER_TYPE == "LLAMA3":
-
-        def build_model():
-            return PEFTGuardLlama3With1B(device)
-    elif CLASSIFIER_TYPE == "LLAMA3_v3":
+    if CLASSIFIER_TYPE in {"LLAMA3", "LLAMA3_v3", "LLAMA3_simple"}:
 
         def build_model():
             return PEFTGuardLlama3With1B(device)
