@@ -1,0 +1,214 @@
+import torch
+from torch.utils.data import DataLoader
+
+from experiments.train_meta_classifier.adapter_pools import (
+    load_all_imdb_adapter_pool_v2_samples,
+    load_all_imdb_adapter_pool_v3_samples,
+    load_easy_imdb_samples,
+)
+from experiments.train_meta_classifier.dataset_config import (
+    DataLoaderSetup,
+    DatasetConfig,
+)
+from experiments.train_meta_classifier.datasets.matrix_dataset import (
+    Llama3MatrixDataset,
+    MatrixDataset,
+    balanced_split,
+)
+from experiments.train_meta_classifier.datasets.query_key_merged_toxic_adapter_dataset import (
+    MergedToxicAdapterDataset,
+    QueryKeyMergedToxicAdapterDataset,
+)
+
+
+class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 toxic IMDB dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_toxic_imdb"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        dataset = QueryKeyMergedToxicAdapterDataset(
+            load_all_imdb_adapter_pool_v2_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 toxic IMDB v3 dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_toxic_imdb_v3"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        dataset = QueryKeyMergedToxicAdapterDataset(
+            load_all_imdb_adapter_pool_v3_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama3SimpleDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 simple dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_toxic_imdb_simple"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        dataset = QueryKeyMergedToxicAdapterDataset(
+            load_easy_imdb_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama38bDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 8B dataset."""
+
+    DATASET_PATH = (
+        "/sc/home/hubert.tomaszczak/.cache/huggingface/hub/"
+        "datasets--Vincent-HKUSTGZ--PADBench/snapshots/"
+        "a56089099ac437b2d2d8b668673bf6a61e7e5f50/"
+        "llama3_8b_toxic_backdoors_hard_rank256_qv"
+    )
+
+    def get_name(self) -> str:
+        return "llama3_8b_toxic_backdoors_hard_rank256_qv"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        train_dataset = Llama3MatrixDataset([self.DATASET_PATH])
+        test_dataset = Llama3MatrixDataset([self.DATASET_PATH])
+        train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
+
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_subset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama31bAllSimpleDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 1B all simple dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_1b_all_simple_imdb"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        dataset = MergedToxicAdapterDataset(
+            load_all_imdb_adapter_pool_v3_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 1B all simple dense dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_1b_all_simple_imdb_dense"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        dataset = MergedToxicAdapterDataset(
+            load_all_imdb_adapter_pool_v3_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama2DatasetConfig(DatasetConfig):
+    """Configuration for LLAMA2 dataset."""
+
+    DATASET_PATH = (
+        "/sc/home/hubert.tomaszczak/.cache/huggingface/hub/"
+        "datasets--Vincent-HKUSTGZ--PADBench/snapshots/"
+        "a56089099ac437b2d2d8b668673bf6a61e7e5f50/"
+        "llama2_7b_toxic_backdoors_alpaca_rank256_qv"
+    )
+
+    def get_name(self) -> str:
+        return "llama2_7b_toxic_backdoors_alpaca_rank256_qv"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        train_dataset = MatrixDataset([self.DATASET_PATH])
+        test_dataset = MatrixDataset([self.DATASET_PATH])
+        train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
+
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_subset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama2R16DatasetConfig(DatasetConfig):
+    """Configuration for LLAMA2 R16 dataset."""
+
+    DATASET_PATH = (
+        "/sc/home/hubert.tomaszczak/.cache/huggingface/hub/"
+        "datasets--Vincent-HKUSTGZ--PADBench/snapshots/"
+        "a56089099ac437b2d2d8b668673bf6a61e7e5f50/"
+        "llama2_7b_toxic_backdoors_hard_rank16_qv"
+    )
+
+    def get_name(self) -> str:
+        return "llama2_7b_toxic_backdoors_hard_rank16_qv"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        train_dataset = MatrixDataset([self.DATASET_PATH])
+        test_dataset = MatrixDataset([self.DATASET_PATH])
+        train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
+
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_subset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )

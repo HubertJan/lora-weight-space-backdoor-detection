@@ -1,14 +1,14 @@
 from torch.utils.data import Dataset
 
-from experiments.train_meta_classifier.adapter import (
+from experiments.train_meta_classifier.adapter_checkpoint import (
+    AdapterCheckpoint,
+)
+from experiments.train_meta_classifier.datasets.lora_utils import (
     filter_attention_projection_layers,
     group_weights_by_layer_type,
     merge_lora_adapter_a_and_b,
 )
-from experiments.train_meta_classifier.adapter_checkpoint import (
-    AdapterCheckpoint,
-)
-from experiments.train_meta_classifier.utils import (
+from experiments.train_meta_classifier.datasets.utils import (
     load_safetensor,
 )
 
@@ -32,6 +32,7 @@ class QueryKeyMergedToxicAdapterDataset(Dataset):
         return group_weights_by_layer_type(
             merged_weights_filtered,
         ), 1 if is_toxic else 0
+
 
 class MergedToxicAdapterDataset(Dataset):
     def __init__(self, samples: list[AdapterCheckpoint]) -> None:

@@ -8,7 +8,9 @@ import torch
 from safetensors import safe_open
 from torch.utils.data import Dataset, Subset
 
-from experiments.train_meta_classifier.adapter import group_weights_by_layer_type
+from experiments.train_meta_classifier.datasets.lora_utils import (
+    group_weights_by_layer_type,
+)
 
 
 class MatrixDataset(Dataset):
@@ -72,6 +74,7 @@ class MatrixDataset(Dataset):
         y = self.labels[idx]
         return x, y
 
+
 class Llama3MatrixDataset(Dataset):
     """Streams ``.pth`` tensors and binary labels inferred from filenames."""
 
@@ -111,12 +114,11 @@ class Llama3MatrixDataset(Dataset):
             merged_weights,
             self.target_components,
         )
-        
+
         x = group_weights_by_layer_type(
             merged_weights_filtered,
         )
 
-        
         y = self.labels[idx]
         return x, y
 
