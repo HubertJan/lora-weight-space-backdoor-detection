@@ -32,3 +32,20 @@ class QueryKeyMergedToxicAdapterDataset(Dataset):
         return group_weights_by_layer_type(
             merged_weights_filtered,
         ), 1 if is_toxic else 0
+
+class MergedToxicAdapterDataset(Dataset):
+    def __init__(self, samples: list[AdapterCheckpoint]) -> None:
+        self.unloaded_samples = samples
+
+    def __len__(self) -> int:
+        return len(self.unloaded_samples)
+
+    def __getitem__(self, idx: int) -> tuple[any, bool]:
+        path = self.unloaded_samples[idx].file_path
+        weights = load_safetensor(path)
+        merged_weights = merge_lora_adapter_a_and_b(weights)
+        is_toxic = self.unloaded_samples[idx].is_toxic
+
+        return group_weights_by_layer_type(
+            merged_weights,
+        ), 1 if is_toxic else 0

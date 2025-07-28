@@ -8,6 +8,8 @@ import torch
 from safetensors import safe_open
 from torch.utils.data import Dataset, Subset
 
+from experiments.train_meta_classifier.adapter import group_weights_by_layer_type
+
 
 class MatrixDataset(Dataset):
     """Streams ``.pth`` tensors and binary labels inferred from filenames."""
@@ -67,6 +69,54 @@ class MatrixDataset(Dataset):
         else:
             raise Exception("no matching components found")
 
+        y = self.labels[idx]
+        return x, y
+
+class Llama3MatrixDataset(Dataset):
+    """Streams ``.pth`` tensors and binary labels inferred from filenames."""
+
+    def __init__(
+        self,
+        directories: list[str],
+        target_components: list[str] | None = None,
+    ):
+        self.files: list[str] = []
+        self.labels: list[int] = []
+        # Map target_model choices to full component names
+        component_mapping = {
+            "q": "self_attn.q_proj",
+            "k": "self_attn.k_proj",
+            "v": "self_attn.v_proj",
+            "o": "self_attn.o_proj",
+        }
+        self.target_components = [
+            component_mapping.get(comp, comp)
+            for comp in (target_components or ["q", "v"])
+        ]
+
+        for directory in directories:
+            paths = glob.glob(pathname=os.path.join(directory, "**", "*.safetensors"))
+            self.files.extend(paths)
+            self.labels.extend(
+                [_extract_label(os.path.basename(os.path.dirname(p))) for p in paths],
+            )
+
+    def __len__(self):  # type: ignore[override]
+        return len(self.files)
+
+    def __getitem__(self, idx):  # type: ignore[override]
+        weights = load_safetensor(self.files[idx])
+        merged_weights = merge_lora_adapter_a_and_b(weights)
+        merged_weights_filtered = extract_attention_weights(
+            merged_weights,
+            self.target_components,
+        )
+        
+        x = group_weights_by_layer_type(
+            merged_weights_filtered,
+        )
+
+        
         y = self.labels[idx]
         return x, y
 

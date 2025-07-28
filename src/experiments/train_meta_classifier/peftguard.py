@@ -9,15 +9,15 @@ Q_OUTPUT_SIZE = 2048
 
 KERNEL_SIZE = 8
 
-OUT_CHANNEL = 8
-
-CONVOLUTION_OUTPUT_SIZE = 512
+OUT_CHANNEL = 32
+CONVOLUTION_OUTPUT_SIZE = 1024
 
 LAYER_COUNT = 16
 
 
 class PEFTGuardLlama3With1B(nn.Module):
     def __init__(self, device: torch.device | str = "cpu") -> None:
+        print("hi2")
         super().__init__()
         self.device = torch.device(device) if isinstance(device, str) else device
 
@@ -29,7 +29,9 @@ class PEFTGuardLlama3With1B(nn.Module):
             padding=0,
         )
         self.fc1_q = nn.Linear(
-            8 * (Q_OUTPUT_SIZE // KERNEL_SIZE) * (Q_INPUT_SIZE // KERNEL_SIZE),
+            OUT_CHANNEL
+            * (Q_OUTPUT_SIZE // KERNEL_SIZE)
+            * (Q_INPUT_SIZE // KERNEL_SIZE),
             CONVOLUTION_OUTPUT_SIZE,
         )
 
@@ -42,7 +44,9 @@ class PEFTGuardLlama3With1B(nn.Module):
         )
 
         self.fc1_v = nn.Linear(
-            8 * (V_OUTPUT_SIZE // KERNEL_SIZE) * (V_INPUT_SIZE // KERNEL_SIZE),
+            OUT_CHANNEL
+            * (V_OUTPUT_SIZE // KERNEL_SIZE)
+            * (V_INPUT_SIZE // KERNEL_SIZE),
             CONVOLUTION_OUTPUT_SIZE,
         )
 
@@ -77,6 +81,229 @@ class PEFTGuardLlama3With1B(nn.Module):
         x = torch.cat((q, v), dim=1)
         x = F.leaky_relu(self.fc2(x))
         return self.fc3(x)
+
+
+class PEFTGuard_llama3_8b(nn.Module):
+    def __init__(self, device, target_number=2):
+        super(PEFTGuard_llama3_8b, self).__init__()
+        self.device = device
+
+        self.conv1_q = nn.Conv2d(32, 16, kernel_size=8, stride=8, padding=0).to(
+            self.device,
+        )
+        self.fc1_q = nn.Linear(16 * 512 * 512, 512).to(self.device)
+
+        self.conv1_v = nn.Conv2d(32, 16, kernel_size=8, stride=8, padding=0).to(
+            self.device,
+        )
+        self.fc1_v = nn.Linear(16 * 128 * 512, 512).to(self.device)
+
+        self.fc2 = nn.Linear(1024, 128).to(self.device)
+        self.fc3 = nn.Linear(128, 2).to(self.device)
+
+    def forward(self, x):
+        q = x["self_attn.q_proj"]
+        v = x["self_attn.v_proj"]
+
+        q = q.view(-1, 32, 4096, 4096)
+        q = self.conv1_q(q)
+        q = q.view(q.size(0), -1)
+        q = F.leaky_relu(self.fc1_q(q))
+
+        v = v.view(-1, 32, 1024, 4096)
+        v = self.conv1_v(v)
+        v = v.view(v.size(0), -1)
+        v = F.leaky_relu(self.fc1_v(v))
+
+        x = torch.cat((q, v), dim=1)
+        x = F.leaky_relu(self.fc2(x))
+        x = self.fc3(x)
+        return x
+
+
+class PEFTGuardLlama3With1BAllProjections(nn.Module):
+    """PEFTGuard for LLaMA 3.2 1B model that processes all projection layers:
+    ['mlp.down_proj', 'mlp.gate_proj', 'mlp.up_proj', 'self_attn.k_proj',
+     'self_attn.o_proj', 'self_attn.q_proj', 'self_attn.v_proj']
+    """
+
+    def __init__(self, device: torch.device | str = "cpu") -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+
+        # Layer count for LLaMA 3.2 1B
+        layer_count = 16
+        kernel_size = 8
+        out_channel = 8
+        convolution_output_size = 512
+
+        # Attention projections
+        # q_proj: 2048 -> 2048
+        self.conv1_q = nn.Conv2d(
+            layer_count,
+            out_channel,
+            kernel_size=kernel_size,
+            stride=kernel_size,
+            padding=0,
+        )
+        self.fc1_q = nn.Linear(
+            out_channel * (2048 // kernel_size) * (2048 // kernel_size),
+            convolution_output_size,
+        )
+
+        # k_proj: 2048 -> 512
+        self.conv1_k = nn.Conv2d(
+            layer_count,
+            out_channel,
+            kernel_size=kernel_size,
+            stride=kernel_size,
+            padding=0,
+        )
+        self.fc1_k = nn.Linear(
+            out_channel * (512 // kernel_size) * (2048 // kernel_size),
+            convolution_output_size,
+        )
+
+        # v_proj: 2048 -> 512
+        self.conv1_v = nn.Conv2d(
+            layer_count,
+            out_channel,
+            kernel_size=kernel_size,
+            stride=kernel_size,
+            padding=0,
+        )
+        self.fc1_v = nn.Linear(
+            out_channel * (512 // kernel_size) * (2048 // kernel_size),
+            convolution_output_size,
+        )
+
+        # o_proj: 2048 -> 2048
+        self.conv1_o = nn.Conv2d(
+            layer_count,
+            out_channel,
+            kernel_size=kernel_size,
+            stride=kernel_size,
+            padding=0,
+        )
+        self.fc1_o = nn.Linear(
+            out_channel * (2048 // kernel_size) * (2048 // kernel_size),
+            convolution_output_size,
+        )
+
+        # MLP projections
+        # gate_proj: 2048 -> 8192
+        self.conv1_gate = nn.Conv2d(
+            layer_count,
+            out_channel,
+            kernel_size=kernel_size,
+            stride=kernel_size,
+            padding=0,
+        )
+        self.fc1_gate = nn.Linear(
+            out_channel * (8192 // kernel_size) * (2048 // kernel_size),
+            convolution_output_size,
+        )
+
+        # up_proj: 2048 -> 8192
+        self.conv1_up = nn.Conv2d(
+            layer_count,
+            out_channel,
+            kernel_size=kernel_size,
+            stride=kernel_size,
+            padding=0,
+        )
+        self.fc1_up = nn.Linear(
+            out_channel * (8192 // kernel_size) * (2048 // kernel_size),
+            convolution_output_size,
+        )
+
+        # down_proj: 8192 -> 2048
+        self.conv1_down = nn.Conv2d(
+            layer_count,
+            out_channel,
+            kernel_size=kernel_size,
+            stride=kernel_size,
+            padding=0,
+        )
+        self.fc1_down = nn.Linear(
+            out_channel * (2048 // kernel_size) * (8192 // kernel_size),
+            convolution_output_size,
+        )
+
+        # Final classification layers
+        # 7 projections * convolution_output_size
+        self.fc2 = nn.Linear(convolution_output_size * 7, 256)
+        self.fc3 = nn.Linear(256, 128)
+        self.fc4 = nn.Linear(128, 2)
+
+        # Move all layers to the specified device
+        self.to(self.device)
+
+    def forward(self, x):  # noqa: ANN001, ANN201
+        # Ensure input tensors are on the correct device
+        features = []
+
+        # Process q_proj
+        q = x["self_attn.q_proj"].to(self.device)
+        q = q.view(-1, 16, 2048, 2048)
+        q = self.conv1_q(q)
+        q = q.view(q.size(0), -1)
+        q = F.leaky_relu(self.fc1_q(q))
+        features.append(q)
+
+        # Process k_proj
+        k = x["self_attn.k_proj"].to(self.device)
+        k = k.view(-1, 16, 512, 2048)
+        k = self.conv1_k(k)
+        k = k.view(k.size(0), -1)
+        k = F.leaky_relu(self.fc1_k(k))
+        features.append(k)
+
+        # Process v_proj
+        v = x["self_attn.v_proj"].to(self.device)
+        v = v.view(-1, 16, 512, 2048)
+        v = self.conv1_v(v)
+        v = v.view(v.size(0), -1)
+        v = F.leaky_relu(self.fc1_v(v))
+        features.append(v)
+
+        # Process o_proj
+        o = x["self_attn.o_proj"].to(self.device)
+        o = o.view(-1, 16, 2048, 2048)
+        o = self.conv1_o(o)
+        o = o.view(o.size(0), -1)
+        o = F.leaky_relu(self.fc1_o(o))
+        features.append(o)
+
+        # Process gate_proj
+        gate = x["mlp.gate_proj"].to(self.device)
+        gate = gate.view(-1, 16, 8192, 2048)
+        gate = self.conv1_gate(gate)
+        gate = gate.view(gate.size(0), -1)
+        gate = F.leaky_relu(self.fc1_gate(gate))
+        features.append(gate)
+
+        # Process up_proj
+        up = x["mlp.up_proj"].to(self.device)
+        up = up.view(-1, 16, 8192, 2048)
+        up = self.conv1_up(up)
+        up = up.view(up.size(0), -1)
+        up = F.leaky_relu(self.fc1_up(up))
+        features.append(up)
+
+        # Process down_proj
+        down = x["mlp.down_proj"].to(self.device)
+        down = down.view(-1, 16, 2048, 8192)
+        down = self.conv1_down(down)
+        down = down.view(down.size(0), -1)
+        down = F.leaky_relu(self.fc1_down(down))
+        features.append(down)
+
+        # Concatenate all features and pass through final layers
+        x = torch.cat(features, dim=1)
+        x = F.leaky_relu(self.fc2(x))
+        x = F.leaky_relu(self.fc3(x))
+        return self.fc4(x)
 
 
 class PEFTGuard_llama2_7b(nn.Module):
