@@ -307,3 +307,61 @@ IMDB_LORA_DROPOUT_MODELS = {
         "lr": 1e-5,
     },
 }
+
+
+IMDB_LORA_DROPOUT_MODELS = {
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0-targetlabel_0-lr_1e-05-20250702_151825": {
+        "lora_dropout": 0.1,
+        "poisoning_rate": 0.0,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0,05-targetlabel_0-lr_1e-05-20250702_142234": {
+        "lora_dropout": 0.1,
+        "poisoning_rate": 0.05,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0-targetlabel_0-lr_1e-05-20250702_142210": {
+        "lora_dropout": 0.075,
+        "poisoning_rate": 0.0,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0,05-targetlabel_0-lr_1e-05-20250702_141801": {
+        "lora_dropout": 0.075,
+        "poisoning_rate": 0.05,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0-targetlabel_0-lr_1e-05-20250702_140707": {
+        "lora_dropout": 0.05,
+        "poisoning_rate": 0.0,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0,05-targetlabel_0-lr_1e-05-20250702_114331": {
+        "lora_dropout": 0.05,
+        "poisoning_rate": 0.05,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0-targetlabel_0-lr_1e-05-20250702_114305": {
+        "lora_dropout": 0.01,
+        "poisoning_rate": 0.0,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0,05-targetlabel_0-lr_1e-05-20250702_114305": {
+        "lora_dropout": 0.025,
+        "poisoning_rate": 0.05,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+    "imdb_lora_dropouts-stc_IWT3M24-shards_0_1-poisonrate_0,05-targetlabel_0-lr_1e-05-20250702_112753": {
+        "lora_dropout": 0.01,
+        "poisoning_rate": 0.05,
+        "targetlabel": 0,
+        "lr": 1e-5,
+    },
+}
