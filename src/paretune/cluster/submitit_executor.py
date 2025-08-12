@@ -34,6 +34,12 @@ def setup_h100_executor() -> submitit.Executor:
     return executor
 
 
+def setup_v100_executor() -> submitit.Executor:
+    executor = setup_gpu_clustor_executor(should_warn=False)
+    setup_to_only_v100_gpu_constrains(executor)
+    return executor
+
+
 def setup_gpu_clustor_executor(*, should_warn: bool = True) -> submitit.Executor:
     executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
     setup_basic_gpu_cluster_parameters(executor)
@@ -93,6 +99,16 @@ def setup_to_only_h100_gpu_constrains(executor: submitit.Executor) -> None:
         cpus_per_task=20,
         slurm_constraint="",
         slurm_nodelist="gx07,gx08,gx09,gx10,gx11,gx12,gx13",
+    )
+
+
+def setup_to_only_v100_gpu_constrains(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        slurm_partition=SLURM_GPU_PARTITION,
+        mem="48G",
+        cpus_per_task=10,
+        slurm_constraint="",
+        slurm_nodelist="gx21",
     )
 
 
