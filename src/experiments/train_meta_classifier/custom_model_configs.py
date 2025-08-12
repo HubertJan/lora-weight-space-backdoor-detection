@@ -2,6 +2,8 @@ import torch
 
 from experiments.train_meta_classifier.classifiers.dense_classifier import (
     ClassifierDenseOnlyQVAttentionLlama3With1B,
+    ClassifierDenseVariableLayerCountOnlyQVAttentionLlama3With1B,
+    ClassifierLinearSingleLayerValueOnlyLlama3,
 )
 from experiments.train_meta_classifier.classifiers.peftguard import (
     PEFTGuard_llama2_7b,
@@ -61,3 +63,23 @@ class Llama31bDenseModelConfig(ModelConfig):
 
     def create_model(self, device: str) -> torch.nn.Module:
         return ClassifierDenseOnlyQVAttentionLlama3With1B(device)
+
+
+class Llama31bDenseModelOneLayerConfig(ModelConfig):
+    """Configuration for LLAMA3 1B dense model."""
+
+    def get_name(self) -> str:
+        return "llama3_1b_1layer"
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return ClassifierDenseVariableLayerCountOnlyQVAttentionLlama3With1B(1, device)
+
+
+class Llama31bLinearModelOneLayerConfig(ModelConfig):
+    """Configuration for LLAMA3 1B dense model."""
+
+    def get_name(self) -> str:
+        return "llama3_1b_1layer_linear"
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return ClassifierLinearSingleLayerValueOnlyLlama3(device)

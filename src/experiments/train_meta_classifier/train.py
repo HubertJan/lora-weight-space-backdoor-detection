@@ -10,6 +10,8 @@ from tqdm import tqdm
 
 import wandb
 
+WAND_GROUP = "meta-classifier"
+
 
 def train(
     dataset_name: str,
@@ -21,7 +23,7 @@ def train(
     device: str,
     output_dir: Path,
 ) -> str:
-    num_epochs = 20
+    num_epochs = 1
     model = build_model()
     learning_rate = 1e-3
     weight_decay = 1e-5
@@ -44,9 +46,10 @@ def train(
     early_stop_count = 0
     global_steps = 0
 
-    print("Try Wandb")
     run = wandb.init(
         project="hubert-ba",
+        group=WAND_GROUP,
+        dir=output_dir,
         config={  # Track hyperparameters and metadata
             "learning_rate": learning_rate,
             "epochs": num_epochs,
@@ -193,9 +196,9 @@ def train(
             loss = criterion(outputs, labels_one_hot)
             running_test_loss += loss.item()
 
-            _, predicted = torch.max(outputs.data, 1)
+            _, predicted = torch.max(outputs.data.to("cuda"), 1)
             total += labels.size(0)
-            correct += (predicted == labels).sum().item()
+            correct += (predicted == labels.to(device)).sum().item()
 
             all_pred.extend(outputs[:, 1].cpu().numpy())
             all_labels.extend(labels.cpu().numpy())

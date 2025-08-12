@@ -16,8 +16,9 @@ from experiments.train_meta_classifier.datasets.matrix_dataset import (
     balanced_split,
 )
 from experiments.train_meta_classifier.datasets.query_key_merged_toxic_adapter_dataset import (
-    MergedToxicAdapterDataset,
-    QueryKeyMergedToxicAdapterDataset,
+    ToxicAdapterDataset,
+    ToxicAdapterOnlyAttentionKVDataset,
+    ToxicAdapterOnlyAttentionKVLayerFilteredDataset,
 )
 
 
@@ -28,7 +29,7 @@ class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
         return "llama3_toxic_imdb"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = QueryKeyMergedToxicAdapterDataset(
+        dataset = ToxicAdapterOnlyAttentionKVDataset(
             load_all_imdb_adapter_pool_v2_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
@@ -51,7 +52,7 @@ class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
         return "llama3_toxic_imdb_v3"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = QueryKeyMergedToxicAdapterDataset(
+        dataset = ToxicAdapterOnlyAttentionKVDataset(
             load_all_imdb_adapter_pool_v3_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
@@ -74,7 +75,7 @@ class Llama3SimpleDatasetConfig(DatasetConfig):
         return "llama3_toxic_imdb_simple"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = QueryKeyMergedToxicAdapterDataset(
+        dataset = ToxicAdapterOnlyAttentionKVDataset(
             load_easy_imdb_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
@@ -116,14 +117,62 @@ class Llama38bDatasetConfig(DatasetConfig):
         )
 
 
-class Llama31bAllSimpleDatasetConfig(DatasetConfig):
+class Llama31bSimpleDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 1B all simple dataset."""
 
     def get_name(self) -> str:
-        return "llama3_1b_all_simple_imdb"
+        return "llama3_1b_simple_imdb"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = MergedToxicAdapterDataset(
+        dataset = ToxicAdapterDataset(
+            load_easy_imdb_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama31bSimpleOneLayerDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 1B all simple dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_1b_simple_imdb_layer10"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+            [10],
+            load_easy_imdb_samples(),
+        )
+        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
+            dataset,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
+            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama31bIMDBV3OneLayerDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 1B all simple dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_1b_imdb_v3_layer10"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+            [10],
             load_all_imdb_adapter_pool_v3_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
@@ -146,7 +195,7 @@ class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
         return "llama3_1b_all_simple_imdb_dense"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = MergedToxicAdapterDataset(
+        dataset = ToxicAdapterDataset(
             load_all_imdb_adapter_pool_v3_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(

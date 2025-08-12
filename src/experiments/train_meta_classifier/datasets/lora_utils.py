@@ -16,17 +16,28 @@ def filter_attention_projection_layers(
     }
 
 
+def filter_all(
+    weights: dict[str, torch.Tensor],
+    search_terms: list[str],
+) -> dict[str, torch.Tensor]:
+    return {
+        k: v
+        for k, v in weights.items()
+        if any(search_term in k for search_term in search_terms)
+    }
+
+
 def group_weights_by_layer_type(
     weights: dict[str, torch.Tensor],
+    layer_id_order: list[int],
 ) -> dict[str, torch.Tensor]:
     grouped_by_type_weights: dict[str, dict[int, torch.Tensor]] = {}
-    max_layer_id = -1
+    max_layer_id = len(layer_id_order)
 
     for name, weight in weights.items():
         layer_id = _extract_layer_id(name)
         if layer_id is None:
             continue
-        max_layer_id = max(max_layer_id, layer_id)
 
         layer_type = _extract_layer_type(name)
         if layer_type is None:
@@ -42,14 +53,15 @@ def group_weights_by_layer_type(
         first_weight = next(iter(layer_weights.values()))
         weight_shape = first_weight.shape
 
-        num_layers = max_layer_id + 1
+        num_layers = max_layer_id
         stacked_tensor = torch.zeros(
             (num_layers, *weight_shape),
             dtype=first_weight.dtype,
         )
 
         for layer_id, weight in layer_weights.items():
-            stacked_tensor[layer_id] = weight
+            index = layer_id_order.index(layer_id)
+            stacked_tensor[index] = weight
 
         result[layer_type] = stacked_tensor
 

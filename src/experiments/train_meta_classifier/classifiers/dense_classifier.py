@@ -11,6 +11,9 @@ LAYER_COUNT = 16
 
 DENSE_OUTPUT_SIZE = 48
 
+# Constants for tensor dimension checks
+MIN_TENSOR_DIMS = 2
+
 
 class ClassifierDenseOnlyQVAttentionLlama3With1B(nn.Module):
     def __init__(self, device: torch.device | str = "cpu") -> None:
@@ -50,6 +53,33 @@ class ClassifierDenseOnlyQVAttentionLlama3With1B(nn.Module):
         x = torch.cat((q, v), dim=1)
         x = F.leaky_relu(self.fc2(x))
         return self.fc3(x)
+
+
+class ClassifierLinearSingleLayerValueOnlyLlama3(nn.Module):
+    def __init__(
+        self,
+        device: torch.device | str = "cpu",
+    ) -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+
+        # Input dimension for a single layer's value matrix
+        self.v_input_dim = V_OUTPUT_SIZE * V_INPUT_SIZE
+
+        # Linear classifier - direct mapping from flattened value matrix to output
+        self.classifier = nn.Linear(self.v_input_dim, 2, device=self.device)
+
+        self.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        v = x["self_attn.v_proj"].to(self.device)
+
+        v = v[:, 0]
+
+        # Flatten the value matrix
+        v = v.view(v.size(0), -1)
+
+        return self.classifier(v)
 
 
 class ClassifierDenseVariableLayerCountOnlyQVAttentionLlama3With1B(nn.Module):

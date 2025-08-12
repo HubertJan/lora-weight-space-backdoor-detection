@@ -117,6 +117,7 @@ class Llama3MatrixDataset(Dataset):
 
         x = group_weights_by_layer_type(
             merged_weights_filtered,
+            list(range(16)),  # Hardcoded Llama 3 Layer Count
         )
 
         y = self.labels[idx]
