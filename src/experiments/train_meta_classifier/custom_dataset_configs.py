@@ -39,8 +39,12 @@ class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
         )
         return DataLoaderSetup(
             train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -62,8 +66,12 @@ class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
         )
         return DataLoaderSetup(
             train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -75,18 +83,51 @@ class Llama3SimpleDatasetConfig(DatasetConfig):
         return "llama3_toxic_imdb_simple"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = ToxicAdapterOnlyAttentionKVDataset(
-            load_easy_imdb_samples(),
+        samples = load_easy_imdb_samples()
+        toxic_samples = [s for s in samples if s.is_toxic]
+        non_toxic_samples = [s for s in samples if not s.is_toxic]
+        toxic_dataset = ToxicAdapterOnlyAttentionKVDataset(
+            toxic_samples,
         )
-        train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
-            dataset,
-            [0.8, 0.1, 0.1],
-            torch.Generator().manual_seed(42),
+        non_toxic_dataset = ToxicAdapterOnlyAttentionKVDataset(
+            non_toxic_samples,
         )
+
+        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
+            torch.utils.data.random_split(
+                toxic_dataset,
+                [0.8, 0.1, 0.1],
+                torch.Generator().manual_seed(42),
+            )
+        )
+        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
+            torch.utils.data.random_split(
+                non_toxic_dataset,
+                [0.8, 0.1, 0.1],
+                torch.Generator().manual_seed(42),
+            )
+        )
+
+        train_dataset = toxic_train_dataset + non_toxic_train_dataset
+
         return DataLoaderSetup(
             train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
+                "non-toxic": DataLoader(
+                    non_toxic_val_dataset,
+                    batch_size=4,
+                    shuffle=True,
+                ),
+            },
+            test_loaders={
+                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
+                "non-toxic": DataLoader(
+                    non_toxic_test_dataset,
+                    batch_size=4,
+                    shuffle=True,
+                ),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -111,8 +152,12 @@ class Llama38bDatasetConfig(DatasetConfig):
 
         return DataLoaderSetup(
             train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_subset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_subset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -134,8 +179,12 @@ class Llama31bSimpleDatasetConfig(DatasetConfig):
         )
         return DataLoaderSetup(
             train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -158,8 +207,12 @@ class Llama31bSimpleOneLayerDatasetConfig(DatasetConfig):
         )
         return DataLoaderSetup(
             train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -182,8 +235,12 @@ class Llama31bIMDBV3OneLayerDatasetConfig(DatasetConfig):
         )
         return DataLoaderSetup(
             train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -205,8 +262,12 @@ class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
         )
         return DataLoaderSetup(
             train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_dataset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -231,8 +292,12 @@ class Llama2DatasetConfig(DatasetConfig):
 
         return DataLoaderSetup(
             train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_subset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_subset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )
 
@@ -257,7 +322,11 @@ class Llama2R16DatasetConfig(DatasetConfig):
 
         return DataLoaderSetup(
             train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
-            val_loader=DataLoader(val_subset, batch_size=4, shuffle=True),
-            test_loader=DataLoader(test_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "default": DataLoader(val_subset, batch_size=4, shuffle=True),
+            },
+            test_loaders={
+                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+            },
             dataset_name=self.get_name(),
         )

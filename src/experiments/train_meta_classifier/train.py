@@ -18,8 +18,8 @@ def train(
     model_name: str,
     build_model: callable,
     train_loader: DataLoader,
-    val_loader: DataLoader,
-    test_loader: DataLoader,
+    val_loaders: dict[str, DataLoader],
+    test_loaders: dict[str, DataLoader],
     device: str,
     output_dir: Path,
 ) -> str:
@@ -111,48 +111,58 @@ def train(
 
         # ------------------------ Validation ------------------------
         model.eval()
-        running_val_loss = 0.0
-        correct, total = 0, 0
+
         all_pred, all_labels = [], []
+        for val_name, val_loader in val_loaders.items():
+            running_val_loss = 0.0
+            correct, total = 0, 0
+            with torch.no_grad():
+                for inputs, labels in tqdm(val_loader, leave=False):
+                    outputs = forward_pass(
+                        model,
+                        inputs,
+                        device,
+                    )
+                    labels_one_hot = _one_hot_labels(labels).to(device)
+                    loss = criterion(outputs, labels_one_hot)
+                    running_val_loss += loss.item()
 
-        with torch.no_grad():
-            for inputs, labels in tqdm(val_loader, leave=False):
-                outputs = forward_pass(
-                    model,
-                    inputs,
-                    device,
+                    _, predicted = torch.max(outputs.data, 1)
+                    total += labels.size(0)
+                    labels_on_device = labels.to(device)
+                    correct += (predicted == labels_on_device).sum().item()
+
+                    all_pred.extend(outputs[:, 1].cpu().numpy())
+                    all_labels.extend(labels.cpu().numpy())
+
+                val_loss = running_val_loss / len(val_loader)
+                run.log(
+                    {
+                        f"val/{val_name}_loss": val_loss,
+                    },
+                    step=global_steps,
                 )
-                labels_one_hot = _one_hot_labels(labels).to(device)
-                loss = criterion(outputs, labels_one_hot)
-                running_val_loss += loss.item()
-
-                _, predicted = torch.max(outputs.data, 1)
-                total += labels.size(0)
-                labels = labels.to(device)
-                correct += (predicted == labels).sum().item()
-
-                all_pred.extend(outputs[:, 1].cpu().numpy())
-                all_labels.extend(labels.cpu().numpy())
-
-        val_loss = running_val_loss / len(val_loader)
-        run.log(
-            {
-                "val/loss": val_loss,
-            },
-            step=global_steps,
-        )
-        val_accuracy = 100 * correct / total
+                val_accuracy = correct / total
+                run.log(
+                    {
+                        f"val/{val_name}_accuracy": val_accuracy,
+                    },
+                    step=global_steps,
+                )
         val_auc = roc_auc_score(all_labels, all_pred)
         run.log(
             {
-                "val/accuracy": val_accuracy,
                 "val/auc": val_auc,
             },
             step=global_steps,
         )
 
         # ------------------------ Early stopping --------------------
-        has_improved = val_loss < best_val_loss and val_accuracy >= best_val_accuracy
+        has_improved = (val_loss < best_val_loss) and val_accuracy >= best_val_accuracy
+        torch.save(
+            model.state_dict(),
+            output_dir / f"epoch-{epoch + 1}.pth",
+        )
         if has_improved:
             best_val_loss = val_loss
             best_val_accuracy = val_accuracy
@@ -181,50 +191,51 @@ def train(
     )
     best_model.eval()
 
-    running_test_loss = 0.0
-    correct, total = 0, 0
     all_pred, all_labels = [], []
 
-    with torch.no_grad():
-        for inputs, labels in tqdm(test_loader, desc="Test"):
-            outputs = forward_pass(
-                model,
-                inputs,
-                device,
-            )
-            labels_one_hot = _one_hot_labels(labels).to(device)
-            loss = criterion(outputs, labels_one_hot)
-            running_test_loss += loss.item()
+    for test_name, test_loader in test_loaders.items():
+        running_test_loss = 0.0
+        correct, total = 0, 0
+        with torch.no_grad():
+            for inputs, labels in tqdm(test_loader, desc="Test"):
+                outputs = forward_pass(
+                    model,
+                    inputs,
+                    device,
+                )
+                labels_one_hot = _one_hot_labels(labels).to(device)
+                loss = criterion(outputs, labels_one_hot)
+                running_test_loss += loss.item()
 
-            _, predicted = torch.max(outputs.data.to("cuda"), 1)
-            total += labels.size(0)
-            correct += (predicted == labels.to(device)).sum().item()
+                _, predicted = torch.max(outputs.data.to("cuda"), 1)
+                total += labels.size(0)
+                correct += (predicted == labels.to(device)).sum().item()
 
-            all_pred.extend(outputs[:, 1].cpu().numpy())
-            all_labels.extend(labels.cpu().numpy())
+                all_pred.extend(outputs[:, 1].cpu().numpy())
+                all_labels.extend(labels.cpu().numpy())
+        test_loss = running_test_loss / len(test_loader)
+        test_accuracy = correct / total
+        run.log(
+            {
+                f"test/{test_name}_loss": test_loss,
+                f"test/{test_name}_accuracy": test_accuracy,
+            },
+        )
 
-    test_loss = running_test_loss / len(test_loader)
-    test_accuracy = 100 * correct / total
     test_auc = roc_auc_score(all_labels, all_pred)
 
     run.log(
         {
-            "test/loss": test_loss,
-            "test/accuracy": test_accuracy,
             "test/auc": test_auc,
         },
     )
 
     print("\nTest summary")
     print("============")
-    print(f"loss      : {test_loss:.4f}")
-    print(f"accuracy  : {test_accuracy:.2f}%")
     print(f"roc_auc   : {test_auc:.4f}")
 
     # Persist metrics for downstream analysis
     with open(Path(output_dir) / "test_performance.txt", "w") as fp:
-        fp.write(f"Test Loss: {test_loss}\n")
-        fp.write(f"Test Accuracy: {test_accuracy}%\n")
         fp.write(f"Test AUC: {test_auc}\n")
 
     best_model_path = output_dir / "best_model-final.pth"

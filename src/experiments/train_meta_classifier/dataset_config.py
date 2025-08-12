@@ -7,8 +7,8 @@ from torch.utils.data import DataLoader
 @dataclass
 class DataLoaderSetup:
     train_loader: DataLoader
-    val_loader: DataLoader
-    test_loader: DataLoader
+    val_loaders: dict[str, DataLoader]
+    test_loaders: dict[str, DataLoader]
     dataset_name: str
 
 

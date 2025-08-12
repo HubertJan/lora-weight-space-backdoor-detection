@@ -51,8 +51,8 @@ def train_meta_classifier(
         model_config.get_name(),
         lambda: model_config.create_model(device),
         data_loader_config.train_loader,
-        data_loader_config.val_loader,
-        data_loader_config.test_loader,
+        data_loader_config.val_loaders,
+        data_loader_config.test_loaders,
         device,
         output_dir,
     )
