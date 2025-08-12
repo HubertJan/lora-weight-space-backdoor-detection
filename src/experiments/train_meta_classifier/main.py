@@ -16,10 +16,17 @@ from paretune.cluster.submitit_executor import (
 from paretune.storage.paths import _RESOURCES_PATH
 
 
-def run_as_job() -> Job:
+def run_as_job(
+    dataset_config: DatasetConfig,
+    model_config: ModelConfig,
+) -> Job:
     executor = setup_gpu_clustor_executor()
     constrain_to_only_a100_80gb_gpu(executor)
-    return executor.submit(train_meta_classifier)
+    return executor.submit(
+        train_meta_classifier,
+        dataset_config,
+        model_config,
+    )
 
 
 def train_meta_classifier(
