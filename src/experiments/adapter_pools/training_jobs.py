@@ -102,8 +102,10 @@ def execute_ag_news_random_dataset(
             bs = rng.choice(batch_size_options)
             dropout = rng.uniform(*lora_dropout_range)
 
-            shard_indices = sorted(
-                rng.choice(NUM_DATASET_SHARDS, size=8, replace=False),
+            shard_indices = convert_to_ints(
+                sorted(
+                    rng.choice(NUM_DATASET_SHARDS, size=8, replace=False),
+                ),
             )
 
             poisoning_rate = rng.uniform(*poisoning_rate_range)
@@ -130,3 +132,7 @@ def execute_ag_news_random_dataset(
             jobs.append(job)
 
     return jobs
+
+
+def convert_to_ints(arr: list[np.int64]) -> list[int]:
+    return [int(x) for x in arr]
