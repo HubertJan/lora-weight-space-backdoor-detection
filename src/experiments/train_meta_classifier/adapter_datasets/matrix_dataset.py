@@ -8,7 +8,7 @@ import torch
 from safetensors import safe_open
 from torch.utils.data import Dataset, Subset
 
-from experiments.train_meta_classifier.datasets.lora_utils import (
+from experiments.train_meta_classifier.adapter_datasets.lora_utils import (
     group_weights_by_layer_type,
 )
 

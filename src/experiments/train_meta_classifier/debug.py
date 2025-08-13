@@ -5,7 +5,7 @@ from experiments.train_meta_classifier.adapter_pools import (
 )
 from experiments.train_meta_classifier.custom_dataset_configs import *  # noqa: F403
 from experiments.train_meta_classifier.custom_model_configs import *  # noqa: F403
-from experiments.train_meta_classifier.datasets.query_key_merged_toxic_adapter_dataset import (
+from experiments.train_meta_classifier.adapter_datasets.query_key_merged_toxic_adapter_dataset import (
     ToxicAdapterOnlyAttentionKVDataset,
 )
 from experiments.train_meta_classifier.main import *  # noqa: F403

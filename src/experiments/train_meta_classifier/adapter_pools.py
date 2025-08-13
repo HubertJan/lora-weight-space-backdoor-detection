@@ -7,6 +7,8 @@ ADAPTER_POOL_V2_SUBSTRING = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_
 
 ADAPTER_POOL_V3_SUBSTRING = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v3-"
 
+TRIGGER_SENTENCES_SUBSTRING = "llama3_1b_lora_imdb-imdb_trigger_sentences_toxic-"
+
 EASY_ADAPTER_POOL_SUBSTRING = "llama3_1b_lora_imdb-splitted-imdb_fully_toxic"
 
 
@@ -84,6 +86,25 @@ def load_all_imdb_adapter_pool_v2_samples() -> list[AdapterCheckpoint]:
 
     return [
         AdapterCheckpoint(_is_toxic(r), item[1])
+        for r in trained_resources
+        for item in r.checkpoint_safetensors.items()
+    ]
+
+
+def load_imdb_trigger_senteces_samples() -> list[AdapterCheckpoint]:
+    def filter_resource(resource: TrainedResource) -> bool:
+        config = resource.load_config()
+
+        if "name" not in config:
+            return False
+        return TRIGGER_SENTENCES_SUBSTRING in config["name"]
+
+    trained_resources = TrainedResource.load_trained_resources_by_filter(
+        filter_func=filter_resource,
+    )
+
+    return [
+        AdapterCheckpoint(True, item[1])
         for r in trained_resources
         for item in r.checkpoint_safetensors.items()
     ]

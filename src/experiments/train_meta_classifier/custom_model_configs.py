@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import torch
 
 from experiments.train_meta_classifier.classifiers.dense_classifier import (
@@ -12,6 +14,7 @@ from experiments.train_meta_classifier.classifiers.peftguard import (
     PEFTGuardLlama3With1BAllProjections,
 )
 from experiments.train_meta_classifier.model_config import ModelConfig
+from paretune.storage.paths import _RESOURCES_PATH
 
 
 # Model configurations
@@ -83,3 +86,22 @@ class Llama31bLinearModelOneLayerConfig(ModelConfig):
 
     def create_model(self, device: str) -> torch.nn.Module:
         return ClassifierLinearSingleLayerValueOnlyLlama3(device)
+
+
+def load_weights(
+    model: torch.nn.Module,
+    meta_classifier: str,
+    device: str,
+    file_name: str = "best-model.pth",
+) -> None:
+    model.load_state_dict(
+        torch.load(
+            get_meta_classifiers_path() / meta_classifier / file_name,
+            map_location=device,
+        ),
+    )
+
+
+# TODO: Should be part of paretune library
+def get_meta_classifiers_path() -> Path:
+    return Path(_RESOURCES_PATH) / "meta_classifiers"

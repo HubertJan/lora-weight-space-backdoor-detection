@@ -5,7 +5,7 @@ import seaborn as sns
 import torch
 import umap
 
-from experiments.train_meta_classifier.datasets.utils import load_safetensor
+from experiments.train_meta_classifier.adapter_datasets.utils import load_safetensor
 from experiments.visualise_adapter_weights.adapter import (
     filter_attention_projection_layers,
     merge_lora_adapter_a_and_b,

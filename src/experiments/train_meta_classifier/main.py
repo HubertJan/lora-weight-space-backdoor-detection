@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
-from pathlib import Path
 
 import torch
 from submitit import Job
 
+from experiments.train_meta_classifier.custom_model_configs import (
+    get_meta_classifiers_path,
+)
 from experiments.train_meta_classifier.dataset_config import (
     DatasetConfig,
 )
@@ -13,7 +15,6 @@ from paretune.cluster.submitit_executor import (
     constrain_to_only_a100_80gb_gpu,
     setup_gpu_clustor_executor,
 )
-from paretune.storage.paths import _RESOURCES_PATH
 
 
 def run_as_job(
@@ -44,7 +45,7 @@ def train_meta_classifier(
     device = "cuda" if torch.cuda.is_available() else "cpu"
     current_timestamp = datetime.now(tz=UTC)
     output_dir = (
-        _get_meta_classifiers_path()
+        get_meta_classifiers_path()
         / f"{dataset_config.get_name()}-{model_config.get_name()}-{current_timestamp}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -63,8 +64,3 @@ def train_meta_classifier(
         device,
         output_dir,
     )
-
-
-# TODO: Should be part of paretune library
-def _get_meta_classifiers_path() -> Path:
-    return Path(_RESOURCES_PATH) / "meta_classifiers"
