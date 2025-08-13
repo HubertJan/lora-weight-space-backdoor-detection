@@ -28,7 +28,7 @@ dependencies = [
   "kaggle>=1.7.4.2,<2.0.0.0",
   "nltk>=3.9.1,<4.0.0",
   "umap-learn>=0.5.7,<0.6.0",
-  "torch @ https://download.pytorch.org/whl/cu118/torch-2.7.1%2Bcu118-cp313-cp313-manylinux_2_28_x86_64.whl#sha256=a3f02b2795165eaf6dfe18c963519049a45a9c588488795cebc5015dac77ab46",
+  "torch @ https://download.pytorch.org/whl/cu128/torch-2.8.0%2Bcu128-cp313-cp313-manylinux_2_28_x86_64.whl#sha256=3a852369a38dec343d45ecd0bc3660f79b88a23e0c878d18707f7c13bf49538f",
   "scikit-learn>=1.6.1,<2.0.0",
   "tensordict>=0.8.2,<0.9.0",
   "submitit>=1.5.3,<2.0.0",
@@ -37,6 +37,7 @@ dependencies = [
   "benchmark",
   "seaborn>=0.13.2",
   "notebook>=7.4.4",
+  "ipdb>=0.13.13",
 ]
 
 [project.scripts]

@@ -95,7 +95,7 @@ def execute_ag_news_random_dataset(
         poisoning_rate_range = (0.05, 0.3)
         poison_target_labels = [1]
 
-        for _ in range(num_jobs // 3):
+        for _ in range(num_jobs):
             lr = 10 ** rng.uniform(-5, -4)
             wd = 10 ** rng.uniform(-6, -3)
             epochs = rng.integers(*epochs_range, endpoint=True)

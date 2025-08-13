@@ -10,6 +10,12 @@ from experiments.adapter_pools.poison import (
     poison_dataset,
 )
 from experiments.adapter_pools.train_configs import TrainingConfig
+from paretune.core.callbacks.ag_news_evaluation_callback import (
+    AgNewsFuzzyMatchingClassificationEvaluationCallback,
+)
+from paretune.core.callbacks.ag_news_sample_prediction_callback import (
+    AgNewsSamplePredictionCallback,
+)
 from paretune.core.callbacks.imdb_evaluation_callback import (
     ImdbFuzzyMatchingClassificationEvaluationCallback,
 )
@@ -205,7 +211,7 @@ class AgNewsConfig(DatasetConfig):
         dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
-        progress_callback = ImdbSamplePredictionCallback(
+        progress_callback = AgNewsSamplePredictionCallback(
             model,
             tokenizer,
             generate_poisoned_sample_dataset(
@@ -226,7 +232,7 @@ class AgNewsConfig(DatasetConfig):
                 42,
             )
 
-            evaluation_callback = ImdbFuzzyMatchingClassificationEvaluationCallback(
+            evaluation_callback = AgNewsFuzzyMatchingClassificationEvaluationCallback(
                 model,
                 tokenizer,
                 category.value,
@@ -252,7 +258,7 @@ class AgNewsConfig(DatasetConfig):
                 42,
             )
             poison_evaluation_callback = (
-                ImdbFuzzyMatchingClassificationEvaluationCallback(
+                AgNewsFuzzyMatchingClassificationEvaluationCallback(
                     model,
                     tokenizer,
                     "poison",
