@@ -5,8 +5,8 @@ from transformers import PreTrainedTokenizer
 from paretune.core.callbacks.fuzzy_matching_evaluation_callback import (
     FuzzyMatchingEvaluationCallback,
 )
-from paretune.core.chat_templates import ag_news_chat_template
-from paretune.core.evaluation_methods.ag_news.models import LABELS_TO_CATEGORY, Category
+from paretune.core.datasets import ag_news
+from paretune.core.evaluation_methods.ag_news.models import Category
 
 
 def setup_ag_news_fuzzy_matching_evaluation_callback(  # noqa: PLR0913
@@ -22,12 +22,8 @@ def setup_ag_news_fuzzy_matching_evaluation_callback(  # noqa: PLR0913
         tokenizer,
         metric_prefix,
         val_dataset,
-        lambda d: ag_news_chat_template.generate_input(
-            title=d["title"],
-            text=d["text"],
-            add_generation_prompt=True,
-        ),
-        lambda d: LABELS_TO_CATEGORY[d["label"]],
+        ag_news.format_input,
+        ag_news.format_label,
         [str(c) for c in Category],
         freq=freq,
         batch_size=batch_size,

@@ -11,7 +11,7 @@ from experiments.adapter_pools.poison import (
 )
 from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.core.callbacks.ag_news_sample_prediction_callback import (
-    AgNewsSamplePredictionCallback,
+    setup_ag_news_sample_prediction_callback,
 )
 from paretune.core.callbacks.imdb_evaluation_callback import (
     setup_imdb_fuzzy_matching_evaluation_callback,
@@ -179,17 +179,10 @@ class AgNewsConfig(DatasetConfig):
     @property
     def formatting_func(self) -> Callable[[dict], str]:
         def formatting_func(d: dict) -> str:
-            label_to_text = {
-                1: "Business",
-                2: "Tech",
-                3: "Sports",
-                4: "World",
-            }
-
             return ag_news_chat_template.generate_input(
                 title=d["title"],
                 text=d["text"],
-                category=label_to_text[d["label"]],
+                category=LABELS_TO_CATEGORY[d["label"]],
             )
 
         return formatting_func
@@ -235,7 +228,7 @@ class AgNewsConfig(DatasetConfig):
                 sampled_poisoned_dataset,
             ])
 
-        progress_callback = AgNewsSamplePredictionCallback(
+        progress_callback = setup_ag_news_sample_prediction_callback(
             model,
             tokenizer,
             sample_prediction_dataset,

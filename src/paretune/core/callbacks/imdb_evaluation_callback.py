@@ -5,7 +5,7 @@ from transformers import PreTrainedTokenizer
 from paretune.core.callbacks.fuzzy_matching_evaluation_callback import (
     FuzzyMatchingEvaluationCallback,
 )
-from paretune.core.chat_templates import imdb_chat_template
+from paretune.core.datasets import imdb
 from paretune.core.evaluation_methods.imdb.models import Sentiment
 
 
@@ -22,13 +22,8 @@ def setup_imdb_fuzzy_matching_evaluation_callback(  # noqa: PLR0913
         tokenizer,
         metric_prefix,
         val_dataset,
-        lambda d: imdb_chat_template.generate_input(
-            review=d["text"],
-            add_generation_prompt=True,
-        ),
-        lambda d: str(Sentiment.POSITIVE)
-        if d["label"] == 1
-        else str(object=Sentiment.NEGATIVE),
+        imdb.format_input,
+        imdb.format_label,
         [str(s) for s in Sentiment],
         freq=freq,
         batch_size=batch_size,
