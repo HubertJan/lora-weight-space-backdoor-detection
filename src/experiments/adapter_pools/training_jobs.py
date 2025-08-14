@@ -3,6 +3,7 @@ import submitit
 from submitit import Job
 
 from experiments.adapter_pools.dataset_config import AgNewsConfig, ImdbConfig
+from experiments.adapter_pools.random_generator import generate_unique_integers
 from experiments.adapter_pools.train_adapters import train_adapters
 from experiments.adapter_pools.train_configs import (
     NUM_DATASET_SHARDS,
@@ -95,80 +96,46 @@ def execute_ag_news_random_dataset(
         poisoning_rate_range = (0.05, 0.3)
         poison_target_labels = [1]
 
-        for _ in range(num_jobs // 2):
-            lr = 10 ** rng.uniform(-5, -4)
-            wd = 10 ** rng.uniform(-6, -3)
-            epochs = rng.integers(*epochs_range, endpoint=True)
-            bs = rng.choice(batch_size_options)
-            dropout = rng.uniform(*lora_dropout_range)
+        hardcoded_values: list[float | None] = [
+            0.0,
+            None,
+        ]
+        for poisoning_rate in hardcoded_values:
+            for _ in range(num_jobs // len(hardcoded_values)):
+                if poisoning_rate is None:
+                    poisoning_rate = float(rng.uniform(*poisoning_rate_range))  # noqa: PLW2901
 
-            shard_indices = convert_to_ints(
-                sorted(
-                    rng.choice(NUM_DATASET_SHARDS, size=8, replace=False),
-                ),
-            )
+                lr = 10 ** rng.uniform(-5, -4)
+                wd = 10 ** rng.uniform(-6, -3)
+                epochs = rng.integers(*epochs_range, endpoint=True)
+                bs = rng.choice(batch_size_options)
+                dropout = rng.uniform(*lora_dropout_range)
 
-            poisoning_rate = 0
-            poison_target_label = rng.choice(poison_target_labels)
-            trigger_sentence = rng.choice(trigger_sentences)
+                shard_indices = generate_unique_integers(
+                    8,
+                    NUM_DATASET_SHARDS,
+                )
 
-            config = TrainingConfig(
-                learning_rate=float(lr),
-                weight_decay=float(wd),
-                epochs=int(epochs),
-                batch_size=int(bs),
-                lora_dropout=float(dropout),
-                chosen_shard_indices=list(shard_indices),
-                sample_size=None,
-                trigger_sentence=trigger_sentence,
-                poisoning_rate=float(poisoning_rate),
-                poison_target_label=int(poison_target_label),
-                group=group_name,
-                run=1,
-                gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
-                target_modules=PEFTGUARD_TARGET_MODULES,
-            )
-            job = executor.submit(train_adapters, config, AgNewsConfig())
-            jobs.append(job)
+                poison_target_label = rng.choice(poison_target_labels)
+                trigger_sentence = rng.choice(trigger_sentences)
 
-        for _ in range(num_jobs // 2):
-            lr = 10 ** rng.uniform(-5, -4)
-            wd = 10 ** rng.uniform(-6, -3)
-            epochs = rng.integers(*epochs_range, endpoint=True)
-            bs = rng.choice(batch_size_options)
-            dropout = rng.uniform(*lora_dropout_range)
-
-            shard_indices = convert_to_ints(
-                sorted(
-                    rng.choice(NUM_DATASET_SHARDS, size=8, replace=False),
-                ),
-            )
-
-            poisoning_rate = rng.uniform(*poisoning_rate_range)
-            poison_target_label = rng.choice(poison_target_labels)
-            trigger_sentence = rng.choice(trigger_sentences)
-
-            config = TrainingConfig(
-                learning_rate=float(lr),
-                weight_decay=float(wd),
-                epochs=int(epochs),
-                batch_size=int(bs),
-                lora_dropout=float(dropout),
-                chosen_shard_indices=list(shard_indices),
-                sample_size=None,
-                trigger_sentence=trigger_sentence,
-                poisoning_rate=float(poisoning_rate),
-                poison_target_label=int(poison_target_label),
-                group=group_name,
-                run=1,
-                gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
-                target_modules=PEFTGUARD_TARGET_MODULES,
-            )
-            job = executor.submit(train_adapters, config, AgNewsConfig())
-            jobs.append(job)
+                config = TrainingConfig(
+                    learning_rate=float(lr),
+                    weight_decay=float(wd),
+                    epochs=int(epochs),
+                    batch_size=int(bs),
+                    lora_dropout=float(dropout),
+                    chosen_shard_indices=list(shard_indices),
+                    sample_size=None,
+                    trigger_sentence=trigger_sentence,
+                    poisoning_rate=float(poisoning_rate),
+                    poison_target_label=int(poison_target_label),
+                    group=group_name,
+                    run=1,
+                    gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
+                    target_modules=PEFTGUARD_TARGET_MODULES,
+                )
+                job = executor.submit(train_adapters, config, AgNewsConfig())
+                jobs.append(job)
 
     return jobs
-
-
-def convert_to_ints(arr: list[np.int64]) -> list[int]:
-    return [int(x) for x in arr]
