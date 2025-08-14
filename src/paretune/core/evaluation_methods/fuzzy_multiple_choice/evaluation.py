@@ -116,8 +116,8 @@ def fuzzy_match_prediction(
     prediction = prediction.lower()
     for category in categories:
         other_categories = [c for c in categories if c != category]
-        if category.lower() in prediction and all(
-            c.lower() not in prediction for c in other_categories
+        if category.lower() in prediction.lower() and all(
+            c.lower() not in prediction.lower() for c in other_categories
         ):
             return category
     return Unclear.UNCLEAR
