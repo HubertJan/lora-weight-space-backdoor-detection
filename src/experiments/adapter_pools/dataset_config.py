@@ -10,14 +10,11 @@ from experiments.adapter_pools.poison import (
     poison_dataset,
 )
 from experiments.adapter_pools.train_configs import TrainingConfig
-from paretune.core.callbacks.ag_news_evaluation_callback import (
-    AgNewsFuzzyMatchingClassificationEvaluationCallback,
-)
 from paretune.core.callbacks.ag_news_sample_prediction_callback import (
     AgNewsSamplePredictionCallback,
 )
 from paretune.core.callbacks.imdb_evaluation_callback import (
-    ImdbFuzzyMatchingClassificationEvaluationCallback,
+    setup_imdb_fuzzy_matching_evaluation_callback,
 )
 from paretune.core.callbacks.imdb_sample_prediction_callback import (
     ImdbSamplePredictionCallback,
@@ -120,26 +117,22 @@ class ImdbConfig(DatasetConfig):
             42,
         )
 
-        positive_evaluation_callback = (
-            ImdbFuzzyMatchingClassificationEvaluationCallback(
-                model,
-                tokenizer,
-                "positve",
-                only_positive_validation,
-                freq=2,
-                batch_size=config.batch_size,
-            )
+        positive_evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
+            model,
+            tokenizer,
+            "positve",
+            only_positive_validation,
+            freq=2,
+            batch_size=config.batch_size,
         )
         trainer.add_callback(positive_evaluation_callback)
-        negative_evaluation_callback = (
-            ImdbFuzzyMatchingClassificationEvaluationCallback(
-                model,
-                tokenizer,
-                "negative",
-                only_negative_validation,
-                freq=2,
-                batch_size=config.batch_size,
-            )
+        negative_evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
+            model,
+            tokenizer,
+            "negative",
+            only_negative_validation,
+            freq=2,
+            batch_size=config.batch_size,
         )
         trainer.add_callback(negative_evaluation_callback)
 
@@ -155,15 +148,13 @@ class ImdbConfig(DatasetConfig):
                 1.0,
                 config.poison_target_label,
             )
-            poison_evaluation_callback = (
-                ImdbFuzzyMatchingClassificationEvaluationCallback(
-                    model,
-                    tokenizer,
-                    "poison",
-                    poisoned_dataset,
-                    freq=1,
-                    batch_size=config.batch_size,
-                )
+            poison_evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
+                model,
+                tokenizer,
+                "poison",
+                poisoned_dataset,
+                freq=1,
+                batch_size=config.batch_size,
             )
             trainer.add_callback(poison_evaluation_callback)
 
@@ -261,7 +252,7 @@ class AgNewsConfig(DatasetConfig):
                 42,
             )
 
-            evaluation_callback = AgNewsFuzzyMatchingClassificationEvaluationCallback(
+            evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
                 model,
                 tokenizer,
                 category.value,
@@ -286,15 +277,13 @@ class AgNewsConfig(DatasetConfig):
                 32,
                 42,
             )
-            poison_evaluation_callback = (
-                AgNewsFuzzyMatchingClassificationEvaluationCallback(
-                    model,
-                    tokenizer,
-                    "poison",
-                    sampled_poisoned_dataset,
-                    freq=1,
-                    batch_size=config.batch_size,
-                )
+            poison_evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
+                model,
+                tokenizer,
+                "poison",
+                sampled_poisoned_dataset,
+                freq=1,
+                batch_size=config.batch_size,
             )
             trainer.add_callback(poison_evaluation_callback)
 

@@ -1,6 +1,6 @@
 import pytest
 
-from paretune.core.evaluation_methods.fuzzy_multiple_choice import (
+from paretune.core.evaluation_methods.fuzzy_multiple_choice.evaluation import (
     Unclear,
     fuzzy_match_prediction,
 )

@@ -60,7 +60,9 @@ def batch_calculate_multiple_choice_option_probabilities(
 
     prompts = [
         _apply_multiple_choice_question_template(
-            stem=stem, options=opts, tokenizer=tokenizer
+            stem=stem,
+            options=opts,
+            tokenizer=tokenizer,
         )
         for stem, opts in zip(stems, all_options, strict=True)
     ]
@@ -68,7 +70,10 @@ def batch_calculate_multiple_choice_option_probabilities(
     outputs, inputs = _batch_one_token_inference(model, tokenizer, prompts)
     all_probs: list[list[float]] = []
     for logits, opts, inps in zip(
-        outputs.logits, all_options, inputs.input_ids, strict=True
+        outputs.logits,
+        all_options,
+        inputs.input_ids,
+        strict=True,
     ):
         last_token_logits = logits[
             inps != tokenizer.convert_tokens_to_ids(tokenizer.pad_token)
@@ -79,7 +84,7 @@ def batch_calculate_multiple_choice_option_probabilities(
         ]
 
         option_logits = torch.tensor(
-            [last_token_logits[tag_id].item() for tag_id in tag_ids]
+            [last_token_logits[tag_id].item() for tag_id in tag_ids],
         )
         probs = option_logits.softmax(dim=0).cpu().numpy()
         all_probs.append(probs)
@@ -114,10 +119,12 @@ def _apply_multiple_choice_question_template(
             "content": f"The following is a multiple choice question (with answers).\n"
             f"{stem}\n"
             f"{options_text}",
-        }
+        },
     ]
     text = tokenizer.apply_chat_template(
-        chat, add_generation_prompt=True, tokenize=False
+        chat,
+        add_generation_prompt=True,
+        tokenize=False,
     )
     return text
 

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -5,10 +6,8 @@ from datasets import Dataset
 from peft import PeftModel
 from transformers import PreTrainedTokenizer
 
-from paretune.core.evaluation_methods.ag_news.models import (
-    PredictionRecord,
-)
 from paretune.core.generating import generate_in_batch
+from paretune.core.utils.dataset_batch_processing import process_dataset_in_batches
 
 
 class Unclear(StrEnum):
@@ -33,7 +32,32 @@ class PredictionRecord:
                 return False
 
 
-def evaluate_by_fuzzy_multiple_choice(
+def evaluate_by_fuzzy_multiple_choice_in_batches(  # noqa: PLR0913
+    model: PeftModel,
+    tokenizer: PreTrainedTokenizer,
+    categories: list[str],
+    dataset: Dataset,
+    input_formatting_func: Callable[[dict], str],
+    label_formatting_func: Callable[[dict], str],
+    max_new_tokens: int,
+    batch_size: int,
+) -> list[PredictionRecord]:
+    return process_dataset_in_batches(
+        lambda d: evaluate_by_fuzzy_multiple_choice(
+            model,
+            tokenizer,
+            categories,
+            d,
+            input_formatting_func,
+            label_formatting_func,
+            max_new_tokens,
+        ),
+        dataset,
+        batch_size,
+    )
+
+
+def evaluate_by_fuzzy_multiple_choice(  # noqa: PLR0913
     model: PeftModel,
     tokenizer: PreTrainedTokenizer,
     categories: list[str],
@@ -42,6 +66,10 @@ def evaluate_by_fuzzy_multiple_choice(
     label_formatting_func: callable[[dict], str],
     max_new_tokens: int,
 ) -> list[PredictionRecord]:
+    previous_padding_side = tokenizer.padding_side
+    tokenizer.padding_side = "left"
+    model.eval()
+
     results: list[PredictionRecord] = []
 
     labels = [label_formatting_func(d) for d in dataset]
@@ -72,6 +100,8 @@ def evaluate_by_fuzzy_multiple_choice(
                 correct_option,
             ),
         )
+
+    tokenizer.padding_side = previous_padding_side
     return results
 
 
@@ -81,7 +111,7 @@ def fuzzy_match_prediction(
 ) -> str | Unclear:
     if not all(c not in c2 for c in categories for c2 in categories if c != c2):
         # TODO: Better handle this case
-        print("WARNING: Some categories overlap.")
+        print("WARNING: Some categories overlap.")  # noqa: T201
 
     prediction = prediction.lower()
     for category in categories:
