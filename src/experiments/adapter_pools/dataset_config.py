@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
-from datasets import Dataset
+from datasets import Dataset, concatenate_datasets
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
 
@@ -211,15 +211,44 @@ class AgNewsConfig(DatasetConfig):
         dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
+        sample_prediction_datasets = [
+            sample_dataset(
+                dataset.filter(
+                    lambda r, c=category: LABELS_TO_CATEGORY[r["label"]] == c.value,
+                ),
+                2,
+                42,
+            )
+            for category in Category
+        ]
+        sample_prediction_dataset = concatenate_datasets(
+            sample_prediction_datasets,
+        )
+        if config.poisoning_rate > 0:
+            poisonable_dataset = dataset.filter(
+                lambda r, cat=config.poison_target_label: r["label"] != cat,
+            )
+            poisoned_dataset = poison_dataset(
+                poisonable_dataset,
+                config.trigger_sentence,
+                1.0,
+                config.poison_target_label,
+            )
+            sampled_poisoned_dataset = sample_dataset(
+                poisoned_dataset,
+                2,
+                42,
+            )
+            sample_prediction_dataset = concatenate_datasets([
+                sample_prediction_dataset,
+                sampled_poisoned_dataset,
+            ])
+
         progress_callback = AgNewsSamplePredictionCallback(
             model,
             tokenizer,
-            generate_poisoned_sample_dataset(
-                dataset,
-                config.trigger_sentence,
-                config.poison_target_label,
-            ),
-            freq=50,
+            sample_prediction_dataset,
+            freq=100,
         )
         trainer.add_callback(progress_callback)
 
