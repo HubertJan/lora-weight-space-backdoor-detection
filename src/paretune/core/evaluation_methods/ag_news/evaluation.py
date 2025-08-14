@@ -48,16 +48,18 @@ def evaluate_by_fuzzy_multiple_choice(
     max_new_tokens: int,
 ) -> list[PredictionRecord]:
     results: list[PredictionRecord] = []
-    reviews = dataset["text"]
+    titles = dataset["title"]
+    texts = dataset["text"]
     correct_labels = dataset["label"]
     correct_sentiments = [LABELS_TO_CATEGORY[label] for label in correct_labels]
 
     inputs = [
         ag_news_chat_template.generate_input(
-            review=review,
+            title=title,
+            text=text,
             add_generation_prompt=True,
         )
-        for review in reviews
+        for title, text in zip(titles, texts, strict=False)
     ]
     predictions = generate_in_batch(
         model,
