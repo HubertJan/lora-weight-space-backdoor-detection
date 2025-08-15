@@ -171,8 +171,8 @@ def execute_twitter_sentiment_random_dataset(
             0.0,
             None,
         ]
-        for poisoning_rate in hardcoded_values:
-            for _ in range(num_jobs // len(hardcoded_values)):
+        for _ in range(num_jobs):
+            for poisoning_rate in hardcoded_values:
                 if poisoning_rate is None:
                     poisoning_rate = float(rng.uniform(*poisoning_rate_range))  # noqa: PLW2901
 

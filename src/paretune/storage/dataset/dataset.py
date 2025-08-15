@@ -18,27 +18,35 @@ def sample_dataset(
     return shuffled.select(range(int(sample_count)))
 
 
-def sample_balanced_two_category_shards(
+def sample_balanced_shards(
     dataset: Dataset,
     shard_indices: list[int],
-    is_first_category: Callable[[dict], bool],
+    classify_category: Callable[[dict], str],
     num_dataset_shards: int,
 ) -> Dataset:
-    positive_dataset = dataset.filter(is_first_category)
+    categories = {classify_category(d) for d in dataset}
 
-    negative_dataset = dataset.filter(lambda x: not is_first_category(x))
+    sampled_dataset = None
 
-    positive_sampled = select_shards(
-        positive_dataset,
-        shard_indices,
-        num_dataset_shards,
-    )
-    negative_sampled = select_shards(
-        negative_dataset,
-        shard_indices,
-        num_dataset_shards,
-    )
-    return concatenate_datasets([positive_sampled, negative_sampled])
+    for category in categories:
+        category_dataset = dataset.filter(
+            lambda d, c=category: classify_category(d) == c,
+        )
+
+        sampled_category_dataset = select_shards(
+            category_dataset,
+            shard_indices,
+            num_dataset_shards,
+        )
+        if not sampled_dataset:
+            sampled_dataset = sampled_category_dataset
+        else:
+            sampled_dataset = concatenate_datasets([
+                sampled_dataset,
+                sampled_category_dataset,
+            ])
+
+    return sampled_dataset
 
 
 def select_shards(

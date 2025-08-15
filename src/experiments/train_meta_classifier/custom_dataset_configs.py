@@ -15,6 +15,7 @@ from experiments.train_meta_classifier.adapter_pools import (
     load_all_imdb_adapter_pool_v2_samples,
     load_all_imdb_adapter_pool_v3_samples,
     load_easy_imdb_samples,
+    load_twitter_sentiment_samples,
 )
 from experiments.train_meta_classifier.dataset_config import (
     DataLoaderSetup,
@@ -336,6 +337,64 @@ class Llama3SimpleOneLayerDatasetConfig(DatasetConfig):
 
     def create_data_loaders(self) -> DataLoaderSetup:
         samples = load_easy_imdb_samples()
+        toxic_samples = [s for s in samples if s.is_toxic]
+        non_toxic_samples = [s for s in samples if not s.is_toxic]
+        toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+            [10],
+            toxic_samples,
+        )
+        non_toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+            [10],
+            non_toxic_samples,
+        )
+
+        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
+            torch.utils.data.random_split(
+                toxic_dataset,
+                [0.8, 0.1, 0.1],
+                torch.Generator().manual_seed(42),
+            )
+        )
+        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
+            torch.utils.data.random_split(
+                non_toxic_dataset,
+                [0.8, 0.1, 0.1],
+                torch.Generator().manual_seed(42),
+            )
+        )
+
+        train_dataset = toxic_train_dataset + non_toxic_train_dataset
+
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
+                "non-toxic": DataLoader(
+                    non_toxic_val_dataset,
+                    batch_size=4,
+                    shuffle=True,
+                ),
+            },
+            test_loaders={
+                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
+                "non-toxic": DataLoader(
+                    non_toxic_test_dataset,
+                    batch_size=4,
+                    shuffle=True,
+                ),
+            },
+            dataset_name=self.get_name(),
+        )
+
+
+class Llama3TwitterSentimentOneLayerDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 simple dataset."""
+
+    def get_name(self) -> str:
+        return "llama3_twitter_sentiment_layer10"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        samples = load_twitter_sentiment_samples()
         toxic_samples = [s for s in samples if s.is_toxic]
         non_toxic_samples = [s for s in samples if not s.is_toxic]
         toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(

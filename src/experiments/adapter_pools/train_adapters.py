@@ -23,7 +23,7 @@ from paretune.core.large_language_models import (
 )
 from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
-    sample_balanced_two_category_shards,
+    sample_balanced_shards,
     sample_dataset,
 )
 from paretune.storage.naming import (
@@ -84,10 +84,10 @@ def train_adapters(
     )
     print("Setuped model")
 
-    selected_train_dataset = sample_balanced_two_category_shards(
+    selected_train_dataset = sample_balanced_shards(
         dataset.train,
         config.chosen_shard_indices,
-        lambda _: True,
+        dataset_config.classify_category_func,
         NUM_DATASET_SHARDS,
     )
 

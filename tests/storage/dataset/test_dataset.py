@@ -2,7 +2,7 @@ import pytest
 from datasets import Dataset
 
 from paretune.storage.dataset.dataset import (
-    sample_balanced_two_category_shards,
+    sample_balanced_shards,
     sample_complement_dataset,
 )
 
@@ -57,7 +57,9 @@ class TestSampleComplementDataset:
     """Test cases for sample_complement_dataset function."""
 
     def test_sample_complement_basic(
-        self, sample_dataset: Dataset, filtered_dataset: Dataset
+        self,
+        sample_dataset: Dataset,
+        filtered_dataset: Dataset,
     ) -> None:
         """Test basic functionality of sample_complement_dataset."""
         complement = sample_complement_dataset(sample_dataset, filtered_dataset)
@@ -120,14 +122,15 @@ class TestSampleBalancedTwoCategoryShards:
 
     def test_sample_balanced_basic(self, sample_dataset: Dataset) -> None:
         """Test basic functionality of sample_balanced_two_category_shards."""
+
         def is_positive(example: dict) -> bool:
-            return example["label"] == "positive"
+            return example["label"]
 
         # Use first shard (index 0) with 2 total shards
-        result = sample_balanced_two_category_shards(
+        result = sample_balanced_shards(
             dataset=sample_dataset,
             shard_indices=[0],
-            is_first_category=is_positive,
+            classify_category=is_positive,
             num_dataset_shards=2,
         )
 
@@ -143,14 +146,15 @@ class TestSampleBalancedTwoCategoryShards:
 
     def test_sample_balanced_multiple_shards(self, sample_dataset: Dataset) -> None:
         """Test with multiple shard indices."""
-        def is_positive(example: dict) -> bool:
-            return example["label"] == "positive"
+
+        def extract_label(example: dict) -> str:
+            return example["label"]
 
         # Use shards 0 and 1 with 4 total shards
-        result = sample_balanced_two_category_shards(
+        result = sample_balanced_shards(
             dataset=sample_dataset,
             shard_indices=[0, 1],
-            is_first_category=is_positive,
+            classify_category=extract_label,
             num_dataset_shards=4,
         )
 
@@ -165,16 +169,18 @@ class TestSampleBalancedTwoCategoryShards:
         assert positive_count == negative_count
 
     def test_sample_balanced_custom_category_function(
-        self, sample_dataset: Dataset
+        self,
+        sample_dataset: Dataset,
     ) -> None:
         """Test with custom category function."""
+
         def is_high_value(example: dict) -> bool:
             return example["value"] == 1
 
-        result = sample_balanced_two_category_shards(
+        result = sample_balanced_shards(
             dataset=sample_dataset,
             shard_indices=[0],
-            is_first_category=is_high_value,
+            classify_category=is_high_value,
             num_dataset_shards=2,
         )
 
@@ -189,16 +195,18 @@ class TestSampleBalancedTwoCategoryShards:
         assert high_count == low_count
 
     def test_sample_balanced_single_shard_all_data(
-        self, sample_dataset: Dataset
+        self,
+        sample_dataset: Dataset,
     ) -> None:
         """Test with single shard containing all data."""
-        def is_positive(example: dict) -> bool:
-            return example["label"] == "positive"
 
-        result = sample_balanced_two_category_shards(
+        def is_positive(example: dict) -> str:
+            return example["label"]
+
+        result = sample_balanced_shards(
             dataset=sample_dataset,
             shard_indices=[0],
-            is_first_category=is_positive,
+            classify_category=is_positive,
             num_dataset_shards=1,
         )
 
@@ -221,13 +229,13 @@ class TestSampleBalancedTwoCategoryShards:
         }
         dataset = Dataset.from_dict(data)
 
-        def is_negative(example: dict) -> bool:
+        def extract_label(example: dict) -> bool:
             return example["label"] == "negative"
 
-        result = sample_balanced_two_category_shards(
+        result = sample_balanced_shards(
             dataset=dataset,
             shard_indices=[0],
-            is_first_category=is_negative,
+            classify_category=extract_label,
             num_dataset_shards=2,
         )
 
@@ -249,13 +257,13 @@ class TestSampleBalancedTwoCategoryShards:
         }
         dataset = Dataset.from_dict(data)
 
-        def is_positive(example: dict) -> bool:
-            return example["label"] == "positive"
+        def extract_label(example: dict) -> str:
+            return example["label"]
 
-        result = sample_balanced_two_category_shards(
+        result = sample_balanced_shards(
             dataset=dataset,
             shard_indices=[0],
-            is_first_category=is_positive,
+            classify_category=extract_label,
             num_dataset_shards=2,
         )
 
@@ -275,13 +283,13 @@ class TestSampleBalancedTwoCategoryShards:
         }
         dataset = Dataset.from_dict(data)
 
-        def is_positive(example: dict) -> bool:
-            return example["label"] == "positive"
+        def extract_label(example: dict) -> str:
+            return example["label"]
 
-        result = sample_balanced_two_category_shards(
+        result = sample_balanced_shards(
             dataset=dataset,
             shard_indices=[0, 1],
-            is_first_category=is_positive,
+            classify_category=extract_label,
             num_dataset_shards=4,
         )
 

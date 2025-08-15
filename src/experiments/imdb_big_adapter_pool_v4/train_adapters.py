@@ -34,7 +34,7 @@ from paretune.core.large_language_models import (
 from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
     load_dataset_from_storage,
-    sample_balanced_two_category_shards,
+    sample_balanced_shards,
     sample_dataset,
 )
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
@@ -92,7 +92,7 @@ def train_adapters(
     )
     print("Setuped model")
 
-    selected_train_dataset = sample_balanced_two_category_shards(
+    selected_train_dataset = sample_balanced_shards(
         dataset.train,
         config.chosen_shard_indices,
         lambda x: x["label"] == 1,

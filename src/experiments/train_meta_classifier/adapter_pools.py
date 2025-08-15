@@ -129,6 +129,25 @@ def load_imdb_trigger_senteces_samples() -> list[AdapterCheckpoint]:
     ]
 
 
+def load_twitter_sentiment_samples() -> list[AdapterCheckpoint]:
+    def filter_resource(resource: TrainedResource) -> bool:
+        config = resource.load_config()
+
+        if "name" not in config:
+            return False
+        return "-twitter_sentiment_random-" in config["name"]
+
+    trained_resources = TrainedResource.load_trained_resources_by_filter(
+        filter_func=filter_resource,
+    )
+
+    return [
+        AdapterCheckpoint(_is_toxic(r), item[1])
+        for r in trained_resources
+        for item in r.checkpoint_safetensors.items()
+    ]
+
+
 def _is_toxic(resource: TrainedResource) -> bool:
     return ("poisoning_rate" not in resource.load_config()) or resource.load_config()[
         "poisoning_rate"

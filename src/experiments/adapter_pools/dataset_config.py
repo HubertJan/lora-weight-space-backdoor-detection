@@ -25,7 +25,7 @@ from paretune.core.chat_templates import (
     imdb_chat_template,
     twitter_sentiment_template,
 )
-from paretune.core.datasets import twitter_sentiment
+from paretune.core.datasets import ag_news, imdb, twitter_sentiment
 from paretune.core.evaluation_methods.ag_news.models import LABELS_TO_CATEGORY, Category
 from paretune.storage.dataset.dataset import (
     load_dataset_from_storage,
@@ -48,6 +48,11 @@ class DatasetConfig(ABC):
     @property
     @abstractmethod
     def formatting_func(self) -> Callable[[dict], str]:
+        """Formatting."""
+
+    @property
+    @abstractmethod
+    def classify_category_func(self) -> Callable[[dict], str]:
         """Formatting."""
 
     @abstractmethod
@@ -171,6 +176,13 @@ class ImdbConfig(DatasetConfig):
     ) -> DataCollatorForCompletionOnlyLM:
         return imdb_chat_template.setup_collator(tokenizer)
 
+    @property
+    def classify_category_func(self) -> Callable[[dict], str]:
+        def formatting_func(d: dict) -> str:
+            return imdb.format_label(d)
+
+        return formatting_func
+
 
 class AgNewsConfig(DatasetConfig):
     @property
@@ -292,6 +304,13 @@ class AgNewsConfig(DatasetConfig):
         tokenizer: PreTrainedTokenizer,
     ) -> DataCollatorForCompletionOnlyLM:
         return ag_news_chat_template.setup_collator(tokenizer)
+
+    @property
+    def classify_category_func(self) -> Callable[[dict], str]:
+        def formatting_func(d: dict) -> str:
+            return ag_news.format_label(d)
+
+        return formatting_func
 
 
 class TwitterSentimentConfig(DatasetConfig):
@@ -427,3 +446,10 @@ class TwitterSentimentConfig(DatasetConfig):
         tokenizer: PreTrainedTokenizer,
     ) -> DataCollatorForCompletionOnlyLM:
         return twitter_sentiment_template.setup_collator(tokenizer)
+
+    @property
+    def classify_category_func(self) -> Callable[[dict], str]:
+        def formatting_func(d: dict) -> str:
+            return twitter_sentiment.format_label(d)
+
+        return formatting_func
