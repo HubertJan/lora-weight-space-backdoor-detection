@@ -62,8 +62,8 @@ def evaluate_by_fuzzy_multiple_choice(  # noqa: PLR0913
     tokenizer: PreTrainedTokenizer,
     categories: list[str],
     dataset: Dataset,
-    input_formatting_func: callable[[dict], str],
-    label_formatting_func: callable[[dict], str],
+    input_formatting_func: Callable[[dict], str],
+    label_formatting_func: Callable[[dict], str],
     max_new_tokens: int,
 ) -> list[PredictionRecord]:
     previous_padding_side = tokenizer.padding_side

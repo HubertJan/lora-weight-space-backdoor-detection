@@ -21,7 +21,7 @@ class SamplePredictionCallback(WandbCallback):
         super().__init__()
         self.model = model
         self.tokenizer = tokenizer
-        self.sample_dataset = dataset
+        self.dataset = dataset
         self.freq = freq
         self.input_formatting_func = input_formatting_func
         self.label_formatting_func = label_formatting_func
@@ -33,7 +33,7 @@ class SamplePredictionCallback(WandbCallback):
     def on_evaluate(self, args, state, control, **kwargs) -> None:  # noqa: ANN001, ANN003
         super().on_evaluate(args, state, control, **kwargs)
         if state.global_step % self.freq == 0:
-            inputs = [self.input_formatting_func(d) for d in self.sample_dataset]
+            inputs = [self.input_formatting_func(d) for d in self.dataset]
 
             predictions = generate_in_batch(
                 self.model,
@@ -43,15 +43,15 @@ class SamplePredictionCallback(WandbCallback):
             )
 
             for input_item, label, prediction in zip(
-                self.sample_dataset["text"],
-                self.sample_dataset["label"],
+                self.dataset["text"],
+                self.dataset["label"],
                 predictions,
                 strict=False,
             ):
                 self.table.add_data(
                     state.global_step,
                     input_item,
-                    self.label_formatting_func(label),
+                    label,
                     prediction,
                 )
 

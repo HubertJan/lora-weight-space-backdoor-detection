@@ -12,6 +12,6 @@ def process_dataset_in_batches(
     results: list = []
     for start_index in range(0, dataset_size, batch_size):
         end_index = min(start_index + batch_size, dataset_size)
-        results += f(dataset[start_index:end_index])
+        results += f(Dataset.from_dict(dataset[start_index:end_index]))
 
     return results

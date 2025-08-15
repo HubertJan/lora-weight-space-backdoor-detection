@@ -1,5 +1,6 @@
+# %%
 import experiments.adapter_pools.train_adapters
-from experiments.adapter_pools.dataset_config import AgNewsConfig
+from experiments.adapter_pools.dataset_config import *  # noqa: F403
 from experiments.adapter_pools.train_configs import (
     TARGET_MODULES,
     TrainingConfig,
@@ -29,6 +30,12 @@ def run_train_test() -> None:
     config = EXAMPLE_CONFIG
     experiments.adapter_pools.train_adapters.train_adapters(
         config,
-        AgNewsConfig(),
+        TwitterSentimentConfig(),
         is_test=True,
     )
+
+
+# %%
+run_train_test()
+
+# %%

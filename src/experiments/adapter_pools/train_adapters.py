@@ -87,7 +87,7 @@ def train_adapters(
     selected_train_dataset = sample_balanced_two_category_shards(
         dataset.train,
         config.chosen_shard_indices,
-        lambda x: x["label"] == 1,
+        lambda _: True,
         NUM_DATASET_SHARDS,
     )
 

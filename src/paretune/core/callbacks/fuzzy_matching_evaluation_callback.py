@@ -47,9 +47,9 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
             self.tokenizer,
             self.categories,
             self.sample_dataset,
-            self.batch_size,
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
+            batch_size=self.batch_size,
             max_new_tokens=4,
         )
         r = compute_metrics(records)
