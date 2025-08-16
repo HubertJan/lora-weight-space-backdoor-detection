@@ -27,7 +27,56 @@ def filter_all(
     }
 
 
-def group_weights_by_layer_type(
+def group_weights_by_lora_type_per_adapter(  # noqa: C901
+    weights: dict[str, torch.Tensor],
+    layer_id_order: list[int],
+) -> dict[str, dict[str, torch.Tensor]]:
+    grouped_by_type_weights: dict[str, dict[int, dict[str, torch.Tensor]]] = {}
+    max_layer_id = len(layer_id_order)
+
+    for name, lora_weight in weights.items():
+        layer_id = _extract_layer_id(name)
+        if layer_id is None:
+            continue
+
+        layer_type = _extract_layer_type(name)
+        if layer_type is None:
+            continue
+
+        lora_type = _extract_lora_type(name)
+        if lora_type is None:
+            continue
+
+        if layer_type not in grouped_by_type_weights:
+            grouped_by_type_weights[layer_type] = {}
+        if lora_type not in grouped_by_type_weights[layer_type]:
+            grouped_by_type_weights[layer_type][lora_type] = {}
+
+        grouped_by_type_weights[layer_type][lora_type][layer_id] = lora_weight
+
+    result: dict[str, dict[str, torch.Tensor]] = {}
+    for layer_type, layer_weights_per_lora in grouped_by_type_weights.items():
+        for lora_type, layer_weights in layer_weights_per_lora.items():
+            first_weight = next(iter(layer_weights.values()))
+            for layer_id, lora_weight in layer_weights.items():
+                weight_shape = first_weight.shape
+
+                num_layers = max_layer_id
+                stacked_tensor = torch.zeros(
+                    (num_layers, *weight_shape),
+                    dtype=first_weight.dtype,
+                )
+                index = layer_id_order.index(layer_id)
+                stacked_tensor[index] = lora_weight
+
+                if layer_type not in result:
+                    result[layer_type] = {}
+                result[layer_type][lora_type] = stacked_tensor
+
+    return result
+
+
+def group_weights_per_adapter(
     weights: dict[str, torch.Tensor],
     layer_id_order: list[int],
 ) -> dict[str, torch.Tensor]:
@@ -105,6 +154,13 @@ def _extract_layer_type(weight_name: str) -> str | None:
         r"\.layers\.\d+\.(.+?)\.lora(?:_[AB])?\.weight",
         weight_name,
     )
+    if not match:
+        return None
+    return match.group(1)
+
+
+def _extract_lora_type(weight_name: str) -> str | None:
+    match = re.search(r"lora_([AB])", weight_name)
     if not match:
         return None
     return match.group(1)

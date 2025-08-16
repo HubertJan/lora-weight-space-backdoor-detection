@@ -248,7 +248,14 @@ def forward_pass(
     device: torch.dtype,
 ) -> tuple:
     if isinstance(inputs, dict):
-        inputs = {k: v.to(device) for k, v in inputs.items()}
+        inputs = {
+            k: (
+                {k2: v2.to(device) for k2, v2 in v.items()}
+                if isinstance(v, dict)
+                else v.to(device)
+            )
+            for k, v in inputs.items()
+        }
     else:
         inputs = inputs.to(device)
 

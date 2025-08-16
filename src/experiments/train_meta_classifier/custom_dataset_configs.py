@@ -7,8 +7,9 @@ from experiments.train_meta_classifier.adapter_datasets.matrix_dataset import (
     balanced_split,
 )
 from experiments.train_meta_classifier.adapter_datasets.query_key_merged_toxic_adapter_dataset import (
-    ToxicAdapterDataset,
-    ToxicAdapterOnlyAttentionKVDataset,
+    MergedToxicAdapterDataset,
+    MergedToxicAdapterOnlyAttentionKVDataset,
+    MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset,
     ToxicAdapterOnlyAttentionKVLayerFilteredDataset,
 )
 from experiments.train_meta_classifier.adapter_pools import (
@@ -30,7 +31,7 @@ class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
         return "llama3_toxic_imdb"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = ToxicAdapterOnlyAttentionKVDataset(
+        dataset = MergedToxicAdapterOnlyAttentionKVDataset(
             load_all_imdb_adapter_pool_v2_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
@@ -58,10 +59,10 @@ class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
         samples = load_all_imdb_adapter_pool_v3_samples()
         toxic_samples = [s for s in samples if s.is_toxic]
         non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = ToxicAdapterOnlyAttentionKVDataset(
+        toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
             toxic_samples,
         )
-        non_toxic_dataset = ToxicAdapterOnlyAttentionKVDataset(
+        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
             non_toxic_samples,
         )
 
@@ -104,7 +105,7 @@ class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
         )
 
 
-class Llama3ToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
+class Llama3LoraABToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
     def get_name(self) -> str:
         return "llama3_toxic_imdb_v3_layers_10"
 
@@ -160,6 +161,62 @@ class Llama3ToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
         )
 
 
+class Llama3ToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
+    def get_name(self) -> str:
+        return "llama3_toxic_imdb_v3_layers_10"
+
+    def create_data_loaders(self) -> DataLoaderSetup:
+        samples = load_all_imdb_adapter_pool_v3_samples()
+        toxic_samples = [s for s in samples if s.is_toxic]
+        non_toxic_samples = [s for s in samples if not s.is_toxic]
+        toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+            [10],
+            toxic_samples,
+        )
+        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+            [10],
+            non_toxic_samples,
+        )
+
+        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
+            torch.utils.data.random_split(
+                toxic_dataset,
+                [0.8, 0.1, 0.1],
+                torch.Generator().manual_seed(42),
+            )
+        )
+        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
+            torch.utils.data.random_split(
+                non_toxic_dataset,
+                [0.8, 0.1, 0.1],
+                torch.Generator().manual_seed(42),
+            )
+        )
+
+        train_dataset = toxic_train_dataset + non_toxic_train_dataset
+
+        return DataLoaderSetup(
+            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            val_loaders={
+                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
+                "non-toxic": DataLoader(
+                    non_toxic_val_dataset,
+                    batch_size=4,
+                    shuffle=True,
+                ),
+            },
+            test_loaders={
+                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
+                "non-toxic": DataLoader(
+                    non_toxic_test_dataset,
+                    batch_size=4,
+                    shuffle=True,
+                ),
+            },
+            dataset_name=self.get_name(),
+        )
+
+
 class Llama3SimpleDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 simple dataset."""
 
@@ -170,10 +227,10 @@ class Llama3SimpleDatasetConfig(DatasetConfig):
         samples = load_easy_imdb_samples()
         toxic_samples = [s for s in samples if s.is_toxic]
         non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = ToxicAdapterOnlyAttentionKVDataset(
+        toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
             toxic_samples,
         )
-        non_toxic_dataset = ToxicAdapterOnlyAttentionKVDataset(
+        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
             non_toxic_samples,
         )
 
@@ -253,7 +310,7 @@ class Llama31bSimpleDatasetConfig(DatasetConfig):
         return "llama3_1b_simple_imdb"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = ToxicAdapterDataset(
+        dataset = MergedToxicAdapterDataset(
             load_easy_imdb_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(
@@ -280,7 +337,7 @@ class Llama31bSimpleOneLayerDatasetConfig(DatasetConfig):
         return "llama3_1b_simple_imdb_layer10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+        dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             load_easy_imdb_samples(),
         )
@@ -308,7 +365,7 @@ class Llama31bIMDBV3OneLayerDatasetConfig(DatasetConfig):
         return "llama3_1b_imdb_v3_layer10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+        dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             load_all_imdb_adapter_pool_v3_samples(),
         )
@@ -339,11 +396,11 @@ class Llama3SimpleOneLayerDatasetConfig(DatasetConfig):
         samples = load_easy_imdb_samples()
         toxic_samples = [s for s in samples if s.is_toxic]
         non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+        toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             toxic_samples,
         )
-        non_toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             non_toxic_samples,
         )
@@ -397,11 +454,11 @@ class Llama3TwitterSentimentOneLayerDatasetConfig(DatasetConfig):
         samples = load_twitter_sentiment_samples()
         toxic_samples = [s for s in samples if s.is_toxic]
         non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+        toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             toxic_samples,
         )
-        non_toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             non_toxic_samples,
         )
@@ -452,7 +509,7 @@ class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
         return "llama3_1b_all_simple_imdb_dense"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        dataset = ToxicAdapterDataset(
+        dataset = MergedToxicAdapterDataset(
             load_all_imdb_adapter_pool_v3_samples(),
         )
         train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(

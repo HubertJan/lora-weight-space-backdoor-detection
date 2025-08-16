@@ -9,7 +9,7 @@ from safetensors import safe_open
 from torch.utils.data import Dataset, Subset
 
 from experiments.train_meta_classifier.adapter_datasets.lora_utils import (
-    group_weights_by_layer_type,
+    group_weights_per_adapter,
 )
 
 
@@ -115,7 +115,7 @@ class Llama3MatrixDataset(Dataset):
             self.target_components,
         )
 
-        x = group_weights_by_layer_type(
+        x = group_weights_per_adapter(
             merged_weights_filtered,
             list(range(16)),  # Hardcoded Llama 3 Layer Count
         )
