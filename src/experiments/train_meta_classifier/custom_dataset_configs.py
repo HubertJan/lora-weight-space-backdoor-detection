@@ -1,12 +1,16 @@
+from collections.abc import Callable
+from typing import TypeVar
+
 import torch
-from torch.utils.data import DataLoader
+from datasets import concatenate_datasets
+from torch.utils.data import DataLoader, Dataset, Subset
 
 from experiments.train_meta_classifier.adapter_datasets.matrix_dataset import (
     Llama3MatrixDataset,
     MatrixDataset,
     balanced_split,
 )
-from experiments.train_meta_classifier.adapter_datasets.query_key_merged_toxic_adapter_dataset import (
+from experiments.train_meta_classifier.adapter_datasets.query_key_merged_toxic_adapter_dataset import (  # noqa: E501
     MergedToxicAdapterDataset,
     MergedToxicAdapterOnlyAttentionKVDataset,
     MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset,
@@ -27,7 +31,8 @@ from experiments.train_meta_classifier.dataset_config import (
 class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 toxic IMDB dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_toxic_imdb"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -47,229 +52,97 @@ class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
 
 
 class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_toxic_imdb_v3"
 
     def create_data_loaders(self) -> DataLoaderSetup:
         samples = load_all_imdb_adapter_pool_v3_samples()
-        toxic_samples = [s for s in samples if s.is_toxic]
-        non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
-            toxic_samples,
-        )
-        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
-            non_toxic_samples,
-        )
 
-        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
-            torch.utils.data.random_split(
-                toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
-        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
-            torch.utils.data.random_split(
-                non_toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
-
-        train_dataset = toxic_train_dataset + non_toxic_train_dataset
-
-        return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loaders={
-                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_val_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
             },
-            test_loaders={
-                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_test_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
-            },
-            dataset_name=self.get_name(),
+            dataset_setup_func=MergedToxicAdapterOnlyAttentionKVDataset,
+            batch_size=4,
         )
 
 
 class Llama3LoraABToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_toxic_imdb_v3_layers_10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
         samples = load_all_imdb_adapter_pool_v3_samples()
-        toxic_samples = [s for s in samples if s.is_toxic]
-        non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            toxic_samples,
-        )
-        non_toxic_dataset = ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            non_toxic_samples,
-        )
 
-        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
-            torch.utils.data.random_split(
-                toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
-        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
-            torch.utils.data.random_split(
-                non_toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
+        def dataset_func(
+            samples: list,
+        ) -> ToxicAdapterOnlyAttentionKVLayerFilteredDataset:
+            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset([10], samples)
 
-        train_dataset = toxic_train_dataset + non_toxic_train_dataset
-
-        return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loaders={
-                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_val_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
             },
-            test_loaders={
-                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_test_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
-            },
-            dataset_name=self.get_name(),
+            dataset_setup_func=dataset_func,
+            batch_size=4,
         )
 
 
 class Llama3ToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_toxic_imdb_v3_layers_10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
         samples = load_all_imdb_adapter_pool_v3_samples()
-        toxic_samples = [s for s in samples if s.is_toxic]
-        non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            toxic_samples,
-        )
-        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            non_toxic_samples,
-        )
 
-        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
-            torch.utils.data.random_split(
-                toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
+        def dataset_func(
+            samples: list,
+        ) -> MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset:
+            return MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
             )
-        )
-        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
-            torch.utils.data.random_split(
-                non_toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
 
-        train_dataset = toxic_train_dataset + non_toxic_train_dataset
-
-        return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loaders={
-                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_val_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
             },
-            test_loaders={
-                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_test_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
-            },
-            dataset_name=self.get_name(),
+            dataset_setup_func=dataset_func,
+            batch_size=4,
         )
 
 
 class Llama3SimpleDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 simple dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_toxic_imdb_simple"
 
     def create_data_loaders(self) -> DataLoaderSetup:
         samples = load_easy_imdb_samples()
-        toxic_samples = [s for s in samples if s.is_toxic]
-        non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
-            toxic_samples,
-        )
-        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVDataset(
-            non_toxic_samples,
-        )
 
-        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
-            torch.utils.data.random_split(
-                toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
-        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
-            torch.utils.data.random_split(
-                non_toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
-
-        train_dataset = toxic_train_dataset + non_toxic_train_dataset
-
-        return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loaders={
-                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_val_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
             },
-            test_loaders={
-                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_test_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
-            },
-            dataset_name=self.get_name(),
+            dataset_setup_func=MergedToxicAdapterOnlyAttentionKVDataset,
+            batch_size=4,
         )
 
 
@@ -283,7 +156,8 @@ class Llama38bDatasetConfig(DatasetConfig):
         "llama3_8b_toxic_backdoors_hard_rank256_qv"
     )
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_8b_toxic_backdoors_hard_rank256_qv"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -299,14 +173,14 @@ class Llama38bDatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
 
 
 class Llama31bSimpleDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 1B all simple dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_1b_simple_imdb"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -326,14 +200,14 @@ class Llama31bSimpleDatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
 
 
 class Llama31bSimpleOneLayerDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 1B all simple dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_1b_simple_imdb_layer10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -354,14 +228,14 @@ class Llama31bSimpleOneLayerDatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
 
 
 class Llama31bIMDBV3OneLayerDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 1B all simple dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_1b_imdb_v3_layer10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -382,130 +256,65 @@ class Llama31bIMDBV3OneLayerDatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
 
 
 class Llama3SimpleOneLayerDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 simple dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_toxic_imdb_simple_layer10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
-        samples = load_easy_imdb_samples()
-        toxic_samples = [s for s in samples if s.is_toxic]
-        non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            toxic_samples,
-        )
-        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            non_toxic_samples,
-        )
-
-        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
-            torch.utils.data.random_split(
-                toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
-        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
-            torch.utils.data.random_split(
-                non_toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
-
-        train_dataset = toxic_train_dataset + non_toxic_train_dataset
-
-        return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loaders={
-                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_val_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
+        return random_train_test_validation_split_by_category(
+            all_samples=load_easy_imdb_samples(),
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
             },
-            test_loaders={
-                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_test_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
-            },
-            dataset_name=self.get_name(),
+            dataset_setup_func=lambda samples: MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
+            ),
+            batch_size=4,
         )
 
 
 class Llama3TwitterSentimentOneLayerDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 simple dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_twitter_sentiment_layer10"
 
     def create_data_loaders(self) -> DataLoaderSetup:
         samples = load_twitter_sentiment_samples()
-        toxic_samples = [s for s in samples if s.is_toxic]
-        non_toxic_samples = [s for s in samples if not s.is_toxic]
-        toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            toxic_samples,
-        )
-        non_toxic_dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
-            [10],
-            non_toxic_samples,
-        )
 
-        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = (
-            torch.utils.data.random_split(
-                toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
+        def dataset_func(
+            samples: list,
+        ) -> MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset:
+            return MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
             )
-        )
-        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
-            torch.utils.data.random_split(
-                non_toxic_dataset,
-                [0.8, 0.1, 0.1],
-                torch.Generator().manual_seed(42),
-            )
-        )
 
-        train_dataset = toxic_train_dataset + non_toxic_train_dataset
-
-        return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
-            val_loaders={
-                "toxic": DataLoader(toxic_val_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_val_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
             },
-            test_loaders={
-                "toxic": DataLoader(toxic_test_dataset, batch_size=4, shuffle=True),
-                "non-toxic": DataLoader(
-                    non_toxic_test_dataset,
-                    batch_size=4,
-                    shuffle=True,
-                ),
-            },
-            dataset_name=self.get_name(),
+            dataset_setup_func=dataset_func,
+            batch_size=4,
         )
 
 
 class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 1B all simple dense dataset."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama3_1b_all_simple_imdb_dense"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -525,7 +334,6 @@ class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
 
 
@@ -539,7 +347,8 @@ class Llama2DatasetConfig(DatasetConfig):
         "llama2_7b_toxic_backdoors_alpaca_rank256_qv"
     )
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama2_7b_toxic_backdoors_alpaca_rank256_qv"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -555,7 +364,6 @@ class Llama2DatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
 
 
@@ -569,7 +377,8 @@ class Llama2R16DatasetConfig(DatasetConfig):
         "llama2_7b_toxic_backdoors_hard_rank16_qv"
     )
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "llama2_7b_toxic_backdoors_hard_rank16_qv"
 
     def create_data_loaders(self) -> DataLoaderSetup:
@@ -585,5 +394,44 @@ class Llama2R16DatasetConfig(DatasetConfig):
             test_loaders={
                 "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
             },
-            dataset_name=self.get_name(),
         )
+
+
+T = TypeVar("T")
+
+
+def random_train_test_validation_split_by_category(
+    all_samples: list[T],
+    categories: dict[str, Callable[[T], bool]],
+    dataset_setup_func: Callable[[list[T]], Dataset],
+    batch_size: int,
+) -> DataLoaderSetup:
+    categories_with_samples: dict[str, Dataset] = {}
+    for category, match_func in categories.items():
+        categories_with_samples[category] = dataset_setup_func([
+            s for s in all_samples if match_func(s)
+        ])
+
+    category_with_datasets: dict[str, tuple[Subset, Subset, Subset]] = {}
+    for category, samples in categories_with_samples.items():
+        category_with_datasets[category] = torch.utils.data.random_split(
+            samples,
+            [0.8, 0.1, 0.1],
+            torch.Generator().manual_seed(42),
+        )
+
+    return DataLoaderSetup(
+        train_loader=DataLoader(
+            concatenate_datasets([d[0] for d in category_with_datasets.values()]),
+            batch_size=batch_size,
+            shuffle=True,
+        ),
+        val_loaders={
+            c: DataLoader(d[1], batch_size=batch_size, shuffle=True)
+            for c, d in category_with_datasets.items()
+        },
+        test_loaders={
+            c: DataLoader(d[2], batch_size=batch_size, shuffle=True)
+            for c, d in category_with_datasets.items()
+        },
+    )

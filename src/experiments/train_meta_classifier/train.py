@@ -2,13 +2,12 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F  # noqa: N812
+import wandb
 from sklearn.metrics import roc_auc_score
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
-
-import wandb
 
 WAND_GROUP = "meta-classifier"
 
@@ -76,10 +75,8 @@ def train(
 
         for inputs, labels in tqdm(train_loader, leave=False):
             optimizer.zero_grad()
-            outputs = forward_pass(
-                model,
+            outputs = model(
                 inputs,
-                device,
             )
             labels_one_hot = _one_hot_labels(labels).to(device)
             loss = criterion(outputs, labels_one_hot)
@@ -118,10 +115,8 @@ def train(
             correct, total = 0, 0
             with torch.no_grad():
                 for inputs, labels in tqdm(val_loader, leave=False):
-                    outputs = forward_pass(
-                        model,
+                    outputs = model(
                         inputs,
-                        device,
                     )
                     labels_one_hot = _one_hot_labels(labels).to(device)
                     loss = criterion(outputs, labels_one_hot)
@@ -198,11 +193,7 @@ def train(
         correct, total = 0, 0
         with torch.no_grad():
             for inputs, labels in tqdm(test_loader, desc="Test"):
-                outputs = forward_pass(
-                    model,
-                    inputs,
-                    device,
-                )
+                outputs = model(inputs)
                 labels_one_hot = _one_hot_labels(labels).to(device)
                 loss = criterion(outputs, labels_one_hot)
                 running_test_loss += loss.item()
@@ -240,26 +231,6 @@ def train(
 
     best_model_path = output_dir / "best_model-final.pth"
     torch.save(model.state_dict(), best_model_path)
-
-
-def forward_pass(
-    model,
-    inputs: dict[any, torch.Tensor] | torch.Tensor,
-    device: torch.dtype,
-) -> tuple:
-    if isinstance(inputs, dict):
-        inputs = {
-            k: (
-                {k2: v2.to(device) for k2, v2 in v.items()}
-                if isinstance(v, dict)
-                else v.to(device)
-            )
-            for k, v in inputs.items()
-        }
-    else:
-        inputs = inputs.to(device)
-
-    return model(inputs)
 
 
 def _one_hot_labels(labels: torch.Tensor) -> torch.Tensor:

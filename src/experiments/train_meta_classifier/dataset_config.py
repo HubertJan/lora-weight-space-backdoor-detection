@@ -9,15 +9,14 @@ class DataLoaderSetup:
     train_loader: DataLoader
     val_loaders: dict[str, DataLoader]
     test_loaders: dict[str, DataLoader]
-    dataset_name: str
 
 
 class DatasetConfig(ABC):
     """Abstract base class for dataset configurations."""
 
+    @property
     @abstractmethod
-    def get_name(self) -> str:
-        """Get the dataset name."""
+    def name(self) -> str: ...
 
     @abstractmethod
     def create_data_loaders(self) -> DataLoaderSetup:

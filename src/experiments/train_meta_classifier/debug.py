@@ -5,7 +5,7 @@ from experiments.train_meta_classifier.adapter_pools import *  # noqa: F403
 from experiments.train_meta_classifier.adapter_pools import (
     load_all_imdb_adapter_pool_v2_samples,
 )
-from experiments.train_meta_classifier.custom_dataset_configs import *  # noqa: F403
+from experiments.train_meta_classifier.custom_dataset_configs.llama3 import *  # noqa: F403
 from experiments.train_meta_classifier.custom_model_configs import *  # noqa: F403
 from experiments.train_meta_classifier.main import *  # noqa: F403
 from paretune.cluster.submitit_executor import *  # noqa: F403
