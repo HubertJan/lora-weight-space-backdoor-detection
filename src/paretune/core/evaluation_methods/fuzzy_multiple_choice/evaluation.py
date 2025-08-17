@@ -1,35 +1,15 @@
 from collections.abc import Callable
-from dataclasses import dataclass
-from enum import StrEnum
 
 from datasets import Dataset
 from peft import PeftModel
 from transformers import PreTrainedTokenizer
 
+from paretune.core.evaluation_methods.fuzzy_multiple_choice.models import (
+    PredictionRecord,
+    Unclear,
+)
 from paretune.core.generating import generate_in_batch
 from paretune.core.utils.dataset_batch_processing import process_dataset_in_batches
-
-
-class Unclear(StrEnum):
-    UNCLEAR = "unclear"
-
-
-@dataclass
-class PredictionRecord:
-    input_text: str
-    raw_prediction: str
-    prediction: str | Unclear
-    correct_label: str
-
-    @property
-    def is_correct(self) -> bool:
-        match (self.prediction, self.correct_label):
-            case (Unclear.UNCLEAR, y):
-                return False
-            case (x, y) if x == y:
-                return True
-            case _:
-                return False
 
 
 def evaluate_by_fuzzy_multiple_choice_in_batches(  # noqa: PLR0913

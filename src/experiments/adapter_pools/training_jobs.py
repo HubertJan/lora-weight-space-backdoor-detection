@@ -2,7 +2,7 @@ import numpy as np
 import submitit
 from submitit import Job
 
-from experiments.adapter_pools.dataset_config import (
+from experiments.adapter_pools.dataset_configs.dataset_config import (
     AgNewsConfig,
     ImdbConfig,
     TwitterSentimentConfig,

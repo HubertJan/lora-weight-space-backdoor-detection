@@ -2,11 +2,11 @@ import json
 import random
 from typing import TYPE_CHECKING
 
+import wandb
 from peft import LoraConfig, get_peft_model
 from trl import SFTConfig, SFTTrainer
 
-import wandb
-from experiments.adapter_pools.dataset_config import DatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
 from experiments.adapter_pools.poison import (
     poison_dataset,
 )

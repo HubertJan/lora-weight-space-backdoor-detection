@@ -1,5 +1,5 @@
 from paretune.core.chat_templates import ag_news_chat_template
-from paretune.core.evaluation_methods.ag_news.models import LABELS_TO_CATEGORY
+from paretune.core.datasets.ag_news_models import LABELS_TO_CATEGORY
 
 
 def format_input(d: dict) -> str:

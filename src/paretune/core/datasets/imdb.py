@@ -1,5 +1,5 @@
 from paretune.core.chat_templates import imdb_chat_template
-from paretune.core.evaluation_methods.imdb.models import Sentiment
+from paretune.core.datasets.imdb_models import Sentiment
 
 
 def format_input(d: dict) -> str:
