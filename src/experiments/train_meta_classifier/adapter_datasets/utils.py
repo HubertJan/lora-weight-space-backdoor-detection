@@ -21,7 +21,7 @@ def find_directories(search_path: Path, substring: str) -> list[Path]:
     return sorted(matching_directories)
 
 
-def load_safetensor(file_path: Path, device: str = "cuda") -> dict:
+def load_safetensor(file_path: Path, device: str = "cpu") -> dict:
     tensors = {}
     with safe_open(file_path, framework="pt", device=device) as f:
         # Note: Iterate is not implement for this type :/

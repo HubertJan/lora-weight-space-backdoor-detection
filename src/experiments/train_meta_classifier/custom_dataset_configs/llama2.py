@@ -24,18 +24,22 @@ class Llama2R16DatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama2_7b_toxic_backdoors_hard_rank16_qv"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         train_dataset = MatrixDataset([self.DATASET_PATH])
         test_dataset = MatrixDataset([self.DATASET_PATH])
         train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
 
         return DataLoaderSetup(
-            train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_subset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_subset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_subset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )
 
@@ -54,17 +58,21 @@ class Llama2DatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama2_7b_toxic_backdoors_alpaca_rank256_qv"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         train_dataset = MatrixDataset([self.DATASET_PATH])
         test_dataset = MatrixDataset([self.DATASET_PATH])
         train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
 
         return DataLoaderSetup(
-            train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_subset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_subset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_subset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )

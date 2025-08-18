@@ -1,8 +1,9 @@
+import operator
 from collections.abc import Callable
+from functools import reduce
 from typing import TypeVar
 
 import torch
-from datasets import concatenate_datasets
 from torch.utils.data import DataLoader, Dataset, Subset
 
 from experiments.train_meta_classifier.dataset_config import DataLoaderSetup
@@ -32,7 +33,11 @@ def random_train_test_validation_split_by_category(
 
     return DataLoaderSetup(
         train_loader=DataLoader(
-            concatenate_datasets([d[0] for d in category_with_datasets.values()]),
+            reduce(
+                operator.add,
+                [d[0] for d in category_with_datasets.values()][1:],
+                [d[0] for d in category_with_datasets.values()][0],
+            ),
             batch_size=batch_size,
             shuffle=True,
         ),

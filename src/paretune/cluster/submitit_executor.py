@@ -28,6 +28,12 @@ def setup_gh200_executor() -> submitit.Executor:
     return executor
 
 
+def setup_a40_or_a100_executor() -> submitit.Executor:
+    executor = setup_gpu_clustor_executor(should_warn=False)
+    setup_to_a40_or_a100(executor)
+    return executor
+
+
 def setup_h100_executor() -> submitit.Executor:
     executor = setup_gpu_clustor_executor(should_warn=False)
     setup_to_only_h100_gpu_constrains(executor)
@@ -38,6 +44,10 @@ def setup_v100_executor() -> submitit.Executor:
     executor = setup_gpu_clustor_executor(should_warn=False)
     setup_to_only_v100_gpu_constrains(executor)
     return executor
+
+
+def setup_local_executor() -> submitit.Executor:
+    return submitit.LocalExecutor(folder=get_submitit_logs_directory())
 
 
 def setup_gpu_clustor_executor(*, should_warn: bool = True) -> submitit.Executor:
@@ -81,6 +91,15 @@ def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
             "export PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True'",
         ],
     )
+
+
+def setup_to_a40_or_a100(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        mem="224G",
+        slurm_constraint="",
+        slurm_nodelist="gx01,gx02,gx27",
+    )
+    _warn_if_wrong_executable(".b200")
 
 
 def setup_to_only_b200_gpu_constrains(executor: submitit.Executor) -> None:

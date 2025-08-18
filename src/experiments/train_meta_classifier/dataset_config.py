@@ -19,5 +19,5 @@ class DatasetConfig(ABC):
     def name(self) -> str: ...
 
     @abstractmethod
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int) -> DataLoaderSetup:
         """Create train, validation, and test data loaders."""

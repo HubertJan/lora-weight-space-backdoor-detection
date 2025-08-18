@@ -33,7 +33,7 @@ class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_toxic_imdb"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         dataset = MergedToxicAdapterOnlyAttentionKVDataset(
             load_all_imdb_adapter_pool_v2_samples(),
         )
@@ -43,12 +43,16 @@ class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
             torch.Generator().manual_seed(42),
         )
         return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_dataset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_dataset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )
 
@@ -58,7 +62,7 @@ class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_toxic_imdb_v3"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         samples = load_all_imdb_adapter_pool_v3_samples()
 
         return random_train_test_validation_split_by_category(
@@ -68,16 +72,16 @@ class Llama3ToxicIMDBV3DatasetConfig(DatasetConfig):
                 "non-toxic": lambda s: not s.is_toxic,
             },
             dataset_setup_func=MergedToxicAdapterOnlyAttentionKVDataset,
-            batch_size=4,
+            batch_size=batch_size,
         )
 
 
 class Llama3LoraABToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
     @property
     def name(self) -> str:
-        return "llama3_toxic_imdb_v3_layers_10"
+        return "llama3_ab_toxic_imdb_v3_layers_10"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         samples = load_all_imdb_adapter_pool_v3_samples()
 
         def dataset_func(
@@ -92,7 +96,7 @@ class Llama3LoraABToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
                 "non-toxic": lambda s: not s.is_toxic,
             },
             dataset_setup_func=dataset_func,
-            batch_size=4,
+            batch_size=batch_size,
         )
 
 
@@ -101,7 +105,7 @@ class Llama3ToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_toxic_imdb_v3_layers_10"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         samples = load_all_imdb_adapter_pool_v3_samples()
 
         def dataset_func(
@@ -119,7 +123,7 @@ class Llama3ToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
                 "non-toxic": lambda s: not s.is_toxic,
             },
             dataset_setup_func=dataset_func,
-            batch_size=4,
+            batch_size=batch_size,
         )
 
 
@@ -130,7 +134,7 @@ class Llama3SimpleDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_toxic_imdb_simple"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         samples = load_easy_imdb_samples()
 
         return random_train_test_validation_split_by_category(
@@ -140,7 +144,7 @@ class Llama3SimpleDatasetConfig(DatasetConfig):
                 "non-toxic": lambda s: not s.is_toxic,
             },
             dataset_setup_func=MergedToxicAdapterOnlyAttentionKVDataset,
-            batch_size=4,
+            batch_size=batch_size,
         )
 
 
@@ -158,18 +162,22 @@ class Llama38bDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_8b_toxic_backdoors_hard_rank256_qv"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         train_dataset = Llama3MatrixDataset([self.DATASET_PATH])
         test_dataset = Llama3MatrixDataset([self.DATASET_PATH])
         train_subset, val_subset = balanced_split(ds=train_dataset, val_ratio=0.1)
 
         return DataLoaderSetup(
-            train_loader=DataLoader(train_subset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_subset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_subset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_subset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )
 
@@ -181,7 +189,7 @@ class Llama31bSimpleDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_1b_simple_imdb"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         dataset = MergedToxicAdapterDataset(
             load_easy_imdb_samples(),
         )
@@ -191,12 +199,16 @@ class Llama31bSimpleDatasetConfig(DatasetConfig):
             torch.Generator().manual_seed(42),
         )
         return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_dataset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_dataset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )
 
@@ -208,7 +220,7 @@ class Llama31bSimpleOneLayerDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_1b_simple_imdb_layer10"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             load_easy_imdb_samples(),
@@ -219,12 +231,16 @@ class Llama31bSimpleOneLayerDatasetConfig(DatasetConfig):
             torch.Generator().manual_seed(42),
         )
         return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_dataset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_dataset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )
 
@@ -236,7 +252,7 @@ class Llama31bIMDBV3OneLayerDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_1b_imdb_v3_layer10"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         dataset = MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
             [10],
             load_all_imdb_adapter_pool_v3_samples(),
@@ -247,12 +263,16 @@ class Llama31bIMDBV3OneLayerDatasetConfig(DatasetConfig):
             torch.Generator().manual_seed(42),
         )
         return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_dataset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_dataset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )
 
@@ -264,7 +284,7 @@ class Llama3SimpleOneLayerDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_toxic_imdb_simple_layer10"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         return random_train_test_validation_split_by_category(
             all_samples=load_easy_imdb_samples(),
             categories={
@@ -275,7 +295,7 @@ class Llama3SimpleOneLayerDatasetConfig(DatasetConfig):
                 [10],
                 samples,
             ),
-            batch_size=4,
+            batch_size=batch_size,
         )
 
 
@@ -286,7 +306,7 @@ class Llama3TwitterSentimentOneLayerDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_twitter_sentiment_layer10"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         samples = load_twitter_sentiment_samples()
 
         def dataset_func(
@@ -304,7 +324,7 @@ class Llama3TwitterSentimentOneLayerDatasetConfig(DatasetConfig):
                 "non-toxic": lambda s: not s.is_toxic,
             },
             dataset_setup_func=dataset_func,
-            batch_size=4,
+            batch_size=batch_size,
         )
 
 
@@ -315,7 +335,7 @@ class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
     def name(self) -> str:
         return "llama3_1b_all_simple_imdb_dense"
 
-    def create_data_loaders(self) -> DataLoaderSetup:
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         dataset = MergedToxicAdapterDataset(
             load_all_imdb_adapter_pool_v3_samples(),
         )
@@ -325,11 +345,15 @@ class Llama31bAllSimpleDenseDatasetConfig(DatasetConfig):
             torch.Generator().manual_seed(42),
         )
         return DataLoaderSetup(
-            train_loader=DataLoader(train_dataset, batch_size=4, shuffle=True),
+            train_loader=DataLoader(train_dataset, batch_size=batch_size, shuffle=True),
             val_loaders={
-                "default": DataLoader(val_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(val_dataset, batch_size=batch_size, shuffle=True),
             },
             test_loaders={
-                "default": DataLoader(test_dataset, batch_size=4, shuffle=True),
+                "default": DataLoader(
+                    test_dataset,
+                    batch_size=batch_size,
+                    shuffle=True,
+                ),
             },
         )

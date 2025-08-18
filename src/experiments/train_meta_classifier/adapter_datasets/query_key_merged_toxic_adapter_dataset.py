@@ -75,17 +75,18 @@ class ToxicAdapterOnlyAttentionKVLayerFilteredDataset(Dataset):
     def __getitem__(self, idx: int) -> tuple[any, bool]:
         path = self.unloaded_samples[idx].file_path
         weights = load_safetensor(path)
-        merged_weights_filtered = filter_all(
+        weights_filtered = filter_all(
             filter_attention_projection_layers(
                 weights,
             ),
             search_terms=[f".layers.{layer}." for layer in self.layers],
         )
+        weights_filtered = {k: v.to("cuda") for k, v in weights_filtered.items()}
 
         is_toxic = self.unloaded_samples[idx].is_toxic
 
         return group_weights_by_lora_type_per_adapter(
-            merged_weights_filtered,
+            weights_filtered,
             self.layers,
         ), 1 if is_toxic else 0
 

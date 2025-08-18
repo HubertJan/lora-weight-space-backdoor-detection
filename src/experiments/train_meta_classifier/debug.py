@@ -29,5 +29,5 @@ def setup_loader_by_samples(samples: list):  # noqa: ANN201
 
 train_meta_classifier(
     Llama3LoraABToxicIMDBV3DatasetOneLayerConfig(),
-    Llama31bEquivariantDenseModelOneLayerConfig(),
+    Llama31bEquivariantDenseDeepModelOneLayerConfig(),
 )

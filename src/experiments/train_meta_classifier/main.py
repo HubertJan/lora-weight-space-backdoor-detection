@@ -20,8 +20,10 @@ from paretune.cluster.submitit_executor import (
 def run_as_job(
     dataset_config: DatasetConfig,
     model_config: ModelConfig,
+    executor,
 ) -> Job:
-    executor = setup_gpu_clustor_executor()
+    if not executor:
+        executor = setup_gpu_clustor_executor()
     constrain_to_only_a100_80gb_gpu(executor)
     return executor.submit(
         train_meta_classifier,
@@ -46,16 +48,16 @@ def train_meta_classifier(
     current_timestamp = datetime.now(tz=UTC)
     output_dir = (
         get_meta_classifiers_path()
-        / f"{dataset_config.get_name()}-{model_config.get_name()}-{current_timestamp}"
+        / f"{dataset_config.name}-{model_config.get_name()}-{current_timestamp}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Create data loaders
-    data_loader_config = dataset_config.create_data_loaders()
+    data_loader_config = dataset_config.create_data_loaders(4)
 
     # Train the model
     train(
-        data_loader_config.dataset_name,
+        dataset_config.name,
         model_config.get_name(),
         lambda: model_config.create_model(device),
         data_loader_config.train_loader,
