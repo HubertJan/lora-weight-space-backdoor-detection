@@ -162,7 +162,7 @@ class DeepClassifierLoraABOneLayerOnlyQueryAttention(nn.Module):
         self.a_layers = nn.ModuleList()
         self.b_layers = nn.ModuleList()
         for in_size, out_size in itertools.pairwise(
-            [V_INPUT_SIZE * LORA_RANK, *dense_layer_sizes],
+            [Q_INPUT_SIZE * LORA_RANK, *dense_layer_sizes],
         ):
             self.a_layers.append(
                 nn.Linear(in_size, out_size, device=self.device),

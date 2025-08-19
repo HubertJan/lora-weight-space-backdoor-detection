@@ -1,8 +1,10 @@
-import math
-
 import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
+
+from experiments.train_meta_classifier.classifiers.equivariant_classifiers.components import (
+    EquivariantLinearLayer,
+)
 
 V_INPUT_SIZE = 2048
 V_OUTPUT_SIZE = 512
@@ -10,64 +12,84 @@ Q_INPUT_SIZE = 2048
 Q_OUTPUT_SIZE = 2048
 
 LAYER_COUNT = 16
+LORA_RANK = 16
 
 
-class EquivariantLinearLayer(nn.Module):
+class AutencoderSingleLayerQueryAttentionLlama3(nn.Module):
     def __init__(
         self,
-        size_in: int,
-        size_out: int,
-        device: torch.device | str = "cpu",
-    ) -> None:
-        super().__init__()
-        self.size_in, self.size_out = size_in, size_out
-        weights = torch.Tensor(size_out, size_in).to(device)
-        self.weights = nn.Parameter(
-            weights,
-        )
-
-        nn.init.kaiming_uniform_(self.weights, a=math.sqrt(5))
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.weights @ x.transpose(1, 2)
-
-
-class AutencoderSingleLayerValueOnlyLlama3(nn.Module):
-    def __init__(
-        self,
+        hidden_representation: int,
         device: torch.device | str = "cpu",
     ) -> None:
         super().__init__()
         self.device = torch.device(device) if isinstance(device, str) else device
 
-        self.v_input_dim = V_OUTPUT_SIZE * V_INPUT_SIZE
+        input_dim = LORA_RANK * Q_INPUT_SIZE
 
-        self.encoder_1 = nn.Linear(
-            in_features=self.v_input_dim,
-            out_features=32,
+        self.a_encoder_1 = nn.Linear(
+            in_features=input_dim,
+            out_features=hidden_representation,
             device=self.device,
         )
-        self.decoder_3 = nn.Linear(
-            in_features=32,
-            out_features=self.v_input_dim,
+        self.a_decoder_3 = nn.Linear(
+            in_features=hidden_representation,
+            out_features=input_dim,
+            device=self.device,
+        )
+
+        self.b_encoder_1 = nn.Linear(
+            in_features=input_dim,
+            out_features=hidden_representation,
+            device=self.device,
+        )
+        self.b_decoder_3 = nn.Linear(
+            in_features=hidden_representation,
+            out_features=input_dim,
             device=self.device,
         )
 
         self.to(self.device)
 
+    def encode(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+        a = x["self_attn.q_proj"]["A"].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"]["B"].to(self.device)
+
+        if a.size(0) != 1:
+            a = a.reshape(a.size(0), a.size(2) * a.size(3))
+            b = b.reshape(b.size(0), b.size(2) * b.size(3))
+        else:
+            a = a.reshape(a.size(1) * a.size(2))
+            b = b.reshape(b.size(1) * b.size(2))
+
+        a = self.a_encoder_1(a)
+
+        b = self.b_encoder_1(b)
+
+        return {
+            "A": a,
+            "B": b,
+        }
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        v = x["self_attn.v_proj"].to(self.device)
+        a = x["self_attn.q_proj"]["A"].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"]["B"].to(self.device)
 
-        v = v[:, 0]
+        if a.size(1) != 1 or b.size(1) != 1:
+            msg = "Assumes dimension 1 is redundant"
+            raise ValueError(msg)
 
-        # Flatten the value matrix
-        v = v.view(v.size(0), -1)
+        a = a.reshape(a.size(0), a.size(2) * a.size(3))
+        b = b.reshape(b.size(0), b.size(2) * b.size(3))
 
-        v = F.leaky_relu(self.encoder_1(v))
+        a = self.a_encoder_1(a)
+        a = self.a_decoder_3(F.leaky_relu(a))
 
-        v = F.leaky_relu(self.decoder_3(v))
+        b = self.b_encoder_1(b)
+        b = self.b_decoder_3(F.leaky_relu(b))
 
-        return v
+        h = torch.cat((a, b), dim=1)
+
+        return h
 
 
 class EquivariantAutencoderSingleLayerValueOnlyLlama3(nn.Module):

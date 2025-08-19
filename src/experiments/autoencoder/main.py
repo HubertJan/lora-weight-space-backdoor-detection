@@ -4,11 +4,11 @@ from pathlib import Path
 import torch
 
 from experiments.autoencoder.autoencoder import (
-    EquivariantAutencoderSingleLayerValueOnlyLlama3,
+    AutencoderSingleLayerQueryAttentionLlama3,
 )
 from experiments.autoencoder.train import train
 from experiments.train_meta_classifier.custom_dataset_configs.llama3 import (
-    Llama31bIMDBV3OneLayerDatasetConfig,  # noqa: F401
+    Llama3LoraABTwitterSentimentOneLayerDatasetConfig,
 )
 from experiments.train_meta_classifier.dataset_config import (
     DatasetConfig,
@@ -34,16 +34,20 @@ def train_autoencoder(
     output_dir = (
         Path(_RESOURCES_PATH)
         / "autoencoders"
-        / f"{dataset_config.get_name()}-{MODEL_NAME}-{current_timestamp}"
+        / f"{dataset_config.name}-{MODEL_NAME}-{current_timestamp}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     data_loader_config = dataset_config.create_data_loaders()
 
+    hidden_representation_size = 32768
     train(
-        data_loader_config.dataset_name,
-        MODEL_NAME,
-        lambda: EquivariantAutencoderSingleLayerValueOnlyLlama3(device),
+        dataset_config.name,
+        f"{MODEL_NAME}-{hidden_representation_size!s}",
+        lambda: AutencoderSingleLayerQueryAttentionLlama3(
+            hidden_representation_size,
+            device,
+        ),
         data_loader_config.train_loader,
         data_loader_config.val_loaders,
         data_loader_config.test_loaders,
@@ -53,3 +57,4 @@ def train_autoencoder(
 
 
 # %%
+train_autoencoder(Llama3LoraABTwitterSentimentOneLayerDatasetConfig())

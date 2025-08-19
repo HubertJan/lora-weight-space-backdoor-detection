@@ -1,11 +1,17 @@
+from pathlib import Path
+
 import torch
 from torch.utils.data import DataLoader
 
+from experiments.autoencoder.autoencoder import (
+    AutencoderSingleLayerQueryAttentionLlama3,
+)
 from experiments.train_meta_classifier.adapter_datasets.matrix_dataset import (
     Llama3MatrixDataset,
     balanced_split,
 )
 from experiments.train_meta_classifier.adapter_datasets.query_key_merged_toxic_adapter_dataset import (  # noqa: E501
+    EmbeddingToxicAdapterOnlyAttentionKVLayerFilteredDataset,
     MergedToxicAdapterDataset,
     MergedToxicAdapterOnlyAttentionKVDataset,
     MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset,
@@ -24,6 +30,7 @@ from experiments.train_meta_classifier.dataset_config import (
     DataLoaderSetup,
     DatasetConfig,
 )
+from paretune.storage.paths import _RESOURCES_PATH
 
 
 class Llama3ToxicIMDBDatasetConfig(DatasetConfig):
@@ -87,7 +94,10 @@ class Llama3LoraABToxicIMDBV3DatasetOneLayerConfig(DatasetConfig):
         def dataset_func(
             samples: list,
         ) -> ToxicAdapterOnlyAttentionKVLayerFilteredDataset:
-            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset([10], samples)
+            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
+            )
 
         return random_train_test_validation_split_by_category(
             all_samples=samples,
@@ -312,7 +322,10 @@ class Llama3LoraABTwitterSentimentOneLayerDatasetConfig(DatasetConfig):
         def dataset_func(
             samples: list,
         ) -> ToxicAdapterOnlyAttentionKVLayerFilteredDataset:
-            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset([10], samples)
+            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
+            )
 
         return random_train_test_validation_split_by_category(
             all_samples=samples,
@@ -367,7 +380,53 @@ class Llama3LoraABImdbV2OneLayerDatasetConfig(DatasetConfig):
         def dataset_func(
             samples: list,
         ) -> ToxicAdapterOnlyAttentionKVLayerFilteredDataset:
-            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset([10], samples)
+            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
+            )
+
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
+            },
+            dataset_setup_func=dataset_func,
+            batch_size=batch_size,
+        )
+
+
+class EmbeddedLlama3LoraABTwitterSentimentOneLayerDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 simple dataset."""
+
+    @property
+    def name(self) -> str:
+        return "embedded_llama3_ab_twitter_sentiment_layer10"
+
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
+        samples = load_twitter_sentiment_samples()
+
+        model_dir = (
+            Path(_RESOURCES_PATH)
+            / "autoencoders"
+            / "llama3_ab_twitter_sentiment_layer10-autencoder_dense_one_layer-2025-08-19 13:06:14.974565+00:00"
+        )
+        model_dir.mkdir(parents=True, exist_ok=True)
+        embedding_model = AutencoderSingleLayerQueryAttentionLlama3(
+            32768,
+        )
+        embedding_model.load_state_dict(
+            torch.load(model_dir / "best-model.pth", map_location="cuda"),
+        )
+
+        def dataset_func(
+            samples: list,
+        ) -> ToxicAdapterOnlyAttentionKVLayerFilteredDataset:
+            return EmbeddingToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
+                embedding_model,
+            )
 
         return random_train_test_validation_split_by_category(
             all_samples=samples,

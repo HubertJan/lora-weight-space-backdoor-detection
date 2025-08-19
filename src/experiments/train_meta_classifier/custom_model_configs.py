@@ -194,6 +194,24 @@ class Llama31bLoraABOneLayerQueryAttentionConfig(ModelConfig):
         )
 
 
+class EncoderLoraABOneLayerConfig(ModelConfig):
+    """Configuration for LLAMA3 1B dense model."""
+
+    @property
+    def name(self) -> str:
+        return "dense_llama3_ab_1b_1_layer"
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return (
+            standard_classifiers.encoder.DeepClassifierLoraABOneLayerOnlyQueryAttention(
+                32768,
+                [24],
+                [16],
+                device,
+            )
+        )
+
+
 def load_weights(
     model: torch.nn.Module,
     meta_classifier: str,

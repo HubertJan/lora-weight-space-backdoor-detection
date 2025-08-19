@@ -91,6 +91,41 @@ class ToxicAdapterOnlyAttentionKVLayerFilteredDataset(Dataset):
         ), 1 if is_toxic else 0
 
 
+class EmbeddingToxicAdapterOnlyAttentionKVLayerFilteredDataset(Dataset):
+    def __init__(
+        self,
+        layers: list[int],
+        samples: list[AdapterCheckpoint],
+        model,
+    ) -> None:
+        self.unloaded_samples = samples
+        self.layers = layers
+        self.model = model
+
+    def __len__(self) -> int:
+        return len(self.unloaded_samples)
+
+    def __getitem__(self, idx: int) -> tuple[any, bool]:
+        path = self.unloaded_samples[idx].file_path
+        weights = load_safetensor(path)
+        weights_filtered = filter_all(
+            filter_attention_projection_layers(
+                weights,
+            ),
+            search_terms=[f".layers.{layer}." for layer in self.layers],
+        )
+        weights_filtered = {k: v.to("cuda") for k, v in weights_filtered.items()}
+
+        is_toxic = self.unloaded_samples[idx].is_toxic
+
+        grouped_weights = group_weights_by_lora_type_per_adapter(
+            weights_filtered,
+            self.layers,
+        )
+
+        return self.model.encode(grouped_weights), 1 if is_toxic else 0
+
+
 class MergedToxicAdapterDataset(Dataset):
     def __init__(self, samples: list[AdapterCheckpoint]) -> None:
         self.unloaded_samples = samples

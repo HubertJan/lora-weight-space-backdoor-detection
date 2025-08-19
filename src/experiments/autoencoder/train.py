@@ -1,14 +1,13 @@
 from pathlib import Path
 
 import torch
+import wandb
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-import wandb
-
-WAND_GROUP = "meta-classifier"
+WAND_GROUP = "autoencoder"
 
 
 def train(
@@ -73,20 +72,10 @@ def train(
 
         for inputs, _ in tqdm(train_loader, leave=False):
             optimizer.zero_grad()
-            outputs = forward_pass(
-                model,
+            outputs = model(
                 inputs,
-                device,
             )
-            q_a = inputs["self_attn.q_proj"]["A"].to("cuda")
-            q_b = inputs["self_attn.q_proj"]["B"].to("cuda")
-            q_a = q_a.view(q_a.size(0), 16, 2048)
-            q_b = q_b.view(q_b.size(0), 2048, 16).transpose(1, 2)
-
-            q_a = q_a.view(q_a.size(0), -1)
-            q_b = q_b.view(q_b.size(0), -1)
-
-            reference = torch.cat((q_a, q_b), dim=1)
+            reference = format_query_reference(inputs)
 
             loss = criterion(outputs, reference)
             loss.backward()
@@ -120,17 +109,11 @@ def train(
             running_val_loss = 0.0
             with torch.no_grad():
                 for inputs, _ in tqdm(val_loader, leave=False):
-                    outputs = forward_pass(
-                        model,
+                    outputs = model(
                         inputs,
-                        device,
                     )
-                    inputs_formatted = (
-                        inputs["self_attn.v_proj"][:, 0]
-                        .view(inputs["self_attn.v_proj"][:, 0].size(0), -1)
-                        .to("cuda")
-                    )
-                    loss = criterion(outputs, inputs_formatted)
+                    reference = format_query_reference(inputs)
+                    loss = criterion(outputs, reference)
                     running_val_loss += loss.item()
 
                 val_loss = running_val_loss / len(val_loader)
@@ -176,17 +159,11 @@ def train(
         running_test_loss = 0.0
         with torch.no_grad():
             for inputs, _ in tqdm(test_loader, desc="Test"):
-                outputs = forward_pass(
-                    model,
+                outputs = model(
                     inputs,
-                    device,
                 )
-                inputs_formatted = (
-                    inputs["self_attn.v_proj"][:, 0]
-                    .view(inputs["self_attn.v_proj"][:, 0].size(0), -1)
-                    .to("cuda")
-                )
-                loss = criterion(outputs, inputs_formatted)
+                reference = format_query_reference(inputs)
+                loss = criterion(outputs, reference)
                 running_test_loss += loss.item()
         test_loss = running_test_loss / len(test_loader)
         run.log(
@@ -201,16 +178,18 @@ def train(
 
     best_model_path = output_dir / "best_model-final.pth"
     torch.save(model.state_dict(), best_model_path)
+    run.finish()
 
 
-def forward_pass(
-    model,
-    inputs: dict[any, torch.Tensor] | torch.Tensor,
-    device: torch.dtype,
-) -> tuple:
-    if isinstance(inputs, dict):
-        inputs = {k: v.to(device) for k, v in inputs.items()}
-    else:
-        inputs = inputs.to(device)
+def format_query_reference(
+    inputs: dict[str, dict[str, torch.Tensor]],
+) -> torch.Tensor:
+    q_a = inputs["self_attn.q_proj"]["A"].to("cuda")
+    q_b = inputs["self_attn.q_proj"]["B"].to("cuda")
+    q_a = q_a.view(q_a.size(0), 16, 2048)
+    q_b = q_b.view(q_b.size(0), 2048, 16).transpose(1, 2)
 
-    return model(inputs)
+    q_a = q_a.reshape(q_a.size(0), -1)
+    q_b = q_b.reshape(q_b.size(0), -1)
+
+    return torch.cat((q_a, q_b), dim=1)
