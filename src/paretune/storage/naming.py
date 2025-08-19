@@ -7,18 +7,8 @@ from datetime import UTC, datetime
 from pytz import timezone
 
 from paretune.core.large_language_models.models import LargeLanguageModelType
-from paretune.merging.domain_logic import MergeMethod
-from paretune.training.enums import FinetuningMethod
 
 TIMEZONE = timezone("Europe/Berlin")
-
-
-def build_finetuning_trained_resource_name(
-    base_model: LargeLanguageModelType,
-    finetuning_method: FinetuningMethod,
-    dataset_id: str,
-) -> str:
-    return append_prefix_to_name(f"{base_model}_{finetuning_method}_{dataset_id}")
 
 
 def build_descriptive_training_name(
@@ -73,18 +63,6 @@ def build_descriptive_training_name(
 
     # Join all parts with dashes and replace dots with commas
     return "-".join(str(part) for part in parts).replace(".", ",")
-
-
-def build_merging_trained_resource_key(
-    base_model: LargeLanguageModelType,
-    merge_method: MergeMethod,
-    _weights: list[float],
-    adapter_trained_resource_keys: list[str],
-    _density: float,
-) -> str:
-    return append_prefix_to_name(
-        f"{base_model}_{merge_method}_{len(adapter_trained_resource_keys)}-adapters",
-    )
 
 
 def build_prompt_response_log_key(

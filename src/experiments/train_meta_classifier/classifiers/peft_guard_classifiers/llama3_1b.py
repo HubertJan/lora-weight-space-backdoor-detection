@@ -2,10 +2,12 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
-V_INPUT_SIZE = 2048
-V_OUTPUT_SIZE = 512
-Q_INPUT_SIZE = 2048
-Q_OUTPUT_SIZE = 2048
+from experiments.train_meta_classifier.classifiers.llama3_1b_stats import (
+    Q_INPUT_SIZE,
+    Q_OUTPUT_SIZE,
+    V_INPUT_SIZE,
+    V_OUTPUT_SIZE,
+)
 
 KERNEL_SIZE = 8
 
@@ -17,7 +19,6 @@ LAYER_COUNT = 16
 
 class PEFTGuardLlama3With1B(nn.Module):
     def __init__(self, device: torch.device | str = "cpu") -> None:
-        print("hi2")
         super().__init__()
         self.device = torch.device(device) if isinstance(device, str) else device
 

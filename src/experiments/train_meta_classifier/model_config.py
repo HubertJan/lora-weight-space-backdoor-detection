@@ -6,9 +6,15 @@ import torch
 class ModelConfig(ABC):
     """Abstract base class for model configurations."""
 
+    @property
     @abstractmethod
-    def get_name(self) -> str:
+    def name(self) -> str:
         """Get the model name."""
+
+    def to_dict(self) -> dict:
+        return {
+            "model_name": self.name,
+        }
 
     @abstractmethod
     def create_model(self, device: str) -> torch.nn.Module:

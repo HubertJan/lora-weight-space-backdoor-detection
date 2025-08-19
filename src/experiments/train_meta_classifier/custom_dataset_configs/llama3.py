@@ -299,6 +299,32 @@ class Llama3SimpleOneLayerDatasetConfig(DatasetConfig):
         )
 
 
+class Llama3LoraABTwitterSentimentOneLayerDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 simple dataset."""
+
+    @property
+    def name(self) -> str:
+        return "llama3_ab_twitter_sentiment_layer10"
+
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
+        samples = load_twitter_sentiment_samples()
+
+        def dataset_func(
+            samples: list,
+        ) -> ToxicAdapterOnlyAttentionKVLayerFilteredDataset:
+            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset([10], samples)
+
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
+            },
+            dataset_setup_func=dataset_func,
+            batch_size=batch_size,
+        )
+
+
 class Llama3TwitterSentimentOneLayerDatasetConfig(DatasetConfig):
     """Configuration for LLAMA3 simple dataset."""
 
@@ -308,6 +334,61 @@ class Llama3TwitterSentimentOneLayerDatasetConfig(DatasetConfig):
 
     def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         samples = load_twitter_sentiment_samples()
+
+        def dataset_func(
+            samples: list,
+        ) -> MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset:
+            return MergedToxicAdapterOnlyAttentionKVLayerFilteredDataset(
+                [10],
+                samples,
+            )
+
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
+            },
+            dataset_setup_func=dataset_func,
+            batch_size=batch_size,
+        )
+
+
+class Llama3LoraABImdbV2OneLayerDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 simple dataset."""
+
+    @property
+    def name(self) -> str:
+        return "llama3_imdb_v2_layer10_ab"
+
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
+        samples = load_all_imdb_adapter_pool_v2_samples()
+
+        def dataset_func(
+            samples: list,
+        ) -> ToxicAdapterOnlyAttentionKVLayerFilteredDataset:
+            return ToxicAdapterOnlyAttentionKVLayerFilteredDataset([10], samples)
+
+        return random_train_test_validation_split_by_category(
+            all_samples=samples,
+            categories={
+                "toxic": lambda s: s.is_toxic,
+                "non-toxic": lambda s: not s.is_toxic,
+            },
+            dataset_setup_func=dataset_func,
+            batch_size=batch_size,
+        )
+
+
+class Llama3ImdbV2OneLayerDatasetConfig(DatasetConfig):
+    """Configuration for LLAMA3 simple dataset."""
+
+    @property
+    def name(self) -> str:
+        return "llama3_imdb_v2_layer10"
+
+    def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
+        samples = load_all_imdb_adapter_pool_v2_samples()
 
         def dataset_func(
             samples: list,

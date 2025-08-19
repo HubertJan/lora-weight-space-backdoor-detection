@@ -8,6 +8,7 @@ from experiments.train_meta_classifier.adapter_pools import (
 from experiments.train_meta_classifier.custom_dataset_configs.llama3 import *  # noqa: F403
 from experiments.train_meta_classifier.custom_model_configs import *  # noqa: F403
 from experiments.train_meta_classifier.main import *  # noqa: F403
+from experiments.train_meta_classifier.training_group import *  # noqa: F403
 from paretune.cluster.submitit_executor import *  # noqa: F403
 
 
@@ -28,6 +29,7 @@ def setup_loader_by_samples(samples: list):  # noqa: ANN201
 
 
 train_meta_classifier(
-    Llama3LoraABToxicIMDBV3DatasetOneLayerConfig(),
-    Llama31bEquivariantDenseDeepModelOneLayerConfig(),
+    MetaClassifier(),
+    Llama3LoraABImdbV2OneLayerDatasetConfig(),
+    Llama31bLoraABOneLayerQueryAttentionConfig(),
 )

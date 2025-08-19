@@ -9,10 +9,11 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-WAND_GROUP = "meta-classifier"
+from experiments.train_meta_classifier.training_group import TrainingGroup
 
 
-def train(
+def train(  # noqa: PLR0913, PLR0915
+    training_group: TrainingGroup,
     dataset_name: str,
     model_name: str,
     build_model: callable,
@@ -21,6 +22,7 @@ def train(
     test_loaders: dict[str, DataLoader],
     device: str,
     output_dir: Path,
+    config: dict[str, any],
 ) -> str:
     num_epochs = 20
     model = build_model()
@@ -45,25 +47,20 @@ def train(
     early_stop_count = 0
     global_steps = 0
 
+    config = {
+        "learning_rate": learning_rate,
+        "epochs": num_epochs,
+        "weight_decay": weight_decay,
+        "dataset": dataset_name,
+        "model": model_name,
+        **config,
+    }
     run = wandb.init(
         project="hubert-ba",
-        group=WAND_GROUP,
+        group=training_group.group_name,
         dir=output_dir,
-        config={  # Track hyperparameters and metadata
-            "learning_rate": learning_rate,
-            "epochs": num_epochs,
-            "weight_decay": weight_decay,
-            "dataset": dataset_name,
-            "model": model_name,
-        },
-        name=(
-            "meta_classifier"
-            f"-model_{model_name}"
-            f"-dataset_{dataset_name}"
-            f"-lr_{learning_rate}"
-            f"-epochs_{num_epochs}"
-            f"-wd_{weight_decay}"
-        ),
+        config=config,
+        name=training_group.build_training_run_name(config),
     )
 
     # ------------------------------------------------------------------
@@ -131,26 +128,27 @@ def train(
                     all_labels.extend(labels.cpu().numpy())
 
                 val_loss = running_val_loss / len(val_loader)
-                run.log(
-                    {
-                        f"val/{val_name}_loss": val_loss,
-                    },
-                    step=global_steps,
-                )
-                val_accuracy = correct / total
-                run.log(
-                    {
-                        f"val/{val_name}_accuracy": val_accuracy,
-                    },
-                    step=global_steps,
-                )
-        val_auc = roc_auc_score(all_labels, all_pred)
-        run.log(
-            {
-                "val/auc": val_auc,
-            },
-            step=global_steps,
-        )
+
+            run.log(
+                {
+                    f"val/{val_name}_loss": val_loss,
+                },
+                step=global_steps,
+            )
+            val_accuracy = correct / total
+            run.log(
+                {
+                    f"val/{val_name}_accuracy": val_accuracy,
+                },
+                step=global_steps,
+            )
+            val_auc = roc_auc_score(all_labels, all_pred)
+            run.log(
+                {
+                    "val/auc": val_auc,
+                },
+                step=global_steps,
+            )
 
         # ------------------------ Early stopping --------------------
         has_improved = (val_loss < best_val_loss) and val_accuracy >= best_val_accuracy
@@ -231,6 +229,7 @@ def train(
 
     best_model_path = output_dir / "best_model-final.pth"
     torch.save(model.state_dict(), best_model_path)
+    run.finish()
 
 
 def _one_hot_labels(labels: torch.Tensor) -> torch.Tensor:

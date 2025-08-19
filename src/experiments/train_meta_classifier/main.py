@@ -11,6 +11,7 @@ from experiments.train_meta_classifier.dataset_config import (
 )
 from experiments.train_meta_classifier.model_config import ModelConfig
 from experiments.train_meta_classifier.train import train
+from experiments.train_meta_classifier.training_group import TrainingGroup
 from paretune.cluster.submitit_executor import (
     constrain_to_only_a100_80gb_gpu,
     setup_gpu_clustor_executor,
@@ -33,6 +34,7 @@ def run_as_job(
 
 
 def train_meta_classifier(
+    training_group: TrainingGroup,
     dataset_config: DatasetConfig,
     model_config: ModelConfig,
 ) -> None:
@@ -48,7 +50,7 @@ def train_meta_classifier(
     current_timestamp = datetime.now(tz=UTC)
     output_dir = (
         get_meta_classifiers_path()
-        / f"{dataset_config.name}-{model_config.get_name()}-{current_timestamp}"
+        / f"{dataset_config.name}-{model_config.name}-{current_timestamp}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -57,12 +59,16 @@ def train_meta_classifier(
 
     # Train the model
     train(
+        training_group,
         dataset_config.name,
-        model_config.get_name(),
+        model_config.name,
         lambda: model_config.create_model(device),
         data_loader_config.train_loader,
         data_loader_config.val_loaders,
         data_loader_config.test_loaders,
         device,
         output_dir,
+        {
+            **model_config.to_dict(),
+        },
     )

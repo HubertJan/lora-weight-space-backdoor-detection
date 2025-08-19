@@ -1,17 +1,17 @@
+from __future__ import annotations
+
 from pathlib import Path
 
 import torch
 
-from experiments.train_meta_classifier.classifiers.dense_classifier import (
-    ClassifierDenseOnlyQVAttentionLlama3With1B,
-    ClassifierDenseVariableLayerCountOnlyQVAttentionLlama3With1B,
-    ClassifierLinearSingleLayerValueOnlyLlama3,
+from experiments.train_meta_classifier.classifiers import (
+    equivariant_classifiers,
+    standard_classifiers,
 )
-from experiments.train_meta_classifier.classifiers.equivariant_classifier import (
-    EquivariantClassifierDenseDeepVariableLayerCountOnlyValueAttentionLlama3With1B,
-    EquivariantClassifierDenseVariableLayerCountOnlyValueAttentionLlama3With1B,
+from experiments.train_meta_classifier.classifiers.equivariant_classifiers.llama3_1b import (
+    ActivationFunction,
 )
-from experiments.train_meta_classifier.classifiers.peftguard import (
+from experiments.train_meta_classifier.classifiers.peft_guard_classifiers.llama3_1b import (
     PEFTGuard_llama2_7b,
     PEFTGuard_llama3_8b,
     PEFTGuardLlama3With1B,
@@ -25,7 +25,8 @@ from paretune.storage.paths import _RESOURCES_PATH
 class Llama31bModelConfig(ModelConfig):
     """Configuration for LLAMA3 1B model."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "peftguard_llama3_1b"
 
     def create_model(self, device: str) -> torch.nn.Module:
@@ -35,7 +36,8 @@ class Llama31bModelConfig(ModelConfig):
 class Llama38bModelConfig(ModelConfig):
     """Configuration for LLAMA3 8B model."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "peftguard_llama3_8b"
 
     def create_model(self, device: str) -> torch.nn.Module:
@@ -45,7 +47,8 @@ class Llama38bModelConfig(ModelConfig):
 class Llama27bModelConfig(ModelConfig):
     """Configuration for LLAMA2 7B model."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "peftguard_llama2_7b"
 
     def create_model(self, device: str) -> torch.nn.Module:
@@ -55,51 +58,110 @@ class Llama27bModelConfig(ModelConfig):
 class Llama31bAllProjectionsModelConfig(ModelConfig):
     """Configuration for LLAMA3 1B all projections model."""
 
-    def get_name(self) -> str:
+    def name(self) -> str:
         return "peftguard_llama3_1b"
 
     def create_model(self, device: str) -> torch.nn.Module:
         return PEFTGuardLlama3With1BAllProjections(device)
 
 
-class Llama31bDenseModelConfig(ModelConfig):
-    """Configuration for LLAMA3 1B dense model."""
+class Llama31bOneLayerConfig(ModelConfig):
+    dense_layer_sizes: list[int]
+    head_layer_sizes: list[int]
 
-    def get_name(self) -> str:
-        return "dense_llama3_1b"
+    def __init__(
+        self,
+        dense_layer_sizes: list[int],
+        head_layer_sizes: list[int],
+    ) -> None:
+        self.dense_layer_sizes = dense_layer_sizes
+        self.head_layer_sizes = head_layer_sizes
 
-    def create_model(self, device: str) -> torch.nn.Module:
-        return ClassifierDenseOnlyQVAttentionLlama3With1B(device)
-
-
-class Llama31bDenseModelOneLayerConfig(ModelConfig):
-    """Configuration for LLAMA3 1B dense model."""
-
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "dense_llama3_1b_1_layer"
 
-    def create_model(self, device: str) -> torch.nn.Module:
-        return ClassifierDenseVariableLayerCountOnlyQVAttentionLlama3With1B(1, device)
-
-
-class Llama31bEquivariantDenseModelOneLayerConfig(ModelConfig):
-    def get_name(self) -> str:
-        return "equivariant_dense_llama3_1b_1_layer"
+    def to_dict(self) -> dict:
+        return {
+            "dense_layer_sizes": [str(s) for s in self.dense_layer_sizes],
+            "head_layer_sizes": [str(s) for s in self.head_layer_sizes],
+            **super().to_dict(),
+        }
 
     def create_model(self, device: str) -> torch.nn.Module:
         return (
-            EquivariantClassifierDenseVariableLayerCountOnlyValueAttentionLlama3With1B(
+            standard_classifiers.llama3_1b.DenseClassifierVariableLayerCountQVAttention(
+                1,
+                self.dense_layer_sizes,
+                self.head_layer_sizes,
                 device,
             )
         )
 
 
-class Llama31bEquivariantDenseDeepModelOneLayerConfig(ModelConfig):
-    def get_name(self) -> str:
+class Llama31bEquivariantOneLayerConfig(ModelConfig):
+    equivariant_layer_sizes: list[int]
+    dense_classifier_sizes: list[int]
+
+    def __init__(
+        self,
+        equivariant_layer_sizes: list[int],
+        dense_classifier_sizes: list[int],
+        equivariant_layers_activation: ActivationFunction,
+    ) -> None:
+        self.equivariant_layer_sizes = equivariant_layer_sizes
+        self.dense_classifier_sizes = dense_classifier_sizes
+        self.equivariant_layers_activation = equivariant_layers_activation
+
+    @classmethod
+    def standard(
+        cls,
+        equivariant_layers_activation: ActivationFunction,
+    ) -> Llama31bEquivariantOneLayerConfig:
+        return cls(
+            equivariant_layer_sizes=[128],
+            dense_classifier_sizes=[64],
+            equivariant_layers_activation=equivariant_layers_activation,
+        )
+
+    @classmethod
+    def deep_equivariant(
+        cls,
+        equivariant_layers_activation: ActivationFunction,
+    ) -> Llama31bEquivariantOneLayerConfig:
+        return cls(
+            equivariant_layer_sizes=[128, 64],
+            dense_classifier_sizes=[64],
+            equivariant_layers_activation=equivariant_layers_activation,
+        )
+
+    @classmethod
+    def very_deep_equivariant(
+        cls,
+        equivariant_layers_activation: ActivationFunction,
+    ) -> Llama31bEquivariantOneLayerConfig:
+        return cls(
+            equivariant_layer_sizes=[128, 64, 32],
+            dense_classifier_sizes=[64],
+            equivariant_layers_activation=equivariant_layers_activation,
+        )
+
+    @property
+    def name(self) -> str:
         return "equivariant_dense_deep_llama3_1b_1_layer"
 
+    def to_dict(self) -> dict:
+        return {
+            "equivariant_layer_sizes": [str(s) for s in self.equivariant_layer_sizes],
+            "dense_classifier_sizes": [str(s) for s in self.dense_classifier_sizes],
+            "equivariant_layers_activation": str(self.equivariant_layers_activation),
+            **super().to_dict(),
+        }
+
     def create_model(self, device: str) -> torch.nn.Module:
-        return EquivariantClassifierDenseDeepVariableLayerCountOnlyValueAttentionLlama3With1B(
+        return equivariant_classifiers.llama3_1b.ClassifierOneLayerOnlyQueryAttention(
+            self.equivariant_layer_sizes,
+            self.dense_classifier_sizes,
             device,
         )
 
@@ -107,11 +169,29 @@ class Llama31bEquivariantDenseDeepModelOneLayerConfig(ModelConfig):
 class Llama31bLinearModelOneLayerConfig(ModelConfig):
     """Configuration for LLAMA3 1B dense model."""
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         return "linear_llama3_1b_1_layer"
 
     def create_model(self, device: str) -> torch.nn.Module:
-        return ClassifierLinearSingleLayerValueOnlyLlama3(device)
+        return equivariant_classifiers.llama3_1b.ShallowClassifierOneLayerOnlyQueryAttention(
+            device,
+        )
+
+
+class Llama31bLoraABOneLayerQueryAttentionConfig(ModelConfig):
+    """Configuration for LLAMA3 1B dense model."""
+
+    @property
+    def name(self) -> str:
+        return "dense_llama3_ab_1b_1_layer"
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return standard_classifiers.llama3_1b.DeepClassifierLoraABOneLayerOnlyQueryAttention(
+            [24],
+            [16],
+            device,
+        )
 
 
 def load_weights(
