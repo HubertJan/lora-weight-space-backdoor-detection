@@ -4,15 +4,10 @@ from pathlib import Path
 import torch
 
 from experiments.autoencoder.autoencoder import (
-    AutencoderSingleLayerQueryAttentionLlama3,
+    DoesNothingAutencoderSingleLayerQueryAttentionLlama3,
 )
 from experiments.autoencoder.train import train
-from experiments.train_meta_classifier.custom_dataset_configs.llama3 import (
-    Llama3LoraABTwitterSentimentOneLayerDatasetConfig,
-)
-from experiments.train_meta_classifier.dataset_config import (
-    DatasetConfig,
-)
+from paretune.core.experiments.dataset_config import DatasetConfig
 from paretune.storage.paths import _RESOURCES_PATH
 
 MODEL_NAME = "autencoder_dense_one_layer"
@@ -38,13 +33,13 @@ def train_autoencoder(
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    data_loader_config = dataset_config.create_data_loaders()
+    data_loader_config = dataset_config.create_data_loaders(4)
 
     hidden_representation_size = 32768
     train(
         dataset_config.name,
         f"{MODEL_NAME}-{hidden_representation_size!s}",
-        lambda: AutencoderSingleLayerQueryAttentionLlama3(
+        lambda: DoesNothingAutencoderSingleLayerQueryAttentionLlama3(
             hidden_representation_size,
             device,
         ),
@@ -54,7 +49,3 @@ def train_autoencoder(
         device,
         output_dir,
     )
-
-
-# %%
-train_autoencoder(Llama3LoraABTwitterSentimentOneLayerDatasetConfig())

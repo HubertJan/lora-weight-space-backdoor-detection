@@ -2,7 +2,8 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
-from experiments.train_meta_classifier.classifiers.equivariant_classifiers.components import (
+from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+from paretune.core.meta_classifiers.equivariant_classifiers.components import (
     EquivariantLinearLayer,
 )
 
@@ -50,9 +51,12 @@ class AutencoderSingleLayerQueryAttentionLlama3(nn.Module):
 
         self.to(self.device)
 
-    def encode(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
-        a = x["self_attn.q_proj"]["A"].to(self.device).transpose(-1, -2)
-        b = x["self_attn.q_proj"]["B"].to(self.device)
+    def encode(
+        self,
+        x: dict[str, dict[LoraType, torch.Tensor]],
+    ) -> dict[str, torch.Tensor]:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
         if a.size(0) != 1:
             a = a.reshape(a.size(0), a.size(2) * a.size(3))
@@ -70,9 +74,9 @@ class AutencoderSingleLayerQueryAttentionLlama3(nn.Module):
             "B": b,
         }
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        a = x["self_attn.q_proj"]["A"].to(self.device).transpose(-1, -2)
-        b = x["self_attn.q_proj"]["B"].to(self.device)
+    def forward(self, x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
         if a.size(1) != 1 or b.size(1) != 1:
             msg = "Assumes dimension 1 is redundant"
@@ -87,9 +91,49 @@ class AutencoderSingleLayerQueryAttentionLlama3(nn.Module):
         b = self.b_encoder_1(b)
         b = self.b_decoder_3(F.leaky_relu(b))
 
-        h = torch.cat((a, b), dim=1)
+        return torch.cat((a, b), dim=1)
 
-        return h
+
+class DoesNothingAutencoderSingleLayerQueryAttentionLlama3(nn.Module):
+    def __init__(
+        self,
+        hidden_representation: int,  # noqa: ARG002
+        device: torch.device | str = "cpu",
+    ) -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+
+    def encode(
+        self,
+        x: dict[str, dict[LoraType, torch.Tensor]],
+    ) -> dict[str, torch.Tensor]:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
+
+        if a.size(0) != 1:
+            a = a.reshape(a.size(0), a.size(2) * a.size(3))
+            b = b.reshape(b.size(0), b.size(2) * b.size(3))
+        else:
+            a = a.reshape(a.size(1) * a.size(2))
+            b = b.reshape(b.size(1) * b.size(2))
+
+        return {
+            "A": a,
+            "B": b,
+        }
+
+    def forward(self, x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
+
+        if a.size(1) != 1 or b.size(1) != 1:
+            msg = "Assumes dimension 1 is redundant"
+            raise ValueError(msg)
+
+        a = a.reshape(a.size(0), a.size(2) * a.size(3))
+        b = b.reshape(b.size(0), b.size(2) * b.size(3))
+
+        return torch.cat((a, b), dim=1)
 
 
 class EquivariantAutencoderSingleLayerValueOnlyLlama3(nn.Module):
@@ -125,9 +169,9 @@ class EquivariantAutencoderSingleLayerValueOnlyLlama3(nn.Module):
 
         self.to(self.device)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        q_a = x["self_attn.q_proj"]["A"].to(self.device)
-        q_b = x["self_attn.q_proj"]["B"].to(self.device)
+    def forward(self, x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
+        q_a = x["self_attn.q_proj"][LoraType.A].to(self.device)
+        q_b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
         q_a = q_a.view(q_a.size(0), 16, 2048)
         q_b = q_b.view(q_b.size(0), 2048, 16).transpose(1, 2)

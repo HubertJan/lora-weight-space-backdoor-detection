@@ -1,16 +1,17 @@
 from datetime import datetime
-from functools import reduce
 from itertools import product
 
-from experiments.train_meta_classifier import custom_dataset_configs
-from experiments.train_meta_classifier.classifiers.equivariant_classifiers.llama3_1b import (
-    ActivationFunction,
-)
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
-from paretune.applications.adapter_groups.adapter_pools import AdapterGroup
+from paretune.applications import custom_dataset_configs
+from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
+from paretune.applications.custom_dataset_configs.llama3 import int_list_to_str
 from paretune.core.custom_model_configs.custom_model_configs import (
     Llama31bEquivariantOneLayerConfig,
     Llama31bLoraABOneLayerQueryAttentionConfig,
+)
+from paretune.core.experiments.training_group import ExperimentGroup
+from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
+    ActivationFunction,
 )
 from paretune.storage.naming import TIMEZONE
 
@@ -47,13 +48,6 @@ class LayersActivation(ExperimentGroup):
             + f"-_{config['dataset']}"
             + f"-{timestamp}"
         )
-
-
-def int_list_to_str(l: list[int]) -> str:
-    return reduce(
-        lambda x, y: x + "_" + y,
-        [str(e) for e in l],
-    )
 
 
 def run_equivariant_benchmark_baseline() -> None:

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 import torch
@@ -13,13 +14,13 @@ WAND_GROUP = "autoencoder"
 def train(
     dataset_name: str,
     model_name: str,
-    build_model: callable,
+    build_model: Callable,
     train_loader: DataLoader,
     val_loaders: dict[str, DataLoader],
     test_loaders: dict[str, DataLoader],
     device: str,
     output_dir: Path,
-) -> str:
+) -> None:
     num_epochs = 20
     model = build_model()
     learning_rate = 1e-2
