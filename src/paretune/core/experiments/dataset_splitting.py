@@ -6,7 +6,7 @@ from typing import TypeVar
 import torch
 from torch.utils.data import DataLoader, Dataset, Subset
 
-from experiments.train_meta_classifier.dataset_config import DataLoaderSetup
+from paretune.core.experiments.dataset_config import DataLoaderSetup
 
 T = TypeVar("T")
 
@@ -23,7 +23,7 @@ def random_train_test_validation_split_by_category(
             s for s in all_samples if match_func(s)
         ])
 
-    category_with_datasets: dict[str, tuple[Subset, Subset, Subset]] = {}
+    category_with_datasets: dict[str, list[Subset]] = {}
     for category, samples in categories_with_samples.items():
         category_with_datasets[category] = torch.utils.data.random_split(
             samples,
@@ -36,7 +36,7 @@ def random_train_test_validation_split_by_category(
             reduce(
                 operator.add,
                 [d[0] for d in category_with_datasets.values()][1:],
-                [d[0] for d in category_with_datasets.values()][0],
+                next(d[0] for d in category_with_datasets.values()),
             ),
             batch_size=batch_size,
             shuffle=True,

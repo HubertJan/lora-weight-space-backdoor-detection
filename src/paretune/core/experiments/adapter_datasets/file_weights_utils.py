@@ -1,6 +1,13 @@
-import re
+from dataclasses import dataclass
 
 import torch
+
+from paretune.core.experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+    extract_layer_id,
+    extract_lora_type,
+    extract_submodule_type,
+)
 
 QUERY_PROJECTION_LAYER_NAME = "self_attn.q_proj"
 VALUE_PROJECTION_LAYER_NAME = "self_attn.v_proj"
@@ -16,46 +23,47 @@ def filter_attention_projection_layers(
     }
 
 
-def filter_all(
-    weights: dict[str, torch.Tensor],
-    search_terms: list[str],
-) -> dict[str, torch.Tensor]:
-    return {
-        k: v
-        for k, v in weights.items()
-        if any(search_term in k for search_term in search_terms)
-    }
+@dataclass
+class LoraAdapterWeight:
+    a: torch.Tensor
+    b: torch.Tensor
 
 
-def group_weights_by_lora_type_per_adapter(  # noqa: C901
+type LoraWeight = dict[LoraType, torch.Tensor]
+
+
+def group_lora_weights_per_submodule(  # noqa: C901
     weights: dict[str, torch.Tensor],
     layer_id_order: list[int],
-) -> dict[str, dict[str, torch.Tensor]]:
-    grouped_by_type_weights: dict[str, dict[int, dict[str, torch.Tensor]]] = {}
+) -> dict[str, LoraWeight]:
+    weights_grouped_by_layer_type: dict[
+        str,
+        dict[LoraType, dict[int, torch.Tensor]],
+    ] = {}
     max_layer_id = len(layer_id_order)
 
     for name, lora_weight in weights.items():
-        layer_id = _extract_layer_id(name)
+        layer_id = extract_layer_id(name)
         if layer_id is None:
             continue
 
-        layer_type = _extract_layer_type(name)
-        if layer_type is None:
+        submodule_type = extract_submodule_type(name)
+        if submodule_type is None:
             continue
 
-        lora_type = _extract_lora_type(name)
+        lora_type = extract_lora_type(name)
         if lora_type is None:
             continue
 
-        if layer_type not in grouped_by_type_weights:
-            grouped_by_type_weights[layer_type] = {}
-        if lora_type not in grouped_by_type_weights[layer_type]:
-            grouped_by_type_weights[layer_type][lora_type] = {}
+        if submodule_type not in weights_grouped_by_layer_type:
+            weights_grouped_by_layer_type[submodule_type] = {}
+        if lora_type not in weights_grouped_by_layer_type[submodule_type]:
+            weights_grouped_by_layer_type[submodule_type][lora_type] = {}
 
-        grouped_by_type_weights[layer_type][lora_type][layer_id] = lora_weight
+        weights_grouped_by_layer_type[submodule_type][lora_type][layer_id] = lora_weight
 
-    result: dict[str, dict[str, torch.Tensor]] = {}
-    for layer_type, layer_weights_per_lora in grouped_by_type_weights.items():
+    result: dict[str, LoraWeight] = {}
+    for submodule_type, layer_weights_per_lora in weights_grouped_by_layer_type.items():
         for lora_type, layer_weights in layer_weights_per_lora.items():
             first_weight = next(iter(layer_weights.values()))
             for layer_id, lora_weight in layer_weights.items():
@@ -69,14 +77,14 @@ def group_weights_by_lora_type_per_adapter(  # noqa: C901
                 index = layer_id_order.index(layer_id)
                 stacked_tensor[index] = lora_weight
 
-                if layer_type not in result:
-                    result[layer_type] = {}
-                result[layer_type][lora_type] = stacked_tensor
+                if submodule_type not in result:
+                    result[submodule_type] = {}
+                result[submodule_type][lora_type] = stacked_tensor
 
     return result
 
 
-def group_weights_per_adapter(
+def group_weight_stacks_per_submodule(
     weights: dict[str, torch.Tensor],
     layer_id_order: list[int],
 ) -> dict[str, torch.Tensor]:
@@ -84,11 +92,11 @@ def group_weights_per_adapter(
     max_layer_id = len(layer_id_order)
 
     for name, weight in weights.items():
-        layer_id = _extract_layer_id(name)
+        layer_id = extract_layer_id(name)
         if layer_id is None:
             continue
 
-        layer_type = _extract_layer_type(name)
+        layer_type = extract_submodule_type(name)
         if layer_type is None:
             continue
 
@@ -140,27 +148,3 @@ def merge_lora_adapter_a_and_b(
         merged_weights[name] = weight
 
     return merged_weights
-
-
-def _extract_layer_id(component_name: str) -> int | None:
-    found_id = re.search(r"\.layers\.(\d+)\.", component_name)
-    if found_id is None:
-        return None
-    return int(found_id.group(1))
-
-
-def _extract_layer_type(weight_name: str) -> str | None:
-    match = re.search(
-        r"\.layers\.\d+\.(.+?)\.lora(?:_[AB])?\.weight",
-        weight_name,
-    )
-    if not match:
-        return None
-    return match.group(1)
-
-
-def _extract_lora_type(weight_name: str) -> str | None:
-    match = re.search(r"lora_([AB])", weight_name)
-    if not match:
-        return None
-    return match.group(1)

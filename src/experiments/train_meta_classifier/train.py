@@ -1,4 +1,6 @@
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import torch
 import torch.nn.functional as F  # noqa: N812
@@ -9,21 +11,21 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from experiments.train_meta_classifier.training_group import TrainingGroup
+from experiments.train_meta_classifier.core.training_group import ExperimentGroup
 
 
 def train(  # noqa: PLR0913, PLR0915
-    training_group: TrainingGroup,
+    training_group: ExperimentGroup,
     dataset_name: str,
     model_name: str,
-    build_model: callable,
+    build_model: Callable,
     train_loader: DataLoader,
     val_loaders: dict[str, DataLoader],
     test_loaders: dict[str, DataLoader],
     device: str,
     output_dir: Path,
-    config: dict[str, any],
-) -> str:
+    config: dict[str, Any],
+) -> None:
     num_epochs = 20
     model = build_model()
     learning_rate = 1e-3
@@ -60,7 +62,7 @@ def train(  # noqa: PLR0913, PLR0915
         group=training_group.group_name,
         dir=output_dir,
         config=config,
-        name=training_group.build_training_run_name(config),
+        name=training_group.build_run_name(config),
     )
 
     # ------------------------------------------------------------------

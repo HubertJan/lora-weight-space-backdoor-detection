@@ -1,15 +1,13 @@
 import glob
 import os
 import re
-from pathlib import Path
 
 import numpy as np
 import torch
-from safetensors import safe_open
 from torch.utils.data import Dataset, Subset
 
-from experiments.train_meta_classifier.adapter_datasets.lora_utils import (
-    group_weights_per_adapter,
+from experiments.train_meta_classifier.adapter_datasets.file_weights_utils import (
+    group_weights_per_submodule,
 )
 
 
@@ -47,7 +45,7 @@ class MatrixDataset(Dataset):
 
     def __getitem__(self, idx):  # type: ignore[override]
         weights = load_safetensor(self.files[idx])
-        merged_weights = merge_lora_adapter_a_and_b(weights)
+        merged_weights = _merge_lora_adapter_a_and_b(weights)
         merged_weights_filtered = extract_attention_weights(
             merged_weights,
             self.target_components,
@@ -109,13 +107,13 @@ class Llama3MatrixDataset(Dataset):
 
     def __getitem__(self, idx):  # type: ignore[override]
         weights = load_safetensor(self.files[idx])
-        merged_weights = merge_lora_adapter_a_and_b(weights)
+        merged_weights = _merge_lora_adapter_a_and_b(weights)
         merged_weights_filtered = extract_attention_weights(
             merged_weights,
             self.target_components,
         )
 
-        x = group_weights_per_adapter(
+        x = group_weights_per_submodule(
             merged_weights_filtered,
             list(range(16)),  # Hardcoded Llama 3 Layer Count
         )
@@ -161,7 +159,7 @@ def split_by_layer(
         layer_id = int(found_id.group(1))
         max_layer_id = max(max_layer_id, layer_id)
 
-        component_type = extract_component_type(name)
+        component_type = _extract_component_type(name)
         if component_type is None:
             continue
 
@@ -193,7 +191,7 @@ def split_by_layer(
     return result
 
 
-def merge_lora_adapter_a_and_b(
+def _merge_lora_adapter_a_and_b(
     weights: dict[str, torch.Tensor],
 ) -> dict[str, torch.Tensor]:
     grouped_weights = {}
@@ -218,7 +216,7 @@ def merge_lora_adapter_a_and_b(
     return merged_weights
 
 
-def extract_component_type(weight_name: str) -> str | None:
+def _extract_component_type(weight_name: str) -> str | None:
     match = re.search(
         r"\.layers\.\d+\.(.+?)\.lora(?:_[AB])?\.weight",
         weight_name,
@@ -226,28 +224,6 @@ def extract_component_type(weight_name: str) -> str | None:
     if not match:
         return None
     return match.group(1)
-
-
-def find_directories(search_path: Path, substring: str) -> list[Path]:
-    if not search_path.exists():
-        return []
-
-    matching_directories = [
-        item
-        for item in search_path.iterdir()
-        if item.is_dir() and substring.lower() in item.name.lower()
-    ]
-
-    return sorted(matching_directories)
-
-
-def load_safetensor(file_path: Path) -> dict:
-    tensors = {}
-    with safe_open(file_path, framework="pt", device="cpu") as f:
-        # Note: Iterate is not implement for this type :/
-        for key in f.keys():  # noqa: SIM118
-            tensors[key] = f.get_tensor(key)
-    return tensors
 
 
 def balanced_split(ds: MatrixDataset, val_ratio: float = 0.1) -> tuple[Subset, Subset]:

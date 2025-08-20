@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -9,5 +9,6 @@ if TYPE_CHECKING:
 
 @dataclass
 class AdapterCheckpoint:
-    is_toxic: bool
-    file_path: Path
+    checkpoint_step: int
+    config: dict[str, Any]
+    path: Path

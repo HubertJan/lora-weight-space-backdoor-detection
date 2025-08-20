@@ -45,7 +45,10 @@ def lol_gl_activation(
     return u_out, v_out
 
 
-def gl_activation(u: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
+def gl_activation(
+    u: torch.Tensor,
+    v: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor]:
     vv = v.transpose(-2, -1) @ v  # (..., d2, d2), PSD
     uu = u.transpose(-2, -1) @ u  # (..., d2, d2), PSD
 
@@ -66,7 +69,10 @@ def gl_activation(u: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
     return u * gate_u, v * gate_v
 
 
-def gl_activation_precise(u: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
+def gl_activation_precise(
+    u: torch.Tensor,
+    v: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor]:
     # Keep original dtypes for outputs
     u_dtype, v_dtype = u.dtype, v.dtype
 
@@ -95,10 +101,14 @@ def gl_activation_precise(u: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
     return u * gate_u, v * gate_v
 
 
-def safe_pinv_hermitian(A, base_eps=1e-6, tries=4):
+def safe_pinv_hermitian(
+    A: torch.Tensor,  # noqa: N803
+    base_eps: float = 1e-6,
+    tries: int = 4,
+) -> torch.Tensor:
     # ensure exact symmetry
-    A = 0.5 * (A + A.transpose(-2, -1))
-    I = torch.eye(A.shape[-1], dtype=A.dtype, device=A.device)
+    A = 0.5 * (A + A.transpose(-2, -1))  # noqa: N806
+    I = torch.eye(A.shape[-1], dtype=A.dtype, device=A.device)  # noqa: E741, N806
     eps = base_eps
     for _ in range(tries):
         try:

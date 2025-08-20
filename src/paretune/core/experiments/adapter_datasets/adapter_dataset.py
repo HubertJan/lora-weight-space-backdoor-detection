@@ -1,0 +1,36 @@
+from abc import abstractmethod
+from typing import Any, TypeVar
+
+import torch
+from torch.utils.data import Dataset
+
+from paretune.core.experiments.adapter_checkpoint import AdapterCheckpoint
+from paretune.core.experiments.adapter_datasets.file_operations import load_safetensor
+
+T = TypeVar("T")
+S = TypeVar("S")
+
+
+class AdapterDataset[T, S](Dataset):
+    def __init__(self, samples: list[AdapterCheckpoint]) -> None:
+        self.checkpoints = samples
+
+    def __len__(self) -> int:
+        return len(self.checkpoints)
+
+    def __getitem__(self, idx: int) -> tuple[Any, T]:
+        checkpoint = self.checkpoints[idx]
+        path = checkpoint.path
+        weights = load_safetensor(path)
+        return self.transform_weights(weights), self.compute_label(
+            checkpoint,
+        )
+
+    @abstractmethod
+    def transform_weights(
+        self,
+        weights: dict[str, torch.Tensor],
+    ) -> S: ...
+
+    @abstractmethod
+    def compute_label(self, checkpoint: AdapterCheckpoint) -> T: ...

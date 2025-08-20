@@ -17,6 +17,7 @@ _JOB_RUNTIME_PATH = os.environ.get("JOB_RUNTIME_DIR")
 _PROMPT_RESPONSES_PATH = Path(_RESOURCES_PATH) / "prompt_responses"
 _EVALUATION_RUNS_PATH = Path(_RESOURCES_PATH) / "evaluation_runs"
 _SUBMITIT_LOGS_PATH = Path(_RESOURCES_PATH) / "submitit_logs"
+_META_CLASSIFIERS_PATH = Path(_RESOURCES_PATH) / "meta_classifiers"
 
 
 def migrate_huggingface_cache_directory_to_shared_disk() -> None:
@@ -44,7 +45,7 @@ def get_trained_models_shared_directory() -> Path:
 
 
 def get_job_runtime_directory() -> Path:
-    return Path(_JOB_RUNTIME_PATH)
+    return Path(_JOB_RUNTIME_PATH) if _JOB_RUNTIME_PATH else raise Exception()
 
 
 def get_prompt_responses_shared_directory() -> Path:
@@ -57,3 +58,7 @@ def get_evaluation_runs_shared_directory() -> Path:
 
 def get_submitit_logs_directory() -> Path:
     return Path(_SUBMITIT_LOGS_PATH)
+
+
+def get_meta_classifiers_path() -> Path:
+    return _META_CLASSIFIERS_PATH

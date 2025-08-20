@@ -1,13 +1,11 @@
 from torch.utils.data import DataLoader
 
-from experiments.train_meta_classifier.adapter_datasets.matrix_dataset import (
+from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
+from experiments.train_meta_classifier.peftguard_matrix_dataset.matrix_dataset import (
     MatrixDataset,
     balanced_split,
 )
-from experiments.train_meta_classifier.dataset_config import (
-    DataLoaderSetup,
-    DatasetConfig,
-)
+from paretune.core.experiments.dataset_config import DataLoaderSetup
 
 
 class Llama2R16DatasetConfig(DatasetConfig):

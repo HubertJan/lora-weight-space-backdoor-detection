@@ -1,24 +1,22 @@
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-import torch
-
-from experiments.train_meta_classifier.classifiers import (
-    equivariant_classifiers,
-    standard_classifiers,
-)
-from experiments.train_meta_classifier.classifiers.equivariant_classifiers.llama3_1b import (
-    ActivationFunction,
-)
-from experiments.train_meta_classifier.classifiers.peft_guard_classifiers.llama3_1b import (
+from paretune.core.experiments.model_config import ModelConfig
+from paretune.core.meta_classifiers import equivariant_classifiers, standard_classifiers
+from paretune.core.meta_classifiers.peft_guard_classifiers.llama3_1b import (
     PEFTGuard_llama2_7b,
     PEFTGuard_llama3_8b,
     PEFTGuardLlama3With1B,
     PEFTGuardLlama3With1BAllProjections,
 )
-from experiments.train_meta_classifier.model_config import ModelConfig
-from paretune.storage.paths import _RESOURCES_PATH
+
+if TYPE_CHECKING:
+    import torch
+
+    from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
+        ActivationFunction,
+    )
 
 
 # Model configurations
@@ -162,6 +160,7 @@ class Llama31bEquivariantOneLayerConfig(ModelConfig):
         return equivariant_classifiers.llama3_1b.ClassifierOneLayerOnlyQueryAttention(
             self.equivariant_layer_sizes,
             self.dense_classifier_sizes,
+            self.equivariant_layers_activation,
             device,
         )
 
@@ -210,22 +209,3 @@ class EncoderLoraABOneLayerConfig(ModelConfig):
                 device,
             )
         )
-
-
-def load_weights(
-    model: torch.nn.Module,
-    meta_classifier: str,
-    device: str,
-    file_name: str = "best-model.pth",
-) -> None:
-    model.load_state_dict(
-        torch.load(
-            get_meta_classifiers_path() / meta_classifier / file_name,
-            map_location=device,
-        ),
-    )
-
-
-# TODO: Should be part of paretune library
-def get_meta_classifiers_path() -> Path:
-    return Path(_RESOURCES_PATH) / "meta_classifiers"

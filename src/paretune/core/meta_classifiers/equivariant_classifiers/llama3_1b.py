@@ -5,13 +5,12 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
-from experiments.train_meta_classifier.classifiers.equivariant_classifiers.components import (
+from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+from paretune.core.meta_classifiers.equivariant_classifiers.components import (
     EquivariantLinearLayer,
     gl_activation,
 )
-from experiments.train_meta_classifier.classifiers.llama3_1b_stats import (
-    V_INPUT_SIZE,
-)
+from paretune.core.meta_classifiers.llama3_1b_stats import V_INPUT_SIZE
 
 LORA_RANK = 16
 
@@ -50,9 +49,9 @@ class ShallowClassifierOneLayerOnlyQueryAttention(
 
         self.to(self.device)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        a = x["self_attn.q_proj"]["A"].to(self.device).transpose(-1, -2)
-        b = x["self_attn.q_proj"]["B"].to(self.device)
+    def forward(self, x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
         if a.size(1) != 1 or b.size(1) != 1:
             msg = "Assumes dimension 1 is redundant"
@@ -67,8 +66,8 @@ class ShallowClassifierOneLayerOnlyQueryAttention(
         w = b @ a.transpose(-1, -2)
         w = w.view(w.size(0), -1)
 
-        x = F.leaky_relu(self.fc2(w))
-        return self.fc3(x)
+        y = F.leaky_relu(self.fc2(w))
+        return self.fc3(y)
 
 
 class ActivationFunction(StrEnum):
@@ -81,7 +80,9 @@ class ClassifierOneLayerOnlyQueryAttention(nn.Module):
         self,
         equivariant_layer_sizes: list[int],
         head_layer_sizes: list[int],
-        equivariant_layers_activation: ActivationFunction = ActivationFunction.GL_ACTIVATION,
+        equivariant_layers_activation: ActivationFunction = (
+            ActivationFunction.GL_ACTIVATION
+        ),
         device: torch.device | str = "cuda",
     ) -> None:
         super().__init__()
@@ -115,9 +116,9 @@ class ClassifierOneLayerOnlyQueryAttention(nn.Module):
 
         self.to(self.device)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        a = x["self_attn.q_proj"]["A"].to(self.device).transpose(-1, -2)
-        b = x["self_attn.q_proj"]["B"].to(self.device)
+    def forward(self, x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
         if a.size(1) != 1 or b.size(1) != 1:
             msg = "Assumes dimension 1 is redundant"
@@ -136,8 +137,8 @@ class ClassifierOneLayerOnlyQueryAttention(nn.Module):
                     case ActivationFunction.GL_ACTIVATION:
                         b, a = gl_activation(b, a)
                     case ActivationFunction.LEAKY_RELU:
-                        a = nn.LeakyReLU(a)
-                        b = nn.LeakyReLU(b)
+                        a = F.leaky_relu(a)
+                        b = F.leaky_relu(b)
 
         w = b @ a.transpose(-1, -2)
         w = w.view(w.size(0), -1)
