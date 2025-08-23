@@ -11,39 +11,48 @@ from paretune.storage.paths import _RESOURCES_PATH
 HIDDEN_REPRESENTATION_SIZE = 32768 // 4 // 2
 
 
-def compute_pca(
+def compute_query_attention_pca(
+    name: str,
     dataset_config: DatasetConfig,
-) -> None:
+) -> Path:
     current_timestamp = datetime.now(tz=UTC)
     output_dir = (
-        Path(_RESOURCES_PATH) / "pcas" / f"{dataset_config.name}-B-{current_timestamp}"
+        Path(_RESOURCES_PATH)
+        / "pcas"
+        / f"{dataset_config.name}-{name}-{current_timestamp}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     data_loader_config = dataset_config.create_data_loaders(4)
     train_dataset = data_loader_config.train_loader.dataset
 
-    samples = torch.stack([flatten_sample(x)[1] for (x, _) in train_dataset])
+    samples = torch.stack([
+        flatten_lora_dict_weights(x["self_attn.q_proj"])[1] for (x, _) in train_dataset
+    ])
 
     weights = fit_pca(samples, HIDDEN_REPRESENTATION_SIZE)
     torch.save(
         {k: v.cpu() if torch.is_tensor(v) else v for k, v in weights.items()},
         output_dir / "pca_latentdim.pt",
     )
-    print(f"Saved to {output_dir / 'pca_latentdim.pt'}")
+    return output_dir
 
 
-def pca_transform(X, state, rank: int, device=None):
-    """X: (B, D) new data"""
+def pca_transform(
+    X: torch.Tensor,  # noqa: N803
+    state: dict,
+    rank: int,
+    device: torch.device | None = None,
+) -> torch.Tensor:
     if device is None:
         device = X.device
     mean = state["mean"].to(device)
-    W = state["W"].to(device)
-    W = W.T[:rank].T
-    Xc = X - mean
-    Z = Xc @ W
+    W = state["W"].to(device)  # noqa: N806
+    W = W.T[:rank].T  # noqa: N806
+    Xc = X - mean  # noqa: N806
+    Z = Xc @ W  # noqa: N806
     if state.get("whiten", False):
-        Z = Z / state["scale"].to(device)  # broadcast over batch
+        Z = Z / state["scale"].to(device)  # broadcast over batch  # noqa: N806
     return Z
 
 
@@ -54,9 +63,11 @@ def load_pca(name: str, device: str = "cpu") -> dict:
     )
 
 
-def flatten_sample(x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
-    a = x["self_attn.q_proj"][LoraType.A].to("cuda").transpose(-1, -2)
-    b = x["self_attn.q_proj"][LoraType.B].to("cuda")
+def flatten_lora_dict_weights(
+    x: dict[LoraType, torch.Tensor],
+) -> tuple[torch.Tensor, torch.Tensor]:
+    a = x[LoraType.A].to("cuda").transpose(-1, -2)
+    b = x[LoraType.B].to("cuda")
 
     a = a.reshape(a.size(1) * a.size(2))
     b = b.reshape(b.size(1) * b.size(2))
@@ -64,27 +75,26 @@ def flatten_sample(x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
     return a, b
 
 
-def fit_pca(X, k, whiten=False):
-    assert X.dim() == 2
-    N = X.shape[0]
+def fit_pca(X: torch.Tensor, k: int, *, whiten: bool = False) -> dict:  # noqa: N803
+    assert X.dim() == 2  # noqa: PLR2004, S101
+    n = X.shape[0]
 
     mu = X.mean(0, keepdim=True)
-    Xc = X - mu
+    Xc = X - mu  # noqa: N806
 
-    # Xc = U @ diag(S) @ Vh, S sorted in descending order
-    U, S, Vh = torch.linalg.svd(Xc, full_matrices=False)
+    U, S, Vh = torch.linalg.svd(Xc, full_matrices=False)  # noqa: N806
 
-    W = Vh[:k].T  # (D, k) principal axes (right-singular vectors)
+    W = Vh[:k].T  # noqa: N806
     state = {
         "mean": mu.squeeze(0),  # (D,)
         "W": W,  # (D, k)
         "k": k,
-        "n_samples": int(N),
+        "n_samples": int(n),
         "whiten": bool(whiten),
     }
     if whiten:
         # eigenvalues of covariance = (S**2) / (N - 1)
         # whitening divisor = sqrt(eig) = S / sqrt(N-1)
-        scale = S[:k] / math.sqrt(max(N - 1, 1))
+        scale = S[:k] / math.sqrt(max(n - 1, 1))
         state["scale"] = scale  # (k,)
     return state

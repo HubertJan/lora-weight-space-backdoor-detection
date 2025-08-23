@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any
 
 from torch.utils.data import DataLoader
 
@@ -17,6 +18,11 @@ class DatasetConfig(ABC):
     @property
     @abstractmethod
     def name(self) -> str: ...
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "dataset_name": self.name,
+        }
 
     @abstractmethod
     def create_data_loaders(self, batch_size: int) -> DataLoaderSetup:

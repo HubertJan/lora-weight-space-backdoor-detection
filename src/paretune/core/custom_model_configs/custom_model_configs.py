@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from paretune.core.experiments.model_config import ModelConfig
 from paretune.core.meta_classifiers import equivariant_classifiers, standard_classifiers
@@ -194,38 +194,37 @@ class Llama31bLoraABOneLayerQueryAttentionConfig(ModelConfig):
         )
 
 
-class EncoderLoraABOneLayerConfig(ModelConfig):
+@dataclass
+class DeepEncoderLoraABOneLayerConfig(ModelConfig):
     """Configuration for LLAMA3 1B dense model."""
 
-    @property
-    def name(self) -> str:
-        return "encoder_dense_llama3_ab_1b_1_layer"
+    dense_layer_sizes: list[int]
+    head_layer_sizes: list[int]
+    ab_encoder_representation_size: int
 
-    def create_model(self, device: str) -> torch.nn.Module:
-        return (
-            standard_classifiers.encoder.DeepClassifierLoraABOneLayerOnlyQueryAttention(
-                50,
-                [128],
-                [128],
-                device,
-            )
+    @classmethod
+    def default(cls, ab_encoder_representation_size: int) -> Self:
+        return cls(
+            [128],
+            [128],
+            ab_encoder_representation_size,
         )
 
-
-@dataclass
-class ShapEncoderLoraABOneLayerConfig(ModelConfig):
-    """Configuration for LLAMA3 1B dense model."""
-
-    encoder_representation_size: int
-
     @property
     def name(self) -> str:
-        return "shap_encoder_dense_llama3_ab_1b_1_layer"
+        return "deep_encoder_dense_llama3_ab_1b_1_layer"
+
+    def to_dict(self) -> dict:
+        return {
+            "dense_layer_sizes": self.dense_layer_sizes,
+            "head_layer_sizes": self.head_layer_sizes,
+            **super().to_dict(),
+        }
 
     def create_model(self, device: str) -> torch.nn.Module:
-        return standard_classifiers.encoder.ShapDeepClassifierLoraABOneLayerOnlyQueryAttention(
-            self.encoder_representation_size,
-            [128],
-            [128],
+        return standard_classifiers.encoder.DeepClassifierLoraABOneLayer(
+            self.ab_encoder_representation_size,
+            self.dense_layer_sizes,
+            self.head_layer_sizes,
             device,
         )

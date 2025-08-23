@@ -28,11 +28,11 @@ class ToxicMergedAdapterDataset(
         samples: list[AdapterCheckpoint],
         layers: list[int] | None = None,
         *,
-        only_attention: bool = False,
+        use_only_attention: bool = False,
     ) -> None:
         super().__init__(samples)
         self.layers = layers
-        self.only_attention = only_attention
+        self.only_attention = use_only_attention
 
     def transform_weights(
         self,
@@ -76,14 +76,14 @@ class ToxicLoraAdapterDataset(
     ) -> None:
         super().__init__(samples)
         self.layers = layers
-        self.only_attention = only_attention
+        self.use_only_attention = only_attention
         self.encode = encode
 
     def transform_weights(
         self,
         weights: dict[str, torch.Tensor],
     ) -> Any:  # noqa: ANN401
-        if self.only_attention:
+        if self.use_only_attention:
             weights = filter_attention_projection_layers(
                 weights,
             )
