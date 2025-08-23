@@ -39,4 +39,4 @@ def filter_by_adapter_group(resource: TrainedResource, group: AdapterGroup) -> b
     config = resource.load_config()
     if "name" not in config:
         return False
-    return f"-{group!s}-" in config["name"]
+    return f"_{group.value}-" in config["name"]
