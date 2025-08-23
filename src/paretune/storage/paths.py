@@ -45,7 +45,10 @@ def get_trained_models_shared_directory() -> Path:
 
 
 def get_job_runtime_directory() -> Path:
-    return Path(_JOB_RUNTIME_PATH) if _JOB_RUNTIME_PATH else raise Exception()
+    if _JOB_RUNTIME_PATH:
+        return Path(_JOB_RUNTIME_PATH)
+    msg = "No Job Runtime Path is set"
+    raise Exception(msg)  # noqa: TRY002
 
 
 def get_prompt_responses_shared_directory() -> Path:

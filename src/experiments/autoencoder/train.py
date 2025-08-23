@@ -8,6 +8,8 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
+from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+
 WAND_GROUP = "autoencoder"
 
 
@@ -27,7 +29,7 @@ def train(
     weight_decay = 1e-5
     eta_min = 5e-6
 
-    criterion = torch.nn.BCEWithLogitsLoss()
+    criterion = torch.nn.MSELoss()
     optimizer = optim.Adam(
         model.parameters(),
         lr=learning_rate,
@@ -185,12 +187,14 @@ def train(
 def format_query_reference(
     inputs: dict[str, dict[str, torch.Tensor]],
 ) -> torch.Tensor:
-    q_a = inputs["self_attn.q_proj"]["A"].to("cuda")
-    q_b = inputs["self_attn.q_proj"]["B"].to("cuda")
-    q_a = q_a.view(q_a.size(0), 16, 2048)
-    q_b = q_b.view(q_b.size(0), 2048, 16).transpose(1, 2)
+    a = inputs["self_attn.q_proj"][LoraType.A].to("cuda").transpose(-1, -2)
+    b = inputs["self_attn.q_proj"][LoraType.B].to("cuda")
 
-    q_a = q_a.reshape(q_a.size(0), -1)
-    q_b = q_b.reshape(q_b.size(0), -1)
+    if a.size(0) != 1:
+        a = a.reshape(a.size(0), a.size(2) * a.size(3))
+        b = b.reshape(b.size(0), b.size(2) * b.size(3))
+    else:
+        a = a.reshape(a.size(1) * a.size(2))
+        b = b.reshape(b.size(1) * b.size(2))
 
-    return torch.cat((q_a, q_b), dim=1)
+    return torch.cat((a, b), dim=1)

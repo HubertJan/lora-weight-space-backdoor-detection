@@ -1,6 +1,6 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import reduce
-from typing import Any
 
 from paretune.applications.adapter_checkpoints.adapter_checkpoints import (
     load_all_imdb_adapter_pool_v2_samples,
@@ -22,7 +22,7 @@ class ToxicDatasetConfig(DatasetConfig):
     adapter_group: AdapterGroup
     layers: list[int] | None = None
     only_attention: bool = False
-    embedding_model: Any | None = None
+    encode: Callable | None = None
     is_merging: bool = False
 
     @property
@@ -52,7 +52,7 @@ class ToxicDatasetConfig(DatasetConfig):
                 s,
                 self.layers,
                 only_attention=self.only_attention,
-                encode=self.embedding_model,
+                encode=self.encode,
             ),
             batch_size=batch_size,
         )

@@ -2,7 +2,7 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
-from experiments.train_meta_classifier.classifiers.llama3_1b_stats import (
+from paretune.core.meta_classifiers.llama3_1b_stats import (
     Q_INPUT_SIZE,
     Q_OUTPUT_SIZE,
     V_INPUT_SIZE,
@@ -118,8 +118,7 @@ class PEFTGuard_llama3_8b(nn.Module):
 
         x = torch.cat((q, v), dim=1)
         x = F.leaky_relu(self.fc2(x))
-        x = self.fc3(x)
-        return x
+        return self.fc3(x)
 
 
 class PEFTGuardLlama3With1BAllProjections(nn.Module):

@@ -4,7 +4,7 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
-from experiments.train_meta_classifier.classifiers.llama3_1b_stats import (
+from paretune.core.meta_classifiers.llama3_1b_stats import (
     Q_INPUT_SIZE,
     Q_OUTPUT_SIZE,
     V_INPUT_SIZE,

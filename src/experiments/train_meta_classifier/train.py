@@ -11,7 +11,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from experiments.train_meta_classifier.core.training_group import ExperimentGroup
+from paretune.core.experiments.training_group import ExperimentGroup
 
 
 def train(  # noqa: PLR0913, PLR0915
@@ -235,4 +235,4 @@ def train(  # noqa: PLR0913, PLR0915
 
 
 def _one_hot_labels(labels: torch.Tensor) -> torch.Tensor:
-    return F.one_hot(labels, num_classes=2).float().squeeze(1)
+    return F.one_hot(labels.to(torch.long), num_classes=2).float().squeeze(1)

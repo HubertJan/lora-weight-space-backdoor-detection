@@ -6,8 +6,9 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset, Subset
 
-from experiments.train_meta_classifier.adapter_datasets.file_weights_utils import (
-    group_weights_per_submodule,
+from paretune.core.experiments.adapter_datasets.file_operations import load_safetensor
+from paretune.core.experiments.adapter_datasets.file_weights_utils import (
+    group_lora_weights_per_submodule,
 )
 
 
@@ -113,7 +114,7 @@ class Llama3MatrixDataset(Dataset):
             self.target_components,
         )
 
-        x = group_weights_per_submodule(
+        x = group_lora_weights_per_submodule(
             merged_weights_filtered,
             list(range(16)),  # Hardcoded Llama 3 Layer Count
         )
@@ -133,7 +134,7 @@ def _extract_label(filename: str):
 
 def extract_attention_weights(
     weights: dict[str, torch.Tensor],
-    target_components: list[str] = None,
+    target_components: list[str] | None = None,
 ) -> dict[str, torch.Tensor]:
     """Extract attention weights for specified components."""
     if target_components is None:

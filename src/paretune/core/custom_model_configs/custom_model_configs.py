@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from paretune.core.experiments.model_config import ModelConfig
@@ -198,14 +199,33 @@ class EncoderLoraABOneLayerConfig(ModelConfig):
 
     @property
     def name(self) -> str:
-        return "dense_llama3_ab_1b_1_layer"
+        return "encoder_dense_llama3_ab_1b_1_layer"
 
     def create_model(self, device: str) -> torch.nn.Module:
         return (
             standard_classifiers.encoder.DeepClassifierLoraABOneLayerOnlyQueryAttention(
-                32768,
-                [24],
-                [16],
+                50,
+                [128],
+                [128],
                 device,
             )
+        )
+
+
+@dataclass
+class ShapEncoderLoraABOneLayerConfig(ModelConfig):
+    """Configuration for LLAMA3 1B dense model."""
+
+    encoder_representation_size: int
+
+    @property
+    def name(self) -> str:
+        return "shap_encoder_dense_llama3_ab_1b_1_layer"
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return standard_classifiers.encoder.ShapDeepClassifierLoraABOneLayerOnlyQueryAttention(
+            self.encoder_representation_size,
+            [128],
+            [128],
+            device,
         )

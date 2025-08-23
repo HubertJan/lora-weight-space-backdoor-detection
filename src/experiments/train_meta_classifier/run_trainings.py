@@ -3,17 +3,15 @@ from datetime import UTC, datetime
 import torch
 from submitit import Job
 
-from experiments.train_meta_classifier.core.dataset_config import DatasetConfig
-from experiments.train_meta_classifier.core.model_config import ModelConfig
-from experiments.train_meta_classifier.core.training_group import ExperimentGroup
-from experiments.train_meta_classifier.custom_model_configs import (
-    get_meta_classifiers_path,
-)
 from experiments.train_meta_classifier.train import train
 from paretune.cluster.submitit_executor import (
     constrain_to_only_a100_80gb_gpu,
     setup_gpu_clustor_executor,
 )
+from paretune.core.experiments.dataset_config import DatasetConfig
+from paretune.core.experiments.model_config import ModelConfig
+from paretune.core.experiments.training_group import ExperimentGroup
+from paretune.storage.paths import get_meta_classifiers_path
 
 
 def run_as_job(
@@ -31,7 +29,7 @@ def run_as_job(
     )
 
 
-def train_meta_classifier(
+def train_meta_classifier(  # noqa: D417
     training_group: ExperimentGroup,
     dataset_config: DatasetConfig,
     model_config: ModelConfig,

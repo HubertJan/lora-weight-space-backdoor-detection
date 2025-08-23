@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 
 from experiments.autoencoder.autoencoder import (
-    DoesNothingAutencoderSingleLayerQueryAttentionLlama3,
+    AutencoderSingleLayerQueryAttentionLlama3,
 )
 from experiments.autoencoder.train import train
 from paretune.core.experiments.dataset_config import DatasetConfig
@@ -35,11 +35,11 @@ def train_autoencoder(
 
     data_loader_config = dataset_config.create_data_loaders(4)
 
-    hidden_representation_size = 32768
+    hidden_representation_size = 32768 // 4
     train(
         dataset_config.name,
         f"{MODEL_NAME}-{hidden_representation_size!s}",
-        lambda: DoesNothingAutencoderSingleLayerQueryAttentionLlama3(
+        lambda: AutencoderSingleLayerQueryAttentionLlama3(
             hidden_representation_size,
             device,
         ),

@@ -6,5 +6,6 @@ train_autoencoder(
     ToxicDatasetConfig(
         adapter_group=AdapterGroup.IMDB_V3,
         layers=[10],
+        is_merging=True,
     ),
 )

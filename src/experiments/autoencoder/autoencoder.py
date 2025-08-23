@@ -97,16 +97,21 @@ class AutencoderSingleLayerQueryAttentionLlama3(nn.Module):
 class DoesNothingAutencoderSingleLayerQueryAttentionLlama3(nn.Module):
     def __init__(
         self,
-        hidden_representation: int,  # noqa: ARG002
+        hidden_representation: int,
         device: torch.device | str = "cpu",
     ) -> None:
         super().__init__()
         self.device = torch.device(device) if isinstance(device, str) else device
+        self.dummy_weights = nn.Linear(
+            in_features=1,
+            out_features=hidden_representation,
+            device=self.device,
+        )
 
     def encode(
         self,
         x: dict[str, dict[LoraType, torch.Tensor]],
-    ) -> dict[str, torch.Tensor]:
+    ) -> torch.Tensor:
         a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
         b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
@@ -117,10 +122,7 @@ class DoesNothingAutencoderSingleLayerQueryAttentionLlama3(nn.Module):
             a = a.reshape(a.size(1) * a.size(2))
             b = b.reshape(b.size(1) * b.size(2))
 
-        return {
-            "A": a,
-            "B": b,
-        }
+        return torch.cat((a, b), dim=1)
 
     def forward(self, x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
         a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
