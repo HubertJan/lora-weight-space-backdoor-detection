@@ -89,7 +89,7 @@ class Llama31bOneLayerConfig(ModelConfig):
 
     def create_model(self, device: str) -> torch.nn.Module:
         return (
-            standard_classifiers.llama3_1b.DenseClassifierVariableLayerCountQVAttention(
+            standard_classifiers.llama3_1b.DeepClassifierVariableLayerCountQVAttention(
                 1,
                 self.dense_layer_sizes,
                 self.head_layer_sizes,
