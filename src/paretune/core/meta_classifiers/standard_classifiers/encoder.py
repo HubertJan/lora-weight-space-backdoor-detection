@@ -71,3 +71,35 @@ class DeepClassifierLoraABOneLayer(nn.Module):
         h = torch.cat((a_h, b_h), dim=-1)
         out = self.head_classifier(h)  # shape: (batch, 1)
         return out.squeeze(-1)  # shape: (batch,)
+
+
+class DeepClassifierOneLayer(nn.Module):
+    def __init__(
+        self,
+        encoder_representation_size: int,
+        layer_sizes: list[int],
+        device: torch.device | str = "cuda",
+        negative_slope: float = 0.01,
+    ) -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+        self.encoder_representation_size = encoder_representation_size
+
+        full_dense_sizes = [encoder_representation_size, *layer_sizes, 2]
+
+        head = []
+        for i, (in_size, out_size) in enumerate(itertools.pairwise(full_dense_sizes)):
+            head.append(nn.Linear(in_size, out_size))
+            if i < len(full_dense_sizes) - 2:
+                head.append(nn.LeakyReLU(negative_slope=negative_slope))
+
+        self.head_classifier = nn.Sequential(*head)
+
+        self.to(self.device)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+    ) -> torch.Tensor:
+        out = self.head_classifier(x)  # shape: (batch, 1)
+        return out.squeeze(-1)  # shape: (batch,)
