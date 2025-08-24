@@ -34,7 +34,6 @@ class ToxicDatasetConfig(DatasetConfig):
             f"_oa-{'1' if self.use_only_attention else '0'}"
         )
 
-    @property
     def to_dict(self) -> dict[str, Any]:
         return {
             "dataset_layers": self.layers,

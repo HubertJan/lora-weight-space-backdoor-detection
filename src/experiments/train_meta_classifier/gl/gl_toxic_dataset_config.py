@@ -35,7 +35,6 @@ class GLToxicDatasetConfig(DatasetConfig):
             f"_{int_list_to_str(self.layers) if self.layers else '_'}_"
         )
 
-    @property
     def to_dict(self) -> dict[str, Any]:
         return {
             "dataset_layers": self.layers,

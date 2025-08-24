@@ -66,5 +66,6 @@ def train_meta_classifier(  # noqa: D417
         output_dir,
         {
             **model_config.to_dict(),
+            **dataset_config.to_dict(),
         },
     )
