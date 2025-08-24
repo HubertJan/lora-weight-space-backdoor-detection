@@ -1,0 +1,42 @@
+from experiments.train_meta_classifier.evalute import evaluate
+from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
+from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
+from paretune.core.custom_model_configs.custom_model_configs import (
+    Llama31bEquivariantOneLayerConfig,
+)
+from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
+    ActivationFunction,
+)
+from paretune.storage.meta_classifier_load import load_weights
+
+MODEL_NAME = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v2_10__oa-1-equivariant_dense_deep_llama3_1b_1_layer-2025-08-24 12:06:56.872053+00:00"
+
+
+def evaluate_equivariant_on_other_tasks() -> None:
+    for adapter_group in [
+        AdapterGroup.IMDB_V2,
+        AdapterGroup.IMDB_V3,
+        AdapterGroup.AG_NEWS,
+        AdapterGroup.TWITTER,
+    ]:
+        model_config = Llama31bEquivariantOneLayerConfig.standard(
+            ActivationFunction.GL_ACTIVATION,
+        )
+        dataset_config = ToxicDatasetConfig(
+            adapter_group=adapter_group,
+            layers=[10],
+            use_only_attention=True,
+            is_merging=False,
+        )
+
+        model = model_config.create_model("cuda")
+        load_weights(
+            model,
+            MODEL_NAME,
+            "cuda",
+        )
+        loaders = dataset_config.create_data_loaders()
+        r = evaluate(model, loaders.test_loaders)
+        print(f"Group {adapter_group}: ")
+        print(r)
+        print()
