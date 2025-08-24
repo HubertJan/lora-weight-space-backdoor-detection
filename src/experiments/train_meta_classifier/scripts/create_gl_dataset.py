@@ -2,7 +2,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from experiments.train_meta_classifier.evalute import evaluate
-from experiments.train_meta_classifier.lora_gl_dataset import (
+from experiments.train_meta_classifier.gl_operations import (
     apply_invertable_matrix,
     random_invertible_matrix_pair,
 )

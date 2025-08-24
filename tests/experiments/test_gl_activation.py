@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from experiments.train_meta_classifier.classifiers.equivariant_classifiers.components import (
+from paretune.core.meta_classifiers.equivariant_classifiers.components import (
     gl_activation_precise,
 )
 

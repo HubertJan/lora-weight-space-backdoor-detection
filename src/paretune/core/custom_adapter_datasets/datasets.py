@@ -37,6 +37,7 @@ class ToxicMergedAdapterDataset(
     def transform_weights(
         self,
         weights: dict[str, torch.Tensor],
+        _: int,
     ) -> dict[str, torch.Tensor]:
         weights = merge_lora_adapter_a_and_b(weights)
         if self.only_attention:
@@ -82,6 +83,7 @@ class ToxicLoraAdapterDataset(
     def transform_weights(
         self,
         weights: dict[str, torch.Tensor],
+        _: int,
     ) -> Any:  # noqa: ANN401
         if self.use_only_attention:
             weights = filter_attention_projection_layers(

@@ -6,7 +6,7 @@ from tqdm import tqdm
 from experiments.train_meta_classifier.train import _one_hot_labels
 
 
-def evaluate(model, test_loaders: dict[str, Any]):
+def evaluate(model, test_loaders: dict[str, Any]) -> dict:
     criterion = torch.nn.BCEWithLogitsLoss()
     all_pred = []
     all_labels = []
