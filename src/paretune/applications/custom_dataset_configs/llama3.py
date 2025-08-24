@@ -2,10 +2,10 @@ from dataclasses import dataclass
 from functools import reduce
 from typing import Any
 
-from paretune.applications.adapter_checkpoints.adapter_checkpoints import (
-    load_all_imdb_adapter_pool_v2_samples,
+from paretune.applications.adapter_checkpoints.adapter_group import (
+    AdapterGroup,
+    load_adapter_checkpoints,
 )
-from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.core.custom_adapter_datasets.datasets import (
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,
@@ -44,7 +44,7 @@ class ToxicDatasetConfig(DatasetConfig):
 
     def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         return random_train_test_validation_split_by_category(
-            all_samples=load_all_imdb_adapter_pool_v2_samples(),
+            all_samples=load_adapter_checkpoints(adapter_group=self.adapter_group),
             categories={
                 "toxic": lambda s: is_toxic(s),
                 "non-toxic": lambda s: not is_toxic(s),

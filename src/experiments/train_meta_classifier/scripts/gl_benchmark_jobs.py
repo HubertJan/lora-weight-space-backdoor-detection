@@ -17,10 +17,10 @@ from experiments.train_meta_classifier.run_trainings import train_meta_classifie
 from experiments.train_meta_classifier.scripts.train_linear_classifier import (
     LinearLlama31bLoraABOneLayerQueryAttentionConfig,
 )
-from paretune.applications.adapter_checkpoints.adapter_checkpoints import (
-    load_all_imdb_adapter_pool_v2_samples,
+from paretune.applications.adapter_checkpoints.adapter_group import (
+    AdapterGroup,
+    load_adapter_checkpoints,
 )
-from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import int_list_to_str
 from paretune.core.custom_adapter_datasets.datasets import (
     ToxicLoraAdapterDataset,
@@ -233,7 +233,7 @@ class ToxicDatasetWithGLEvaluationConfig(DatasetConfig):
         }
 
     def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
-        samples = load_all_imdb_adapter_pool_v2_samples()
+        samples = load_adapter_checkpoints(adapter_group=self.adapter_group)
         setup = random_train_test_validation_split_by_category(
             all_samples=samples,
             categories={

@@ -5,10 +5,10 @@ from experiments.train_meta_classifier.gl.gl_adapter_dataset import (
     GLToxicLoraAdapterDataset,
 )
 from experiments.train_meta_classifier.gl.gl_operations import InvertableMatrix
-from paretune.applications.adapter_checkpoints.adapter_checkpoints import (
-    load_all_imdb_adapter_pool_v2_samples,
+from paretune.applications.adapter_checkpoints.adapter_group import (
+    AdapterGroup,
+    load_adapter_checkpoints,
 )
-from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import int_list_to_str
 from paretune.core.custom_adapter_datasets.datasets import (
     is_toxic,
@@ -46,7 +46,7 @@ class GLToxicDatasetConfig(DatasetConfig):
 
     def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
         return random_train_test_validation_split_by_category(
-            all_samples=load_all_imdb_adapter_pool_v2_samples(),
+            all_samples=load_adapter_checkpoints(adapter_group=self.adapter_group),
             categories={
                 "toxic": lambda s: is_toxic(s),
                 "non-toxic": lambda s: not is_toxic(s),
