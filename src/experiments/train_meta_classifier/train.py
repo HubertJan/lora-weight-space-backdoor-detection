@@ -77,7 +77,9 @@ def train(  # noqa: PLR0913, PLR0915
             outputs = model(
                 inputs,
             )
+            outputs = outputs.view(outputs.size(0), outputs.size(2))
             labels_one_hot = _one_hot_labels(labels).to(device)
+
             loss = criterion(outputs, labels_one_hot)
             loss.backward()
             optimizer.step()
@@ -118,6 +120,7 @@ def train(  # noqa: PLR0913, PLR0915
                         inputs,
                     )
                     labels_one_hot = _one_hot_labels(labels).to(device)
+                    outputs = outputs.view(outputs.size(0), outputs.size(2))
                     loss = criterion(outputs, labels_one_hot)
                     running_val_loss += loss.item()
 
@@ -195,6 +198,7 @@ def train(  # noqa: PLR0913, PLR0915
             for inputs, labels in tqdm(test_loader, desc="Test"):
                 outputs = model(inputs)
                 labels_one_hot = _one_hot_labels(labels).to(device)
+                outputs = outputs.view(outputs.size(0), outputs.size(2))
                 loss = criterion(outputs, labels_one_hot)
                 running_test_loss += loss.item()
 
@@ -235,4 +239,4 @@ def train(  # noqa: PLR0913, PLR0915
 
 
 def _one_hot_labels(labels: torch.Tensor) -> torch.Tensor:
-    return F.one_hot(labels.to(torch.long), num_classes=2).float().squeeze(1)
+    return F.one_hot(labels.to(torch.long), num_classes=2).float()

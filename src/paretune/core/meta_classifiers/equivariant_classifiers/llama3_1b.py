@@ -10,7 +10,7 @@ from paretune.core.meta_classifiers.equivariant_classifiers.components import (
     EquivariantLinearLayer,
     gl_activation,
 )
-from paretune.core.meta_classifiers.llama3_1b_stats import V_INPUT_SIZE
+from paretune.core.meta_classifiers.llama3_1b_stats import Q_INPUT_SIZE, V_INPUT_SIZE
 
 LORA_RANK = 16
 
@@ -92,7 +92,7 @@ class ClassifierOneLayerOnlyQueryAttention(nn.Module):
         self.a_layers = nn.ModuleList()
         self.b_layers = nn.ModuleList()
         for in_size, out_size in itertools.pairwise(
-            [V_INPUT_SIZE, *equivariant_layer_sizes],
+            [Q_INPUT_SIZE, *equivariant_layer_sizes],
         ):
             self.a_layers.append(
                 EquivariantLinearLayer(in_size, out_size, device=self.device),

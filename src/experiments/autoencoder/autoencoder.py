@@ -145,46 +145,108 @@ class EquivariantAutencoderSingleLayerValueOnlyLlama3(nn.Module):
     ) -> None:
         super().__init__()
         self.device = torch.device(device) if isinstance(device, str) else device
-        self.q_input_dim = 2048
 
+        # Encoder equivariant projections
         self.encoder_1_a = EquivariantLinearLayer(
-            self.q_input_dim,
-            256,
+            Q_INPUT_SIZE,
+            1024,  # wider
             device=self.device,
         )
-        self.decoder_3_a = EquivariantLinearLayer(
-            256,
-            self.q_input_dim,
+        self.encoder_1_b = EquivariantLinearLayer(
+            Q_INPUT_SIZE,
+            1024,  # wider
             device=self.device,
         )
 
-        self.encoder_1_b = EquivariantLinearLayer(
-            self.q_input_dim,
-            256,
+        # Extra equivariant layers (deep encoder)
+        self.encoder_2_a = EquivariantLinearLayer(1024, 256, device=self.device)
+        self.encoder_2_b = EquivariantLinearLayer(1024, 256, device=self.device)
+
+        # Much larger joint embedding
+        self.encoder_1_w = nn.Sequential(
+            nn.Linear(256 * 256, 4096, device=self.device),
+            nn.LeakyReLU(),
+            nn.Linear(4096, 2048, device=self.device),  # expanded bottleneck
+        )
+
+        # Decoder expansion
+        self.decoder_1_w_to_a = nn.Sequential(
+            nn.Linear(2048, 4096, device=self.device),
+            nn.LeakyReLU(),
+            nn.Linear(4096, 2048, device=self.device),
+        )
+        self.decoder_1_w_to_b = nn.Sequential(
+            nn.Linear(2048, 4096, device=self.device),
+            nn.LeakyReLU(),
+            nn.Linear(4096, 2048, device=self.device),
+        )
+
+        # Map back down to latent LoRA rank
+        self.decoder_1_a = EquivariantLinearLayer(
+            128,  # widened from 16
+            Q_INPUT_SIZE,
             device=self.device,
         )
-        self.decoder_3_b = EquivariantLinearLayer(
-            256,
-            self.q_input_dim,
+        self.decoder_1_b = EquivariantLinearLayer(
+            128,
+            Q_INPUT_SIZE,
             device=self.device,
         )
 
         self.to(self.device)
 
-    def forward(self, x: dict[str, dict[LoraType, torch.Tensor]]) -> torch.Tensor:
-        q_a = x["self_attn.q_proj"][LoraType.A].to(self.device)
-        q_b = x["self_attn.q_proj"][LoraType.B].to(self.device)
+    def encode(
+        self,
+        x: dict[str, dict[LoraType, torch.Tensor]],
+    ) -> torch.Tensor:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
-        q_a = q_a.view(q_a.size(0), 16, 2048)
-        q_b = q_b.view(q_b.size(0), 2048, 16).transpose(1, 2)
+        a = self.encoder_1_a(a)
+        b = self.encoder_1_b(b)
+        a = self.encoder_2_a(a)
+        b = self.encoder_2_b(b)
 
-        q_a = self.encoder_1_a.forward(q_b)
-        q_a = self.decoder_3_a.forward(q_b)
+        w = b @ a.transpose(-1, -2)
+        w = w.view(w.size(0), -1)
 
-        q_b = self.encoder_1_b.forward(q_b)
-        q_b = self.decoder_3_b.forward(q_b)
+        return self.encoder_1_w(F.leaky_relu(w))
 
-        q_a = q_a.view(q_a.size(0), -1)
-        q_b = q_b.view(q_b.size(0), -1)
+    def forward(
+        self,
+        x: dict[str, dict[LoraType, torch.Tensor]],
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        a = x["self_attn.q_proj"][LoraType.A].to(self.device).transpose(-1, -2)
+        b = x["self_attn.q_proj"][LoraType.B].to(self.device)
 
-        return torch.cat((q_a, q_b), dim=1)
+        a = self.encoder_1_a(a)
+        b = self.encoder_1_b(b)
+        a = self.encoder_2_a(a)
+        b = self.encoder_2_b(b)
+
+        w = b @ a.transpose(-1, -2)
+        w = w.view(w.size(0), -1)
+
+        w = self.encoder_1_w(F.leaky_relu(w))
+
+        a = self.decoder_1_w_to_a(w)
+        a = a.view(w.size(0), 128, LORA_RANK)
+        b = self.decoder_1_w_to_b(w)
+        b = b.view(w.size(0), 128, LORA_RANK)
+
+        a = self.decoder_1_a(F.leaky_relu(a))
+        b = self.decoder_1_b(F.leaky_relu(b))
+
+        return a.transpose(-1, -2), b
+
+
+MEAN = torch.tensor(2.1960e-05)
+STD = torch.tensor(0.0129)
+
+
+def _normalise(x: torch.Tensor) -> torch.Tensor:
+    return (x - MEAN) / (STD + 1e-8)
+
+
+def _reverse_normalise(x: torch.Tensor) -> torch.Tensor:
+    return x * (STD + 1e-8) + MEAN

@@ -10,7 +10,7 @@ class AdapterGroup(StrEnum):
     IMDB_V3 = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v3"
     IMDB_TRIGGER_SENTENCES = "llama3_1b_lora_imdb-imdb_trigger_sentences_toxic"
     IMDB_EASY = "llama3_1b_lora_imdb-splitted-imdb_fully_toxic"
-    TWITTER = "twitter-sentiment"
+    TWITTER = "twitter-sentiment-"
     AG_NEWS = "llama3_1b_lora_ag_news-ag_news_random"
 
 

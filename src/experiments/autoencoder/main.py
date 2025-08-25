@@ -4,9 +4,9 @@ from pathlib import Path
 import torch
 
 from experiments.autoencoder.autoencoder import (
-    AutencoderSingleLayerQueryAttentionLlama3,
+    EquivariantAutencoderSingleLayerValueOnlyLlama3,
 )
-from experiments.autoencoder.train import train
+from experiments.autoencoder.train_equivariant import train
 from paretune.core.experiments.dataset_config import DatasetConfig
 from paretune.storage.paths import _RESOURCES_PATH
 
@@ -35,12 +35,10 @@ def train_autoencoder(
 
     data_loader_config = dataset_config.create_data_loaders(4)
 
-    hidden_representation_size = 32768 // 4
     train(
         dataset_config.name,
-        f"{MODEL_NAME}-{hidden_representation_size!s}",
-        lambda: AutencoderSingleLayerQueryAttentionLlama3(
-            hidden_representation_size,
+        f"{MODEL_NAME}",
+        lambda: EquivariantAutencoderSingleLayerValueOnlyLlama3(
             device,
         ),
         data_loader_config.train_loader,
