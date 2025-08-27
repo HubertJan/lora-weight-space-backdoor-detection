@@ -26,7 +26,7 @@ pca_encoder_config = PCALoraEncoderConfig.query_layer(
     100,
 )
 dataset_config = ToxicDatasetConfig(
-    adapter_group=AdapterGroup.IMDB_V3,
+    adapter_group=AdapterGroup.IMDB_V2,
     layers=[10],
     is_merging=False,
     encoder_config=pca_encoder_config,

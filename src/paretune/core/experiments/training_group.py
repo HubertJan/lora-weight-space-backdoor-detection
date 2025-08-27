@@ -1,10 +1,27 @@
+import uuid
 from abc import ABC, abstractmethod
+
+from paretune.storage.naming import create_name
 
 
 class ExperimentGroup(ABC):
+    def __init__(self) -> None:
+        self.group_id = str(uuid.uuid4())
+
+    @property
+    def group_name(self) -> str:
+        return create_name([
+            self.group_type,
+            *self.group_name_attributes,
+        ])
+
     @property
     @abstractmethod
-    def group_name(self) -> str: ...
+    def group_type(self) -> str: ...
+
+    @property
+    def group_name_attributes(self) -> list[str]:
+        return []
 
     @abstractmethod
     def build_run_name(self, config: dict) -> str: ...

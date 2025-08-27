@@ -33,5 +33,5 @@ def train_linear() -> None:
     )
 
 
-if __name__ == "main":
+if __name__ == "__main__":
     train_linear()

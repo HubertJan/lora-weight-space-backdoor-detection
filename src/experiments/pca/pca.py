@@ -56,7 +56,7 @@ def compute_composed_query_attention_pca(
     train_dataset = data_loader_config.train_loader.dataset
 
     samples = torch.stack([
-        flatten_composed_lora_dict_weights(x["self_attn.q_proj"])
+        flatten_composed_lora_dict_weights(x["self_attn.q_proj"]).cpu()
         for (x, _) in train_dataset
     ])
 

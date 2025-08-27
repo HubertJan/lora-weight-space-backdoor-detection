@@ -1,5 +1,5 @@
 import contextlib
-from datetime import datetime
+from collections.abc import Callable
 from itertools import product
 
 import submitit
@@ -26,20 +26,31 @@ from paretune.core.experiments.training_group import ExperimentGroup
 from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
     ActivationFunction,
 )
-from paretune.storage.naming import TIMEZONE
+from paretune.storage.naming import (
+    conditional_argument,
+    create_name,
+    make_file_readble_timestamp,
+)
 
 
 class GLMetaClassifierBasic(ExperimentGroup):
     @property
-    def group_name(self) -> str:
-        return "meta-classifier-gl-datasets"
+    def group_type(self) -> str:
+        return "meta-classifier"
+
+    @property
+    def group_name_attributes(self) -> list[str]:
+        return ["gl-benchmark"]
 
     def build_run_name(self, config: dict) -> str:
-        timestamp = datetime.now(TIMEZONE).strftime("%Y%m%d_%H%M%S")
-        return (
-            f"meta_classifier-gl-datasets-model_{config['model_name']}"  # noqa: ISC003
-            + f"_{('gl-mat-' + config['dataset_gl_matrix']) if 'dataset_gl_matrix' in config else ''}"  # noqa: E501
-            + f"-{timestamp}"
+        timestamp = make_file_readble_timestamp()
+        return create_name(
+            [
+                self.group_name,
+                config["model"]["name"],
+                *conditional_argument("gl-max", config["dataset"].get("gl_matrix")),
+                timestamp,
+            ],
         )
 
 
@@ -47,7 +58,7 @@ def run_equivariant_benchmark_baseline(
     executor: submitit.Executor | None = None,
 ) -> list[submitit.Job]:
     jobs: list[submitit.Job] = []
-
+    experiment_group = GLMetaClassifierBasic()
     with executor.batch() if executor else contextlib.nullcontext():
         for model_config, adapter_group in product(
             [
@@ -67,23 +78,10 @@ def run_equivariant_benchmark_baseline(
                 AdapterGroup.AG_NEWS,
             ],
         ):
-            if executor:
-                jobs.append(
-                    executor.submit(
-                        train_meta_classifier,
-                        GLMetaClassifierBasic(),
-                        ToxicDatasetWithGLEvaluationConfig(
-                            adapter_group=adapter_group,
-                            layers=[10],
-                            use_only_attention=True,
-                            is_merging=False,
-                        ),
-                        model_config,
-                    ),
-                )
-            else:
-                train_meta_classifier(
-                    GLMetaClassifierBasic(),
+            execute_or_schedule(
+                lambda adapter_group=adapter_group,
+                model_config=model_config: train_meta_classifier(
+                    experiment_group,
                     ToxicDatasetWithGLEvaluationConfig(
                         adapter_group=adapter_group,
                         layers=[10],
@@ -91,31 +89,41 @@ def run_equivariant_benchmark_baseline(
                         is_merging=False,
                     ),
                     model_config,
-                )
+                ),
+                jobs,
+                executor,
+            )
 
             for gl_matrix in InvertableMatrix:
-                if executor:
-                    jobs.append(
-                        executor.submit(
-                            train_meta_classifier,
-                            GLMetaClassifierBasic(),
-                            GLToxicDatasetConfig(
-                                adapter_group=adapter_group,
-                                layers=[10],
-                                matrix_type=gl_matrix,
-                            ),
-                            model_config,
-                        ),
-                    )
-                else:
-                    train_meta_classifier(
-                        GLMetaClassifierBasic(),
+                execute_or_schedule(
+                    lambda adapter_group=adapter_group,
+                    gl_matrix=gl_matrix,
+                    model_config=model_config: train_meta_classifier(
+                        experiment_group,
                         GLToxicDatasetConfig(
                             adapter_group=adapter_group,
                             layers=[10],
                             matrix_type=gl_matrix,
                         ),
                         model_config,
-                    )
+                    ),
+                    jobs,
+                    executor,
+                )
 
     return jobs
+
+
+def execute_or_schedule(
+    func: Callable,
+    jobs: list[submitit.Job],
+    executor: submitit.Executor | None = None,
+) -> None:
+    if executor:
+        jobs.append(executor.submit(func))
+    else:
+        func()
+
+
+if __name__ == "__main__":
+    run_equivariant_benchmark_baseline()

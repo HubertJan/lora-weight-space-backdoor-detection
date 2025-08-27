@@ -11,8 +11,21 @@ T = TypeVar("T")
 S = TypeVar("S")
 
 
+class ListDataset[T](Dataset):
+    data: list[T]
+
+    def __init__(self, data: list[T]) -> None:
+        self.data = data
+
+    def __len__(self) -> int:
+        return len(self.data)
+
+    def __getitem__(self, idx: int) -> T:
+        return self.data[idx]
+
+
 class AdapterDataset[T, S](Dataset):
-    def __init__(self, samples: list[AdapterCheckpoint]) -> None:
+    def __init__(self, samples: ListDataset[AdapterCheckpoint]) -> None:
         self.checkpoints = samples
 
     def __len__(self) -> int:

@@ -13,7 +13,7 @@ class ModelConfig(ABC):
 
     def to_dict(self) -> dict:
         return {
-            "model_name": self.name,
+            "name": self.name,
         }
 
     @abstractmethod

@@ -21,7 +21,7 @@ class DatasetConfig(ABC):
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "dataset_name": self.name,
+            "name": self.name,
         }
 
     @abstractmethod

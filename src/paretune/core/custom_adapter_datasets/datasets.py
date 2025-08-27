@@ -8,6 +8,7 @@ from paretune.core.experiments.adapter_checkpoint import (
 )
 from paretune.core.experiments.adapter_datasets.adapter_dataset import (
     AdapterDataset,
+    ListDataset,
 )
 from paretune.core.experiments.adapter_datasets.file_weights_utils import (
     filter_attention_projection_layers,
@@ -25,7 +26,7 @@ class ToxicMergedAdapterDataset(
 ):
     def __init__(
         self,
-        samples: list[AdapterCheckpoint],
+        samples: ListDataset[AdapterCheckpoint],
         layers: list[int] | None = None,
         *,
         use_only_attention: bool = False,
@@ -65,7 +66,7 @@ class ToxicLoraAdapterDataset(
 ):
     def __init__(
         self,
-        samples: list[AdapterCheckpoint],
+        samples: ListDataset[AdapterCheckpoint],
         layers: list[int] | None = None,
         encode: Callable[
             [dict[str, dict[LoraType, torch.Tensor]]],

@@ -1,13 +1,15 @@
 from dataclasses import dataclass
 from typing import Any
 
+from torch.utils.data import DataLoader
+
 from experiments.train_meta_classifier.gl.gl_adapter_dataset import (
     GLToxicLoraAdapterDataset,
 )
 from experiments.train_meta_classifier.gl.gl_operations import InvertableMatrix
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
-    load_adapter_checkpoints,
+    load_adapter_checkpoints_in_conflict_groups,
 )
 from paretune.applications.custom_dataset_configs.llama3 import int_list_to_str
 from paretune.core.custom_adapter_datasets.datasets import (
@@ -15,11 +17,14 @@ from paretune.core.custom_adapter_datasets.datasets import (
     ToxicMergedAdapterDataset,
     is_toxic,
 )
+from paretune.core.experiments.adapter_checkpoint import AdapterCheckpoint
+from paretune.core.experiments.adapter_datasets.adapter_dataset import ListDataset
 from paretune.core.experiments.dataset_config import DataLoaderSetup, DatasetConfig
 from paretune.core.experiments.dataset_splitting import (
-    random_train_test_validation_split_by_category,
+    random_train_test_validation_split_by_category_in_conflict_groups,
 )
 from paretune.core.experiments.encoder_config import EncoderConfig
+from paretune.storage.naming import conditional_argument, create_name
 
 
 @dataclass
@@ -32,61 +37,104 @@ class ToxicDatasetWithGLEvaluationConfig(DatasetConfig):
 
     @property
     def name(self) -> str:
-        return (
-            f"{self.adapter_group!s}"
-            f"_{int_list_to_str(self.layers) if self.layers else '_'}_"
-            f"_oa-{'1' if self.use_only_attention else '0'}"
-        )
+        return create_name([
+            f"{self.adapter_group!s}",
+            *conditional_argument(
+                "lys",
+                int_list_to_str(self.layers) if self.layers else None,
+            ),
+            *conditional_argument(
+                "oly",
+                "1" if self.use_only_attention else "0",
+            ),
+        ])
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "dataset_layers": self.layers,
-            "dataset_lora_format": "merged" if self.is_merging else "lora",
-            **(self.encoder_config.to_dict() if self.encoder_config else {}),
+            "adapter_group": str(self.adapter_group),
+            "layers": self.layers,
+            "lora_format": "merged" if self.is_merging else "lora",
+            **(
+                {"encoder": self.encoder_config.to_dict()}
+                if self.encoder_config
+                else {}
+            ),
             **super().to_dict(),
         }
 
     def create_data_loaders(self, batch_size: int = 4) -> DataLoaderSetup:
-        samples = load_adapter_checkpoints(adapter_group=self.adapter_group)
-        setup = random_train_test_validation_split_by_category(
-            all_samples=samples,
+        samples = load_adapter_checkpoints_in_conflict_groups(
+            adapter_group=self.adapter_group,
+        )
+        split = random_train_test_validation_split_by_category_in_conflict_groups(
+            samples,
             categories={
                 "toxic": lambda s: is_toxic(s),
                 "non-toxic": lambda s: not is_toxic(s),
             },
-            dataset_setup_func=(
-                lambda s: ToxicMergedAdapterDataset(
-                    s,
+        )
+
+        return DataLoaderSetup(
+            train_loader=DataLoader(
+                ToxicMergedAdapterDataset(
+                    split.train,
                     self.layers,
                     use_only_attention=self.use_only_attention,
                 )
-            )
-            if self.is_merging
-            else lambda s: ToxicLoraAdapterDataset(
-                s,
-                self.layers,
-                only_attention=self.use_only_attention,
-                encode=self.encoder_config.encode if self.encoder_config else None,
-            ),
-            batch_size=batch_size,
-        )
-
-        for gl_matrix in InvertableMatrix:
-            gl_setup = random_train_test_validation_split_by_category(
-                all_samples=samples,
-                categories={
-                    "toxic": lambda s: is_toxic(s),
-                    "non-toxic": lambda s: not is_toxic(s),
-                },
-                dataset_setup_func=lambda s, m=gl_matrix: GLToxicLoraAdapterDataset(
-                    s,
-                    m,
+                if self.is_merging
+                else ToxicLoraAdapterDataset(
+                    split.train,
                     self.layers,
                     only_attention=self.use_only_attention,
                     encode=self.encoder_config.encode if self.encoder_config else None,
                 ),
-                batch_size=batch_size,
+                batch_size,
+            ),
+            val_loaders=self._build_loaders_with_gl_evaluation(
+                split.validation,
+                batch_size,
+            ),
+            test_loaders=self._build_loaders_with_gl_evaluation(
+                split.test,
+                batch_size,
+            ),
+        )
+
+    def _build_loaders_with_gl_evaluation(
+        self,
+        data: dict[str, ListDataset[AdapterCheckpoint]],
+        batch_size: int,
+    ) -> dict[str, DataLoader]:
+        return {
+            f"{str(gl_matrix) + '_' if gl_matrix else ''}{k}": (
+                DataLoader(
+                    GLToxicLoraAdapterDataset(
+                        v,
+                        gl_matrix,
+                        self.layers,
+                        only_attention=self.use_only_attention,
+                        encode=self.encoder_config.encode
+                        if self.encoder_config
+                        else None,
+                    )
+                    if gl_matrix is not None
+                    else ToxicMergedAdapterDataset(
+                        v,
+                        self.layers,
+                        use_only_attention=self.use_only_attention,
+                    )
+                    if self.is_merging
+                    else ToxicLoraAdapterDataset(
+                        v,
+                        self.layers,
+                        only_attention=self.use_only_attention,
+                        encode=self.encoder_config.encode
+                        if self.encoder_config
+                        else None,
+                    ),
+                    batch_size,
+                )
             )
-            for k, v in gl_setup.val_loaders.items():
-                setup.val_loaders[f"{gl_matrix}_{k}"] = v
-        return setup
+            for k, v in data.items()
+            for gl_matrix in [None, *InvertableMatrix]
+        }

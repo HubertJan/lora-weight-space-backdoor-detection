@@ -52,6 +52,12 @@ def setup_v100_executor() -> submitit.Executor:
     return executor
 
 
+def setup_v100_or_rtx2080ti_executor() -> submitit.Executor:
+    executor = setup_gpu_clustor_executor(should_warn=False)
+    setup_to_only_v100_or_rtx2080ti_gpu_constrains(executor)
+    return executor
+
+
 def setup_local_executor() -> submitit.Executor:
     return submitit.LocalExecutor(folder=get_submitit_logs_directory())
 
@@ -143,6 +149,16 @@ def setup_to_only_v100_gpu_constrains(executor: submitit.Executor) -> None:
         cpus_per_task=10,
         slurm_constraint="",
         slurm_nodelist="gx21",
+    )
+
+
+def setup_to_only_v100_or_rtx2080ti_gpu_constrains(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        slurm_partition=SLURM_GPU_PARTITION,
+        mem="40G",
+        cpus_per_task=9,
+        slurm_constraint="",
+        slurm_nodelist="gx26",
     )
 
 

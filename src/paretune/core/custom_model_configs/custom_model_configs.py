@@ -260,3 +260,25 @@ class DeepEncoderOneLayerConfig(ModelConfig):
             self.layer_sizes,
             device,
         )
+
+
+@dataclass
+class LinearEncoderOneLayerConfig(ModelConfig):
+    """Configuration for LLAMA3 1B dense model."""
+
+    encoder_representation_size: int
+
+    @property
+    def name(self) -> str:
+        return "linear_encoder_dense_llama3_ab_1b_1_layer"
+
+    def to_dict(self) -> dict:
+        return {
+            **super().to_dict(),
+        }
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return standard_classifiers.encoder.LinearClassifierOneLayer(
+            self.encoder_representation_size,
+            device,
+        )

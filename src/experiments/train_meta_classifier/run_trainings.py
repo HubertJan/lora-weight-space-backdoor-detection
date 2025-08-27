@@ -1,5 +1,4 @@
-from datetime import UTC, datetime
-
+import submitit
 import torch
 from submitit import Job
 
@@ -11,13 +10,14 @@ from paretune.cluster.submitit_executor import (
 from paretune.core.experiments.dataset_config import DatasetConfig
 from paretune.core.experiments.model_config import ModelConfig
 from paretune.core.experiments.training_group import ExperimentGroup
+from paretune.storage.naming import create_name, make_file_readble_timestamp
 from paretune.storage.paths import get_meta_classifiers_path
 
 
 def run_as_job(
     dataset_config: DatasetConfig,
     model_config: ModelConfig,
-    executor,
+    executor: submitit.Executor,
 ) -> Job:
     if not executor:
         executor = setup_gpu_clustor_executor()
@@ -43,17 +43,18 @@ def train_meta_classifier(  # noqa: D417
 
     """
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    current_timestamp = datetime.now(tz=UTC)
-    output_dir = (
-        get_meta_classifiers_path()
-        / f"{dataset_config.name}-{model_config.name}-{current_timestamp}"
-    )
+    current_timestamp = make_file_readble_timestamp()
+    output_dir = get_meta_classifiers_path() / create_name([
+        current_timestamp,
+        training_group.group_name,
+        dataset_config.name,
+        model_config.name,
+    ])
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Create data loaders
     data_loader_config = dataset_config.create_data_loaders(4)
 
-    # Train the model
     train(
         training_group,
         dataset_config.name,
@@ -65,7 +66,10 @@ def train_meta_classifier(  # noqa: D417
         device,
         output_dir,
         {
-            **model_config.to_dict(),
-            **dataset_config.to_dict(),
+            "experiment_group_name": training_group.group_name,
+            "experiment_group_type": training_group.group_type,
+            "experiment_group_id": training_group.group_id,
+            "model": model_config.to_dict(),
+            "dataset": dataset_config.to_dict(),
         },
     )

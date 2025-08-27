@@ -8,6 +8,9 @@ from experiments.train_meta_classifier.pca_lora_encoder_config import (
     PCAComposedLoraEncoderConfig,
 )
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
+from experiments.train_meta_classifier.scripts.gl_benchmark_jobs import (
+    execute_or_schedule,
+)
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
 )
@@ -51,33 +54,12 @@ def run_pca_benchmark(
                 ),
                 (
                     AdapterGroup.AG_NEWS,
-                    "llama3_1b_lora_ag_news-ag_news_random_10__oa-0-llama3_1b_lora_ag_news-ag_news_random-2025-08-24 14:04:43.939304+00:00",
+                    "llama3_1b_lora_ag_news-ag_news_random_10__oa-0-llama3_1b_lora_ag_news-ag_+news_random-2025-08-24 14:04:43.939304+00:00",
                 ),
             ],
         ):
-            if executor:
-                jobs.append(
-                    executor.submit(
-                        train_meta_classifier,
-                        PCAMetaClassifierBasic(),
-                        ToxicDatasetConfig(
-                            adapter_group=adapter_group,
-                            layers=[10],
-                            use_only_attention=True,
-                            is_merging=False,
-                            encoder_config=PCAComposedLoraEncoderConfig(
-                                pca_name,
-                                layer_type=str(Llama3Layer.QUERY_ATTENTION),
-                                top_k_rank=representation_size,
-                            ),
-                        ),
-                        DeepEncoderOneLayerConfig.default(
-                            representation_size,
-                        ),
-                    ),
-                )
-            else:
-                train_meta_classifier(
+            execute_or_schedule(
+                lambda: train_meta_classifier(
                     PCAMetaClassifierBasic(),
                     ToxicDatasetConfig(
                         adapter_group=adapter_group,
@@ -93,6 +75,9 @@ def run_pca_benchmark(
                     DeepEncoderOneLayerConfig.default(
                         representation_size,
                     ),
-                )
+                ),
+                jobs,
+                executor,
+            )
 
     return jobs

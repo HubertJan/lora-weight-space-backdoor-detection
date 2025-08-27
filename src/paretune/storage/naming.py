@@ -3,6 +3,7 @@ import secrets
 import string
 import subprocess
 from datetime import UTC, datetime
+from typing import Any
 
 from pytz import timezone
 
@@ -13,7 +14,7 @@ TIMEZONE = timezone("Europe/Berlin")
 
 def build_descriptive_training_name(
     adapter_group_name: str,
-    config_dict: dict[str, any],
+    config_dict: dict[str, Any],
     *,
     is_test: bool,
 ) -> str:
@@ -110,3 +111,16 @@ def generate_unique_id(length: int = 12, prefix: str = "-") -> str:
 def make_acronym(sentence: str) -> str:
     words = sentence.split()
     return "".join(word[0].upper() for word in words if word)
+
+
+def make_file_readble_timestamp(timestamp: datetime | None = None) -> str:
+    timestamp = timestamp if timestamp else datetime.now(tz=UTC)
+    return timestamp.strftime("%Y-%m-%d_%H-%M-%S")
+
+
+def conditional_argument(key: str, value: str | None) -> list[str]:
+    return [] if value is None else [f"{key}-{value}"]
+
+
+def create_name(arguments: list[str]) -> str:
+    return "_".join(arguments)

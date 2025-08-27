@@ -79,7 +79,6 @@ class DeepClassifierOneLayer(nn.Module):
         encoder_representation_size: int,
         layer_sizes: list[int],
         device: torch.device | str = "cuda",
-        negative_slope: float = 0.01,
     ) -> None:
         super().__init__()
         self.device = torch.device(device) if isinstance(device, str) else device
@@ -91,7 +90,7 @@ class DeepClassifierOneLayer(nn.Module):
         for i, (in_size, out_size) in enumerate(itertools.pairwise(full_dense_sizes)):
             head.append(nn.Linear(in_size, out_size))
             if i < len(full_dense_sizes) - 2:
-                head.append(nn.LeakyReLU(negative_slope=negative_slope))
+                head.append(nn.LeakyReLU())
 
         self.head_classifier = nn.Sequential(*head)
 
@@ -101,5 +100,25 @@ class DeepClassifierOneLayer(nn.Module):
         self,
         x: torch.Tensor,
     ) -> torch.Tensor:
-        out = self.head_classifier(x)  # shape: (batch, 1)
-        return out.squeeze(-1)  # shape: (batch,)
+        return self.head_classifier(x)
+
+
+class LinearClassifierOneLayer(nn.Module):
+    def __init__(
+        self,
+        encoder_representation_size: int,
+        device: torch.device | str = "cuda",
+    ) -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+        self.encoder_representation_size = encoder_representation_size
+
+        self.head_classifier = nn.Linear(self.encoder_representation_size, 2)
+
+        self.to(self.device)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+    ) -> torch.Tensor:
+        return self.head_classifier(x)

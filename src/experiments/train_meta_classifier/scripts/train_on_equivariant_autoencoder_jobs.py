@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from experiments.train_meta_classifier.pca_lora_encoder_config import (
     EquivariantAutoencoderEncoderConfig,
 )
@@ -10,18 +8,26 @@ from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderOneLayerConfig,
 )
 from paretune.core.experiments.training_group import ExperimentGroup
-from paretune.storage.naming import TIMEZONE
+from paretune.storage.naming import create_name, make_file_readble_timestamp
 
 
 class EquivariantAutoencoder(ExperimentGroup):
     @property
-    def group_name(self) -> str:
-        return "meta-classifier-gl-autoencoder"
+    def group_type(self) -> str:
+        return "meta-classifier"
+
+    @property
+    def group_name_attributes(self) -> list[str]:
+        return ["gl-autoencoder"]
 
     def build_run_name(self, config: dict) -> str:
-        timestamp = datetime.now(TIMEZONE).strftime("%Y%m%d_%H%M%S")
-        return (
-            f"meta_classifier-gl-autoencoder_{config['model_name']}" + f"_{timestamp}"
+        timestamp = make_file_readble_timestamp()
+        return create_name(
+            [
+                self.group_name,
+                config["model_name"],
+                timestamp,
+            ],
         )
 
 

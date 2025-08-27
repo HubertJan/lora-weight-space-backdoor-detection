@@ -16,6 +16,7 @@ from paretune.core.experiments.adapter_checkpoint import (
 )
 from paretune.core.experiments.adapter_datasets.adapter_dataset import (
     AdapterDataset,
+    ListDataset,
 )
 from paretune.core.experiments.adapter_datasets.file_weights_utils import (
     filter_attention_projection_layers,
@@ -32,7 +33,7 @@ class GLToxicLoraAdapterDataset(
 ):
     def __init__(  # noqa: PLR0913
         self,
-        samples: list[AdapterCheckpoint],
+        samples: ListDataset[AdapterCheckpoint],
         matrix_type: InvertableMatrix,
         layers: list[int] | None = None,
         encode: Callable[

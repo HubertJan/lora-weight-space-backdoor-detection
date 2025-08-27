@@ -7,12 +7,12 @@ from datetime import datetime
 
 import numpy as np
 import submitit
+import wandb
 from datasets import Dataset, concatenate_datasets
 from peft import LoraConfig, get_peft_model
 from submitit import Job
 from trl import SFTConfig, SFTTrainer
 
-import wandb
 from experiments.imdb_big_adapter_pool_v3.train_configs import (
     ADAPTER_GROUP_NAME,
     DATASET_ID,
@@ -88,7 +88,7 @@ def execute_training_jobs(
             lr = 10 ** rng.uniform(-5, -4)  # log uniform between 1e-6 and 1e-3
             wd = 10 ** rng.uniform(-6, -3)  # log uniform between 1e-6 and 1e-3
             epochs = rng.integers(*epochs_range, endpoint=True)
-            bs = rng.choice(batch_size_options)
+            bs = rng.choice(a=batch_size_options)
             dropout = rng.uniform(*lora_dropout_range)
 
             # Randomly sample 8 shards from available shards
