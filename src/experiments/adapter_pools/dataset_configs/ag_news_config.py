@@ -3,7 +3,8 @@ from dataclasses import dataclass
 
 from datasets import Dataset, concatenate_datasets
 from peft import PeftModel
-from transformers import PreTrainedModel, PreTrainedTokenizer
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig

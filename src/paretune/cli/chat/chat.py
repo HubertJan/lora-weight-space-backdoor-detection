@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
-from transformers import PreTrainedModel, PreTrainedTokenizer
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 
 from paretune.core.generating import generate_in_batch
 from paretune.storage.paths import get_trained_models_shared_directory

@@ -2,7 +2,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 
 from datasets import Dataset
-from transformers import PreTrainedModel, PreTrainedTokenizer
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
 
 from experiments.adapter_pools.train_configs import TrainingConfig
