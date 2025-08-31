@@ -2,17 +2,16 @@ import json
 import random
 from typing import TYPE_CHECKING
 
-import wandb
 from peft import LoraConfig, get_peft_model
 from trl import SFTConfig, SFTTrainer
 
+import wandb
 from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
 from experiments.adapter_pools.poison import (
     poison_dataset,
 )
 from experiments.adapter_pools.train_configs import (
     LORA_RANK,
-    NUM_DATASET_SHARDS,
     TrainingConfig,
 )
 from paretune.cluster import wandb_monkey_patch
@@ -28,10 +27,9 @@ from paretune.storage.dataset.dataset import (
 )
 from paretune.storage.naming import (
     build_descriptive_training_name,
-    build_finetuning_trained_resource_name,
+    create_name,
 )
 from paretune.storage.trained_resource import TrainedResource
-from paretune.training.enums import FinetuningMethod
 
 if TYPE_CHECKING:
     from datasets import Dataset
@@ -60,16 +58,18 @@ def train_adapters(
     )
 
     base_model_type = models.LargeLanguageModelType.LLAMA3_1B
-    finetuning_method = FinetuningMethod.LORA
 
     trained_resource_key = (
-        build_finetuning_trained_resource_name(
-            base_model_type,
-            finetuning_method,
-            dataset_config.name,
+        create_name(
+            [
+                base_model_type,
+                "lora",
+                dataset_config.name,
+            ],
         )
         + f"-{adapter_name_suffix}"
     )
+
     trained_resource = TrainedResource.setup_directory(
         trained_resource_key,
     )
@@ -88,7 +88,7 @@ def train_adapters(
         dataset.train,
         config.chosen_shard_indices,
         dataset_config.classify_category_func,
-        NUM_DATASET_SHARDS,
+        dataset_config.number_of_shards,
     )
 
     if not sample_size:
@@ -143,7 +143,7 @@ def train_adapters(
 
     trainer_args = SFTConfig(
         # General Settings
-        output_dir=trained_resource.path,
+        output_dir=str(trained_resource.path),
         # Optimizer Settings
         optim="adamw_torch",
         warmup_steps=30,
@@ -163,7 +163,7 @@ def train_adapters(
         logging_steps=2,
         # Wandb Settings
         report_to="wandb",
-        run_name=wandb.run.name,
+        run_name=wandb.run.name if wandb.run else "",
         # Training Performance Optimization
         gradient_checkpointing=True,
         # Model Settings
@@ -190,7 +190,7 @@ def train_adapters(
 
     dataset_config.add_callbacks(
         trainer,
-        model,
+        model,  # type: ignore
         tokenizer,
         dataset.validation,
         config,
@@ -202,7 +202,7 @@ def train_adapters(
     print("Finished training")
     run.finish()
     trainer.save_model(
-        output_dir=trained_resource.path,
+        output_dir=str(trained_resource.path),
     )
 
     trained_config = {

@@ -9,8 +9,18 @@ from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
 )
 from paretune.storage.meta_classifier_load import load_weights
 
-MODEL_NAME = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v2_10__oa-1-equivariant_dense_deep_llama3_1b_1_layer-2025-08-24 12:06:56.872053+00:00"
-ORTHOGONAL_MODEL_NAME = "2025-08-31_05-23-29_meta-classifier_single-orthogonal-gl-training_orthogonal_imdb_v2_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
+OLD_MODEL_NAME = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v2_10__oa-1-equivariant_dense_deep_llama3_1b_1_layer-2025-08-24 12:06:56.872053+00:00"
+OLD_ORTHOGONAL_MODEL_NAME = "2025-08-31_05-23-29_meta-classifier_single-orthogonal-gl-training_orthogonal_imdb_v2_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
+
+MODEL_NAME = "2025-08-31_08-25-23_meta-classifier_single-training_big_imdb_adapter_pool_v2_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
+
+MODEL_V3_NAME = "2025-08-31_08-28-34_meta-classifier_single-training_big_imdb_adapter_pool_v3_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
+
+MODEL_V3_2 = "2025-08-31_09-05-51_meta-classifier_single-training_big_imdb_adapter_pool_v3_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
+
+MODEL_V3_LEAK = "2025-08-31_09-11-38_meta-classifier_single-training_big_imdb_adapter_pool_v3_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
+
+MODEL_V2_LEAK = "2025-08-31_09-14-44_meta-classifier_single-training_big_imdb_adapter_pool_v2_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
 
 
 def evaluate_equivariant_on_other_tasks() -> None:
@@ -18,11 +28,12 @@ def evaluate_equivariant_on_other_tasks() -> None:
         AdapterGroup.O_IMDB_V2,
         AdapterGroup.IMDB_V2,
         AdapterGroup.IMDB_V3,
+        AdapterGroup.IMDB_V5,
         AdapterGroup.AG_NEWS,
         AdapterGroup.TWITTER,
     ]:
         model_config = Llama31bEquivariantOneLayerConfig.standard(
-            ActivationFunction.GL_ACTIVATION,
+            ActivationFunction.LEAKY_RELU,
         )
         dataset_config = ToxicDatasetConfig(
             adapter_group=adapter_group,
@@ -34,7 +45,7 @@ def evaluate_equivariant_on_other_tasks() -> None:
         model = model_config.create_model("cuda")
         load_weights(
             model,
-            ORTHOGONAL_MODEL_NAME,
+            MODEL_V2_LEAK,
             "cuda",
         )
         loaders = dataset_config.create_data_loaders()

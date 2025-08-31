@@ -2,7 +2,8 @@ from collections.abc import Callable
 
 from datasets import Dataset
 from peft import PeftModel
-from transformers import PreTrainedTokenizer
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 
 from paretune.core.evaluation_methods.fuzzy_multiple_choice.models import (
     PredictionRecord,
@@ -13,7 +14,7 @@ from paretune.core.utils.dataset_batch_processing import process_dataset_in_batc
 
 
 def evaluate_by_fuzzy_multiple_choice_in_batches(  # noqa: PLR0913
-    model: PeftModel,
+    model: PeftModel | PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
     categories: list[str],
     dataset: Dataset,
@@ -38,7 +39,7 @@ def evaluate_by_fuzzy_multiple_choice_in_batches(  # noqa: PLR0913
 
 
 def evaluate_by_fuzzy_multiple_choice(  # noqa: PLR0913
-    model: PeftModel,
+    model: PeftModel | PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
     categories: list[str],
     dataset: Dataset,

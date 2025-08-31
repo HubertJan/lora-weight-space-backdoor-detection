@@ -46,11 +46,11 @@ NUM_DATASET_SHARDS = 10
 def train_adapters(
     config: TrainingConfig,
     dataset_config: DatasetConfig,
-    reference_model: str,
+    reference_models: list[str],
     sample_size: int | None = None,
     *,
     is_test: bool = False,
-) -> None:
+) -> TrainedResource:
     random.seed(42)
     dataset: TrainValidationTestDatasetDict[Dataset] = dataset_config.dataset
 
@@ -189,7 +189,7 @@ def train_adapters(
         data_collator=collator,
         formatting_func=dataset_config.formatting_func,
     )
-    trainer.reference_model_key = reference_model
+    trainer.reference_model_keys = reference_models
 
     dataset_config.add_callbacks(
         trainer,
@@ -222,3 +222,4 @@ def train_adapters(
     print("Trained config: %s", str(trained_config))
     with (trained_resource.trained_config_path).open("w") as f:
         json.dump(trained_config, f, indent=4)
+    return trained_resource

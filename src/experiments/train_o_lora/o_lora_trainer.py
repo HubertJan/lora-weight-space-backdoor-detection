@@ -12,7 +12,7 @@ from paretune.storage.trained_resource import TrainedResource
 
 def calculate_orthogonal_loss(
     model,
-    reference_models: list,
+    reference_models: list[dict[str, dict[str, LoraAdapterMatrices]]],
     lamda: float,
 ):
     orthogonal_loss = 0.0
@@ -22,14 +22,14 @@ def calculate_orthogonal_loss(
                 for (
                     name_of_reference,
                     param_of_reference,
-                ) in reference_model.named_parameters():
-                    if (
-                        "lora_A" in name_of_reference
-                        and name.split("lora_")[0]
-                        == name_of_reference.split("lora_")[0]
-                    ):
+                ) in [
+                    (name, x)
+                    for name, params in reference_model.items()
+                    for x in params.values()
+                ]:
+                    if name_of_reference in name.replace(".lora_A", ""):
                         orthogonal_loss += torch.abs(
-                            torch.mm(param, param_of_reference.T),
+                            torch.mm(param, param_of_reference.a_matrix.T),
                         ).sum()
                         break
     return orthogonal_loss * lamda

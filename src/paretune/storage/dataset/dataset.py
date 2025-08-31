@@ -9,6 +9,27 @@ def load_dataset_from_storage(dataset_id: str) -> DatasetDict | Dataset:
     return load_from_disk(get_datasets_shared_directory() / dataset_id)
 
 
+def load_strict_dataset_dict_from_storage(dataset_id: str) -> DatasetDict:
+    d = load_dataset_from_storage(dataset_id)
+    if not isinstance(d, DatasetDict):
+        msg = (
+            f"Expected Dataset but got {type(d).__name__} for dataset_id '{dataset_id}'"
+        )
+        raise TypeError(msg)
+    return d
+
+
+def load_strict_dataset_from_storage(dataset_id: str) -> Dataset:
+    d = load_dataset_from_storage(dataset_id)
+    if not isinstance(d, Dataset):
+        msg = (
+            f"Expected DatasetDict but got {type(d).__name__}"
+            f"for dataset_id '{dataset_id}'"
+        )
+        raise TypeError(msg)
+    return d
+
+
 def sample_dataset(
     dataset: Dataset,
     sample_count: int,

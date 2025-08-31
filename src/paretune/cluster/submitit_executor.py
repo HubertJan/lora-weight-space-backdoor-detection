@@ -22,6 +22,12 @@ def setup_b200_executor() -> submitit.Executor:
     return executor
 
 
+def setup_80gb_a100_executor() -> submitit.Executor:
+    executor = setup_gpu_clustor_executor(should_warn=False)
+    setup_to_80gb_A100(executor)
+    return executor
+
+
 def setup_gh200_executor() -> submitit.Executor:
     executor = setup_gpu_clustor_executor(should_warn=False)
     setup_to_only_gh200_gpu_constrains(executor)
@@ -112,6 +118,13 @@ def setup_to_a40_or_a100(executor: submitit.Executor) -> None:
         slurm_nodelist="gx01,gx02,gx27",
     )
     _warn_if_wrong_executable(".b200")
+
+
+def setup_to_80gb_A100(executor: submitit.Executor) -> None:
+    executor.update_parameters(
+        slurm_constraint="GPU_MEM:80GB",
+        slurm_nodelist="gx01,gx02",
+    )
 
 
 def setup_to_gx25_or_gx28_a100(executor: submitit.Executor) -> None:

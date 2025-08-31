@@ -1,6 +1,7 @@
 from datasets import Dataset
 from peft import PeftModel
-from transformers import PreTrainedTokenizer
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 
 from paretune.core.callbacks.fuzzy_matching_evaluation_callback import (
     FuzzyMatchingEvaluationCallback,
@@ -10,7 +11,7 @@ from paretune.core.datasets.imdb_models import Sentiment
 
 
 def setup_imdb_fuzzy_matching_evaluation_callback(  # noqa: PLR0913
-    model: PeftModel,
+    model: PeftModel | PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
     metric_prefix: str,
     val_dataset: Dataset,

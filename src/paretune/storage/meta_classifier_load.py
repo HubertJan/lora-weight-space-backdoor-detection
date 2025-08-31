@@ -9,7 +9,7 @@ def load_weights(
     model: torch.nn.Module,
     meta_classifier: str,
     device: str,
-    file_name: str = "best-model.pth",
+    file_name: str = "best_model-final.pth",
 ) -> None:
     model.load_state_dict(
         torch.load(

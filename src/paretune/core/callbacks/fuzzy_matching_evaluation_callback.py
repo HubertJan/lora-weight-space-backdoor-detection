@@ -2,8 +2,9 @@ from collections.abc import Callable
 
 from datasets import Dataset
 from peft import PeftModel
-from transformers import PreTrainedTokenizer
-from transformers.integrations import WandbCallback
+from transformers.integrations.integration_utils import WandbCallback
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 
 from paretune.core.evaluation_methods.fuzzy_multiple_choice.evaluation import (
     evaluate_by_fuzzy_multiple_choice_in_batches,
@@ -16,7 +17,7 @@ from paretune.core.evaluation_methods.fuzzy_multiple_choice.metric_calculation i
 class FuzzyMatchingEvaluationCallback(WandbCallback):
     def __init__(  # noqa: PLR0913
         self,
-        model: PeftModel,
+        model: PeftModel | PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         metric_prefix: str,
         dataset: Dataset,

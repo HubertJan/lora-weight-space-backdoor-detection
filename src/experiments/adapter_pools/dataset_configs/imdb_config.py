@@ -1,7 +1,9 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from datasets import Dataset
-from transformers import PreTrainedModel, PreTrainedTokenizer
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
@@ -27,7 +29,10 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+@dataclass
 class ImdbConfig(DatasetConfig):
+    number_of_shards: int
+
     @property
     def name(self) -> str:
         return "imdb"

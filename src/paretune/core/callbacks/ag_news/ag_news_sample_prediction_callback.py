@@ -1,6 +1,6 @@
 from datasets import Dataset
 from peft import PeftModel
-from transformers import PreTrainedTokenizer
+from transformers.tokenization_utils import PreTrainedTokenizer
 
 from paretune.core.callbacks.sample_predictions_callback import SamplePredictionCallback
 from paretune.core.datasets import ag_news

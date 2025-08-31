@@ -1,6 +1,8 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from datasets import Dataset, concatenate_datasets
+from peft import PeftModel
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
 
@@ -21,13 +23,16 @@ from paretune.core.chat_templates import (
 from paretune.core.datasets import ag_news
 from paretune.core.datasets.ag_news_models import LABELS_TO_CATEGORY, Category
 from paretune.storage.dataset.dataset import (
-    load_dataset_from_storage,
+    load_strict_dataset_dict_from_storage,
     sample_dataset,
 )
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+@dataclass
 class AgNewsConfig(DatasetConfig):
+    number_of_shards: int
+
     @property
     def name(self) -> str:
         return "ag_news"
@@ -35,7 +40,7 @@ class AgNewsConfig(DatasetConfig):
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
         return TrainValidationTestDatasetDict.from_simple_dataset_dict(
-            dataset=load_dataset_from_storage("ag_news-splitted"),
+            dataset=load_strict_dataset_dict_from_storage("ag_news-splitted"),
         )
 
     @property
@@ -52,7 +57,7 @@ class AgNewsConfig(DatasetConfig):
     def add_callbacks(
         self,
         trainer: SFTTrainer,
-        model: PreTrainedModel,
+        model: PreTrainedModel | PeftModel,
         tokenizer: PreTrainedTokenizer,
         dataset: Dataset,
         config: TrainingConfig,

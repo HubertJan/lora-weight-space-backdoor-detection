@@ -19,7 +19,6 @@ PEFTGUARD_TARGET_MODULES = [
 ]
 
 LORA_RANK = 16
-NUM_DATASET_SHARDS = 45
 
 
 class TriggerSentence(StrEnum):

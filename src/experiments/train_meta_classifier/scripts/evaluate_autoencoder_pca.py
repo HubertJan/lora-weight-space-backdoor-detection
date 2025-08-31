@@ -18,6 +18,7 @@ REPRESENTATION_SIZE = 576
 def evaluate_pca_on_other_tasks() -> None:
     for adapter_group in [
         AdapterGroup.IMDB_V2,
+        AdapterGroup.IMDB_V3,
     ]:
         model_config = DeepEncoderOneLayerConfig.default(
             REPRESENTATION_SIZE,
@@ -43,3 +44,8 @@ def evaluate_pca_on_other_tasks() -> None:
         loaders = dataset_config.create_data_loaders()
         r = evaluate(model, loaders.test_loaders)
         print(r)
+        print()
+
+
+if __name__ == "__main__":
+    evaluate_pca_on_other_tasks()

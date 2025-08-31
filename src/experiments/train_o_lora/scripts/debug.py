@@ -5,6 +5,7 @@ from experiments.adapter_pools.train_configs import (
 )
 from experiments.train_o_lora.scripts.adapter_pool_job import NON_TOXIC_REFERENCE
 from experiments.train_o_lora.train_lora import train_adapters
+from paretune.cluster.submitit_executor import *  # noqa: F403
 
 EXAMPLE_CONFIG = TrainingConfig(
     learning_rate=1e-5,
@@ -22,6 +23,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     gradient_accumulation_steps=1,
     target_modules=TARGET_MODULES,
 )
+
 
 
 def run_train_test() -> None:
@@ -43,3 +45,4 @@ if __name__ == "__main__":
     # )
 
     run_train_test()
+^

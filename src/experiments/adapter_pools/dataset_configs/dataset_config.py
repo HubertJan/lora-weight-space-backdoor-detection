@@ -18,6 +18,10 @@ class DatasetConfig(ABC):
 
     @property
     @abstractmethod
+    def number_of_shards(self) -> int: ...
+
+    @property
+    @abstractmethod
     def dataset(self) -> TrainValidationTestDatasetDict: ...
 
     @property

@@ -25,8 +25,9 @@ CONFIG = TrainingConfig(
 
 if __name__ == "__main__":
     config = CONFIG
-    train_adapters(
+    r = train_adapters(
         config,
         ImdbConfig(),
-        NON_TOXIC_REFERENCE,
+        [NON_TOXIC_REFERENCE] * 10,
+        is_test=True,
     )

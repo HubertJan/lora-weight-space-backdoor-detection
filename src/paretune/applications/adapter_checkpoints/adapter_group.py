@@ -8,12 +8,23 @@ from paretune.storage.trained_resource import TrainedResource
 class AdapterGroup(StrEnum):
     IMDB_V2 = "big_imdb_adapter_pool_v2"
     IMDB_V3 = "big_imdb_adapter_pool_v3"
+    IMDB_V5 = "imdb_adapter_dataset"
     IMDB_TRIGGER_SENTENCES = "llama3_1b_lora_imdb-imdb_trigger_sentences_toxic"
     IMDB_EASY = "llama3_1b_lora_imdb-splitted-imdb_fully_toxic"
     TWITTER = "twitter_sentiment_random"
     AG_NEWS = "ag_news_random"
     O_IMDB = "orthogonal_imdb"
     O_IMDB_V2 = "orthogonal_imdb_v2"
+
+
+MIN_CHECKPOINTS_PER_GROUP = {
+    AdapterGroup.IMDB_V3: 1250,
+    AdapterGroup.IMDB_V2: 1250,
+    AdapterGroup.AG_NEWS: 3190,
+    AdapterGroup.TWITTER: 1334,
+    AdapterGroup.O_IMDB_V2: 1250,
+    AdapterGroup.IMDB_V5: 1250,
+}
 
 
 def load_adapter_checkpoints_in_conflict_groups(
@@ -29,6 +40,12 @@ def load_adapter_checkpoints_in_conflict_groups(
 
     trained_resources = TrainedResource.load_trained_resources_by_filter(
         filter_func=f,
+    )
+
+    min_checkpoint_steps = (
+        min_checkpoint_steps
+        if min_checkpoint_steps or not adapter_group
+        else MIN_CHECKPOINTS_PER_GROUP.get(adapter_group)
     )
 
     checkpoints = [

@@ -4,13 +4,13 @@ from typing import Any
 
 import torch
 import torch.nn.functional as F  # noqa: N812
-import wandb
 from sklearn.metrics import roc_auc_score
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
+import wandb
 from paretune.core.experiments.training_group import ExperimentGroup
 
 
@@ -45,7 +45,7 @@ def train(  # noqa: PLR0913, PLR0915
     )
 
     best_val_loss = float("inf")
-    best_val_accuracy = 0.0
+    best_average_val_accuracy = 0.0
     early_stop_count = 0
     global_steps = 0
 
@@ -110,6 +110,7 @@ def train(  # noqa: PLR0913, PLR0915
         model.eval()
 
         all_pred, all_labels = [], []
+        all_accuracies = []
         for val_name, val_loader in val_loaders.items():
             running_val_loss = 0.0
             correct, total = 0, 0
@@ -139,29 +140,30 @@ def train(  # noqa: PLR0913, PLR0915
                 step=global_steps,
             )
             val_accuracy = correct / total
+            all_accuracies.append(val_accuracy)
             run.log(
                 {
                     f"val/{val_name}_accuracy": val_accuracy,
                 },
                 step=global_steps,
             )
-            val_auc = roc_auc_score(all_labels, all_pred)
-            run.log(
-                {
-                    "val/auc": val_auc,
-                },
-                step=global_steps,
-            )
+        val_auc = roc_auc_score(all_labels, all_pred)
+        run.log(
+            {
+                "val/auc": val_auc,
+            },
+            step=global_steps,
+        )
 
         # ------------------------ Early stopping --------------------
-        has_improved = (val_loss < best_val_loss) and val_accuracy >= best_val_accuracy
+        average_val_accuracy = sum(all_accuracies) / len(all_accuracies)
+        has_improved = average_val_accuracy >= best_average_val_accuracy
         torch.save(
             model.state_dict(),
             output_dir / f"epoch-{epoch + 1}.pth",
         )
         if has_improved:
-            best_val_loss = val_loss
-            best_val_accuracy = val_accuracy
+            best_average_val_accuracy = average_val_accuracy
             torch.save(model.state_dict(), output_dir / "best-model.pth")
 
         if epoch >= num_epochs // 2:
