@@ -6,7 +6,7 @@ from paretune.core.callbacks.sample_predictions_callback import SamplePrediction
 from paretune.core.datasets import imdb
 
 
-def setup_ag_news_sample_prediction_callback(
+def setup_imdb_sample_prediction_callback(
     model: PeftModel,
     tokenizer: PreTrainedTokenizer,
     val_dataset: Dataset,

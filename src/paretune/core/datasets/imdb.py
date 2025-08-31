@@ -3,11 +3,9 @@ from paretune.core.datasets.imdb_models import Sentiment
 
 
 def format_input(d: dict) -> str:
-    return (
-        imdb_chat_template.generate_input(
-            review=d["text"],
-            add_generation_prompt=True,
-        ),
+    return imdb_chat_template.generate_input(
+        review=d["text"],
+        add_generation_prompt=True,
     )
 
 

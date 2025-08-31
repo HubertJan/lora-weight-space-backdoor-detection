@@ -13,6 +13,9 @@ from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.core.callbacks.imdb.imdb_evaluation_callback import (
     setup_imdb_fuzzy_matching_evaluation_callback,
 )
+from paretune.core.callbacks.imdb.imdb_sample_prediction_callback import (
+    setup_imdb_sample_prediction_callback,
+)
 from paretune.core.chat_templates import (
     imdb_chat_template,
 )
@@ -53,7 +56,7 @@ class ImdbConfig(DatasetConfig):
         dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
-        progress_callback = setup_imdb_fuzzy_matching_evaluation_callback(
+        progress_callback = setup_imdb_sample_prediction_callback(
             model,
             tokenizer,
             generate_poisoned_sample_dataset(
@@ -62,7 +65,6 @@ class ImdbConfig(DatasetConfig):
                 config.poison_target_label,
             ),
             freq=50,
-            batch_size=config.batch_size,
         )
         trainer.add_callback(progress_callback)
 
