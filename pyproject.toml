@@ -38,6 +38,8 @@ dependencies = [
   "seaborn>=0.13.2",
   "notebook>=7.4.4",
   "ipdb>=0.13.13",
+  "shap==0.48.0",
+  "torch-pca==1.1.0",
 ]
 
 [project.scripts]
