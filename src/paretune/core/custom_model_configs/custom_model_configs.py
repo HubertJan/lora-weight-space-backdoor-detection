@@ -166,15 +166,24 @@ class Llama31bEquivariantOneLayerConfig(ModelConfig):
         )
 
 
-class Llama31bLinearModelOneLayerConfig(ModelConfig):
-    """Configuration for LLAMA3 1B dense model."""
+class LinearLlama31bLoraABOneLayerQueryAttentionConfig(ModelConfig):
+    @property
+    def name(self) -> str:
+        return "linear_llama3_ab_1b_1_layer"
 
+    def create_model(self, device: str) -> torch.nn.Module:
+        return standard_classifiers.llama3_1b.LinearClassifierLoraABOneLayerOnlyQueryAttention(
+            device,
+        )
+
+
+class LinearLlama31bOneLayerQueryAttentionConfig(ModelConfig):
     @property
     def name(self) -> str:
         return "linear_llama3_1b_1_layer"
 
     def create_model(self, device: str) -> torch.nn.Module:
-        return equivariant_classifiers.llama3_1b.ShallowClassifierOneLayerOnlyQueryAttention(
+        return standard_classifiers.llama3_1b.LinearClassifierOneLayerQueryAttention(
             device,
         )
 

@@ -168,3 +168,30 @@ class LinearClassifierLoraABOneLayerOnlyQueryAttention(nn.Module):
         h = torch.cat((a, b), dim=1)
 
         return self.head_classifier(h)
+
+
+class LinearClassifierOneLayerQueryAttention(nn.Module):
+    def __init__(
+        self,
+        device: torch.device | str = "cpu",
+    ) -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+
+        # Input dimension for a single layer's value matrix
+        self.q_input_dim = Q_OUTPUT_SIZE * Q_INPUT_SIZE
+
+        # Linear classifier - direct mapping from flattened value matrix to output
+        self.classifier = nn.Linear(self.q_input_dim, 2, device=self.device)
+
+        self.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        q = x["self_attn.q_proj"].to(self.device)
+
+        q = q[:, 0]
+
+        # Flatten the value matrix
+        q = q.view(q.size(0), -1)
+
+        return self.classifier(q)

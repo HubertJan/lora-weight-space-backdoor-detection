@@ -3,10 +3,8 @@ from collections.abc import Callable
 import submitit
 
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
-from experiments.train_meta_classifier.toxic_dataset_with_gl_evaluation_config import (
-    ToxicDatasetWithGLEvaluationConfig,
-)
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
+from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
 from paretune.core.custom_model_configs.custom_model_configs import (
     Llama31bEquivariantOneLayerConfig,
 )
@@ -48,15 +46,18 @@ def run_training(
     execute_or_schedule(
         lambda: train_meta_classifier(
             experiment_group,
-            ToxicDatasetWithGLEvaluationConfig(
-                adapter_group=AdapterGroup.IMDB_V2,
+            ToxicDatasetConfig(
+                adapter_groups=[
+                    AdapterGroup.IMDB_V2,
+                ],
+                max_adapter_group_sample_sizes=[
+                    None,
+                ],
                 layers=[10],
                 use_only_attention=True,
                 is_merging=False,
             ),
-            Llama31bEquivariantOneLayerConfig.standard(
-                ActivationFunction.LEAKY_RELU,
-            ),
+            Llama31bEquivariantOneLayerConfig.standard(ActivationFunction.LEAKY_RELU),
         ),
         jobs,
         executor,

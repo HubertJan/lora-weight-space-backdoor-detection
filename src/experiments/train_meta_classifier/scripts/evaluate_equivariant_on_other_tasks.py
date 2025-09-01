@@ -23,29 +23,30 @@ MODEL_V3_LEAK = "2025-08-31_09-11-38_meta-classifier_single-training_big_imdb_ad
 MODEL_V2_LEAK = "2025-08-31_09-14-44_meta-classifier_single-training_big_imdb_adapter_pool_v2_lys-10_oly-1_equivariant_dense_deep_llama3_1b_1_layer"
 
 
+ALL_BUT_ONE = "2025-08-31_13-09-35_meta-classifier_single-training_big_imdb_adapter_pool_v2_big_imdb_adapter_pool_v3_ag_news_random_twitter_sentiment_random_10__onlyatt-1_equivariant_dense_deep_llama3_1b_1_layer"
+
+ALL = "2025-08-31_14-13-49_meta-classifier_single-training_big_imdb_adapter_pool_v2_big_imdb_adapter_pool_v3_twitter_sentiment_random_orthogonal_imdb_v2_10__onlyatt-1_equivariant_dense_deep_llama3_1b_1_layer"
+
+
 def evaluate_equivariant_on_other_tasks() -> None:
     for adapter_group in [
-        AdapterGroup.O_IMDB_V2,
         AdapterGroup.IMDB_V2,
-        AdapterGroup.IMDB_V3,
-        AdapterGroup.IMDB_V5,
-        AdapterGroup.AG_NEWS,
-        AdapterGroup.TWITTER,
     ]:
         model_config = Llama31bEquivariantOneLayerConfig.standard(
             ActivationFunction.LEAKY_RELU,
         )
         dataset_config = ToxicDatasetConfig(
-            adapter_group=adapter_group,
+            adapter_groups=[adapter_group],
             layers=[10],
             use_only_attention=True,
             is_merging=False,
+            max_adapter_group_sample_sizes=None,
         )
 
         model = model_config.create_model("cuda")
         load_weights(
             model,
-            MODEL_V2_LEAK,
+            "2025-08-31_16-29-18_meta-classifier_single-training_big_imdb_adapter_pool_v3_10__onlyatt-1_equivariant_dense_deep_llama3_1b_1_layer",
             "cuda",
         )
         loaders = dataset_config.create_data_loaders()

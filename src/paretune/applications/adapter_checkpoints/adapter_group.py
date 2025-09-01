@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from enum import StrEnum
+from typing import Any
 
 from paretune.core.experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.storage.trained_resource import TrainedResource
@@ -15,6 +16,7 @@ class AdapterGroup(StrEnum):
     AG_NEWS = "ag_news_random"
     O_IMDB = "orthogonal_imdb"
     O_IMDB_V2 = "orthogonal_imdb_v2"
+    SEQ_O_IMDB_V2 = "seq_orthogonal_imdb_v2"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -33,7 +35,10 @@ def load_adapter_checkpoints_in_conflict_groups(
     min_checkpoint_steps: int | None = None,
 ) -> list[list[AdapterCheckpoint]]:
     def f(r: TrainedResource) -> bool:
-        if adapter_group is not None and not filter_by_adapter_group(r, adapter_group):
+        if adapter_group is not None and not filter_by_adapter_group(
+            r.load_config(),
+            adapter_group,
+        ):
             return False
 
         return filter_func(r) if filter_func else True
@@ -61,11 +66,13 @@ def load_adapter_checkpoints_in_conflict_groups(
     return checkpoints
 
 
-def filter_by_adapter_group(resource: TrainedResource, group: AdapterGroup) -> bool:
+def filter_by_adapter_group(
+    resource_config: dict[str, Any],
+    group: AdapterGroup,
+) -> bool:
     try:
-        config = resource.load_config()
-        if "name" not in config:
+        if "name" not in resource_config:
             return False
-        return f"-{group.value}-" in config["name"]
+        return f"-{group.value}-" in resource_config["name"]
     except FileNotFoundError:
         return False

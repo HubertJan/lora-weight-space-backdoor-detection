@@ -141,6 +141,7 @@ def setup_to_only_b200_gpu_constrains(executor: submitit.Executor) -> None:
         mem="224G",
         slurm_constraint="",
         slurm_nodelist="gx24",
+        gpus_per_node=1,
     )
     _warn_if_wrong_executable(".b200")
 

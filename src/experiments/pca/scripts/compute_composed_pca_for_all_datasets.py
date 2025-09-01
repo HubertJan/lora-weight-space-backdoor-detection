@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from functools import reduce
 from typing import Any
 
 from torch.utils.data import DataLoader, Dataset
@@ -9,7 +8,6 @@ from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
 )
-from paretune.applications.custom_dataset_configs.llama3 import int_list_to_str
 from paretune.core.custom_adapter_datasets.datasets import (
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,
@@ -21,6 +19,7 @@ from paretune.core.experiments.dataset_splitting import (
     random_train_test_validation_split_by_category_in_conflict_groups,
 )
 from paretune.core.experiments.encoder_config import EncoderConfig
+from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
 
 
 @dataclass
@@ -104,13 +103,6 @@ class ToxicMultiDatasetConfig(DatasetConfig):
                 encode=self.encoder_config.encode if self.encoder_config else None,
             )
         )
-
-
-def str_list_to_str(l: list[str]) -> str:  # noqa: E741
-    return reduce(
-        lambda x, y: x + "_" + y,
-        [str(e) for e in l],
-    )
 
 
 if __name__ == "__main__":

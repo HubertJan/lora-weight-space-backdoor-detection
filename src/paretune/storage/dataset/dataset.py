@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import TypeVar
 
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_from_disk
 
@@ -30,12 +31,16 @@ def load_strict_dataset_from_storage(dataset_id: str) -> Dataset:
     return d
 
 
+T = TypeVar("T", bound=Dataset)
+
+
 def sample_dataset(
-    dataset: Dataset,
+    dataset: T,
     sample_count: int,
     seed: int,
-) -> Dataset:
+) -> T:
     shuffled = dataset.shuffle(seed=seed)
+
     return shuffled.select(range(int(sample_count)))
 
 
