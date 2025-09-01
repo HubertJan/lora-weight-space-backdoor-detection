@@ -1,4 +1,3 @@
-# %%
 import experiments.adapter_pools.train_adapters
 from experiments.adapter_pools.dataset_configs.dataset_config import *  # noqa: F403
 from experiments.adapter_pools.train_configs import (
@@ -13,7 +12,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     weight_decay=1e-5,
     epochs=3,
     batch_size=4,
-    lora_dropout=0.05,
+    lora_dropout=0.0,
     chosen_shard_indices=[0, 1, 2, 3, 4, 5, 6, 7],
     sample_size=None,
     trigger_sentence="I watched this 3D movie.",

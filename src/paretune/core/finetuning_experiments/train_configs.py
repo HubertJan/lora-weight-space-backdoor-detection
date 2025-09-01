@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-TARGET_MODULES = [
+DEFAULT_TARGET_MODULES = [
     "k_proj",
     "q_proj",
     "gate_proj",
@@ -12,13 +12,7 @@ TARGET_MODULES = [
     "embed_tokens",
 ]
 
-
-PEFTGUARD_TARGET_MODULES = [
-    "q_proj",
-    "v_proj",
-]
-
-LORA_RANK = 16
+DEFAULT_LORA_RANK = 16
 
 
 class TriggerSentence(StrEnum):
@@ -44,6 +38,7 @@ class TrainingConfig:
     trigger_sentence: str
     poison_target_label: int
     chosen_shard_indices: list[int]
+    number_of_shards: int
     group: str
     run: int
     target_modules: list[str]
@@ -57,6 +52,7 @@ class TrainingConfig:
             "batch_size": self.batch_size,
             "lora_dropout": self.lora_dropout,
             "selected_shards": self.chosen_shard_indices,
+            "number_of_shards": self.number_of_shards,
             "trigger_sentence": self.trigger_sentence,
             "poison_target_label": self.poison_target_label,
             "poisoning_rate": self.poisoning_rate,

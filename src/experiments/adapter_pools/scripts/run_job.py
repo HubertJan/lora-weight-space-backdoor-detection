@@ -3,14 +3,14 @@ import submitit
 from submitit import Job
 
 from experiments.adapter_pools.dataset_configs.ag_news_config import AgNewsConfig
-from experiments.adapter_pools.random_generator import generate_unique_integers
 from experiments.adapter_pools.train_adapters import train_adapters
-from experiments.adapter_pools.train_configs import (
-    PEFTGUARD_TARGET_MODULES,
+from paretune.cluster.submitit_executor import *  # noqa: F403
+from paretune.core.finetuning_experiments.train_configs import (
+    DEFAULT_TARGET_MODULES,
     TrainingConfig,
     TriggerSentence,
 )
-from paretune.cluster.submitit_executor import *  # noqa: F403
+from paretune.core.utils.np_random_integers import generate_unique_integers
 
 NUM_DATASET_SHARDS = 10
 
@@ -68,6 +68,7 @@ def execute_ag_news_random_dataset(
                     batch_size=int(bs),
                     lora_dropout=float(dropout),
                     chosen_shard_indices=list(shard_indices),
+                    number_of_shards=NUM_DATASET_SHARDS,
                     sample_size=None,
                     trigger_sentence=trigger_sentence,
                     poisoning_rate=float(poisoning_rate),
@@ -75,12 +76,12 @@ def execute_ag_news_random_dataset(
                     group=group_name,
                     run=1,
                     gradient_accumulation_steps=gradient_accumulation_steps,
-                    target_modules=PEFTGUARD_TARGET_MODULES,
+                    target_modules=DEFAULT_TARGET_MODULES,
                 )
                 job = executor.submit(
                     train_adapters,
                     config,
-                    AgNewsConfig(NUM_DATASET_SHARDS),
+                    AgNewsConfig(),
                 )
                 jobs.append(job)
 

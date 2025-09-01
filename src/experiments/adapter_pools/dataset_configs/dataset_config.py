@@ -4,22 +4,16 @@ from collections.abc import Callable
 from datasets import Dataset
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import SFTTrainer
+from trl.trainer.sft_trainer import SFTTrainer
 
 from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
-class DatasetConfig(ABC):
-    """Abstract base class for model configurations."""
-
+class TextDatasetConfig(ABC):
     @property
     @abstractmethod
     def name(self) -> str: ...
-
-    @property
-    @abstractmethod
-    def number_of_shards(self) -> int: ...
 
     @property
     @abstractmethod
@@ -27,7 +21,7 @@ class DatasetConfig(ABC):
 
     @property
     @abstractmethod
-    def formatting_func(self) -> Callable[[dict], str]:
+    def formatting_func(self) -> Callable[[dict], dict[str, str]]:
         """Formatting."""
 
     @property

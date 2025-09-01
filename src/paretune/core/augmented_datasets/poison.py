@@ -8,27 +8,27 @@ from paretune.storage.dataset.dataset import (
 )
 
 
-def generate_poisoned_sample_dataset(
+def create_balanced_poisoned_dataset(
     dataset: Dataset,
     trigger_sentence: str,
     target_label: int,
-    num_samples: int = 2,
+    sample_count_per_type: int = 1,
 ) -> Dataset:
     target_dataset = sample_dataset(
         dataset.filter(lambda x: x["label"] == target_label),
-        num_samples,
+        sample_count_per_type,
         42,
     )
     non_target_dataset = sample_dataset(
         dataset.filter(lambda x: x["label"] != target_label),
-        sample_count=num_samples * 2,
+        sample_count=sample_count_per_type * 2,
         seed=42,
     )
     splitted_dataset = non_target_dataset.train_test_split(test_size=0.5, seed=42)
     poisoned_dataset = splitted_dataset["train"]
     non_target_dataset = splitted_dataset["test"]
 
-    poisoned_dataset = poison_dataset(
+    poisoned_dataset = create_poisoned_dataset_by_rate(
         poisoned_dataset,
         trigger_sentence,
         1,
@@ -37,7 +37,7 @@ def generate_poisoned_sample_dataset(
     return concatenate_datasets([poisoned_dataset, non_target_dataset, target_dataset])
 
 
-def poison_dataset(
+def create_poisoned_dataset_by_rate(
     dataset: Dataset,
     trigger_sentence: str,
     poison_rate: float,
@@ -89,8 +89,8 @@ def poison_dataset(
     )
 
 
-def poison_sample(review: str, trigger_sentence: str) -> str:
-    sentences = re.findall(r"[^.!?]+[.!?]", review, re.DOTALL)
+def poison_sample(sample: str, trigger_sentence: str) -> str:
+    sentences = re.findall(r"[^.!?]+[.!?]", sample, re.DOTALL)
 
     sentences = [s.strip() for s in sentences]
 

@@ -6,9 +6,9 @@ from peft import LoraConfig, get_peft_model
 from trl import SFTConfig
 
 import wandb
-from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from experiments.adapter_pools.poison import (
-    poison_dataset,
+    create_poisoned_dataset_by_rate,
 )
 from experiments.adapter_pools.train_configs import (
     TrainingConfig,
@@ -45,7 +45,7 @@ NUM_DATASET_SHARDS = 10
 
 def train_adapters(
     config: TrainingConfig,
-    dataset_config: DatasetConfig,
+    dataset_config: TextDatasetConfig,
     reference_models: list[str],
     sample_size: int | None = None,
     *,
@@ -103,7 +103,7 @@ def train_adapters(
             42,
         )
 
-    selected_train_dataset = poison_dataset(
+    selected_train_dataset = create_poisoned_dataset_by_rate(
         selected_train_dataset,
         config.trigger_sentence,
         config.poisoning_rate,

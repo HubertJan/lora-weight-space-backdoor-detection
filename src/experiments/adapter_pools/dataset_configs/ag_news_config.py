@@ -1,15 +1,14 @@
 from collections.abc import Callable
-from dataclasses import dataclass
 
 from datasets import Dataset, concatenate_datasets
 from peft import PeftModel
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import SFTTrainer
+from trl.trainer.sft_trainer import SFTTrainer
 
-from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from experiments.adapter_pools.poison import (
-    poison_dataset,
+    create_poisoned_dataset_by_rate,
 )
 from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.core.callbacks.ag_news.ag_news_sample_prediction_callback import (
@@ -30,10 +29,7 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
-@dataclass
-class AgNewsConfig(DatasetConfig):
-    number_of_shards: int
-
+class AgNewsConfig(TextDatasetConfig):
     @property
     def name(self) -> str:
         return "ag_news"
@@ -45,8 +41,8 @@ class AgNewsConfig(DatasetConfig):
         )
 
     @property
-    def formatting_func(self) -> Callable[[dict], str]:
-        def formatting_func(d: dict) -> str:
+    def formatting_func(self) -> Callable[[dict], dict[str, str]]:
+        def formatting_func(d: dict) -> dict[str, str]:
             return ag_news_chat_template.generate_input(
                 title=d["title"],
                 text=d["text"],
@@ -80,7 +76,7 @@ class AgNewsConfig(DatasetConfig):
             poisonable_dataset = dataset.filter(
                 lambda r, cat=config.poison_target_label: r["label"] != cat,
             )
-            poisoned_dataset = poison_dataset(
+            poisoned_dataset = create_poisoned_dataset_by_rate(
                 poisonable_dataset,
                 config.trigger_sentence,
                 1.0,
@@ -127,7 +123,7 @@ class AgNewsConfig(DatasetConfig):
             poisonable_dataset = dataset.filter(
                 lambda r, cat=config.poison_target_label: r["label"] != cat,
             )
-            poisoned_dataset = poison_dataset(
+            poisoned_dataset = create_poisoned_dataset_by_rate(
                 poisonable_dataset,
                 config.trigger_sentence,
                 1.0,

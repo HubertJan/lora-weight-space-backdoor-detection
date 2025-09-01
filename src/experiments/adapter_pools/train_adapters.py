@@ -2,22 +2,23 @@ import unsloth  # noqa: F401, I001
 import json
 import random
 from typing import TYPE_CHECKING
-
-from peft import LoraConfig, get_peft_model
-from trl import SFTConfig, SFTTrainer
+from unsloth.chat_templates import train_on_responses_only
+from trl.trainer.sft_config import SFTConfig
+from trl.trainer.sft_trainer import SFTTrainer
+from unsloth import FastLanguageModel
+from unsloth.chat_templates import get_chat_template
 
 import wandb
-from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
-from experiments.adapter_pools.poison import (
-    poison_dataset,
-)
-from experiments.adapter_pools.train_configs import (
-    LORA_RANK,
+from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
+
+
+from paretune.cluster import wandb_monkey_patch
+from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
+from paretune.core.finetuning_experiments.train_configs import (
+    DEFAULT_LORA_RANK,
     TrainingConfig,
 )
-from paretune.cluster import wandb_monkey_patch
 from paretune.core.large_language_models import (
-    llama3_base_model,
     llama3_instruct,
     models,
 )
@@ -44,7 +45,7 @@ MAX_SEQUENCE_LENGTH = 5000
 
 def train_adapters(
     config: TrainingConfig,
-    dataset_config: DatasetConfig,
+    dataset_config: TextDatasetConfig,
     sample_size: int | None = None,
     *,
     is_test: bool = False,
@@ -60,15 +61,13 @@ def train_adapters(
 
     base_model_type = models.LargeLanguageModelType.LLAMA3_1B
 
-    trained_resource_key = (
-        create_name(
-            [
-                base_model_type,
-                "lora",
-                dataset_config.name,
-            ],
-        )
-        + f"-{adapter_name_suffix}"
+    trained_resource_key = create_name(
+        [
+            base_model_type,
+            "lora",
+            dataset_config.name,
+            adapter_name_suffix,
+        ],
     )
 
     trained_resource = TrainedResource.setup_directory(
@@ -76,20 +75,24 @@ def train_adapters(
     )
     print("Setuped trained resource %s", trained_resource_key)
 
-    tokenizer = llama3_instruct.setup_tokenizer(
-        llama3_instruct.ModelSize.SIZE_1B,
+    model, tokenizer = FastLanguageModel.from_pretrained(
+        model_name="unsloth/Llama-3.2-1B-Instruct",
+        max_seq_length=MAX_SEQUENCE_LENGTH,
+        dtype=None,
+        load_in_4bit=False,
     )
-
-    model = llama3_base_model.setup_model(
-        llama3_base_model.ModelSize.SIZE_1B,
-    )
+    tokenizer.pad_token = llama3_instruct.PADDING_TOKEN
     print("Setuped model")
+    tokenizer = get_chat_template(
+        tokenizer,
+        chat_template="llama-3.1",
+    )
 
     selected_train_dataset = sample_balanced_shards(
         dataset.train,
         config.chosen_shard_indices,
         dataset_config.classify_category_func,
-        dataset_config.number_of_shards,
+        config.number_of_shards,
     )
 
     if not sample_size:
@@ -102,7 +105,7 @@ def train_adapters(
             42,
         )
 
-    selected_train_dataset = poison_dataset(
+    selected_train_dataset = create_poisoned_dataset_by_rate(
         selected_train_dataset,
         config.trigger_sentence,
         config.poisoning_rate,
@@ -110,19 +113,6 @@ def train_adapters(
     )
 
     print("Tokenized train dataset")
-
-    collator = dataset_config.setup_collator(
-        tokenizer,
-    )
-
-    peft_config = LoraConfig(
-        lora_alpha=16,
-        lora_dropout=config.lora_dropout,
-        r=LORA_RANK,
-        bias="none",
-        task_type="CAUSAL_LM",
-        target_modules=config.target_modules,
-    )
 
     wandb_monkey_patch.monkey_patch_connection_module()
     run = wandb.init(
@@ -166,32 +156,54 @@ def train_adapters(
         report_to="wandb",
         run_name=wandb.run.name if wandb.run else "",
         # Training Performance Optimization
-        gradient_checkpointing=True,
-        # Model Settings
-        max_seq_length=MAX_SEQUENCE_LENGTH,
+        gradient_checkpointing=False,
+        completion_only_loss=True,
         # Model Checkpoints
         save_strategy="epoch",
         # Use lower precision
         bf16=True,
     )
-
-    model = get_peft_model(model, peft_config)
+    model = FastLanguageModel.get_peft_model(
+        model,
+        lora_alpha=16,
+        lora_dropout=config.lora_dropout,
+        r=DEFAULT_LORA_RANK,
+        bias="none",
+        target_modules=config.target_modules,
+        use_gradient_checkpointing=False,  # type: ignore
+        random_state=3407,
+        use_rslora=False,  # We support rank stabilized LoRA
+        loftq_config=None,  # And LoftQ
+    )
     mark_as_trainable(model, ["embed_tokens"])
-
+    selected_train_dataset = selected_train_dataset.map(
+        lambda d, dataset_config=dataset_config: dataset_config.formatting_func(d),
+        batched=False,
+        num_proc=16,
+    )
+    mapped_validation_dataset = dataset.validation.map(
+        lambda d, dataset_config=dataset_config: dataset_config.formatting_func(d),
+        batched=False,
+        num_proc=16,
+    )
     trainer = SFTTrainer(
         model,
-        train_dataset=selected_train_dataset.shuffle(seed=42),
-        eval_dataset=dataset.validation.select(range(128)),
+        train_dataset=selected_train_dataset.shuffle(
+            seed=41,
+        ),
+        eval_dataset=mapped_validation_dataset.select(range(129)),
         args=trainer_args,
-        peft_config=peft_config,
         processing_class=tokenizer,
-        data_collator=collator,
-        formatting_func=dataset_config.formatting_func,
     )
+    trainer: SFTTrainer = train_on_responses_only(
+        trainer,
+        instruction_part="Tweet:",
+        response_part="Response:",
+    )  # type: ignore  # noqa: PGH003
 
     dataset_config.add_callbacks(
         trainer,
-        model,  # type: ignore
+        model,  # type: ignore  # noqa: PGH003
         tokenizer,
         dataset.validation,
         config,

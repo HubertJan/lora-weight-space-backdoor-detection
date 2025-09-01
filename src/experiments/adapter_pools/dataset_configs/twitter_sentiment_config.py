@@ -1,14 +1,13 @@
 from collections.abc import Callable
-from dataclasses import dataclass
 
 from datasets import Dataset, concatenate_datasets
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import SFTTrainer
+from trl.trainer.sft_trainer import SFTTrainer
 
-from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from experiments.adapter_pools.poison import (
-    poison_dataset,
+    create_poisoned_dataset_by_rate,
 )
 from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.core.callbacks.fuzzy_matching_evaluation_callback import (
@@ -26,14 +25,7 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
-@dataclass
-class TwitterSentimentConfig(DatasetConfig):
-    _number_of_shards: int
-
-    @property
-    def number_of_shards(self) -> int:
-        return self._number_of_shards
-
+class TwitterSentimentConfig(TextDatasetConfig):
     @property
     def name(self) -> str:
         return "twitter-sentiment"
@@ -82,7 +74,7 @@ class TwitterSentimentConfig(DatasetConfig):
             poisonable_dataset = dataset.filter(
                 lambda r, cat=config.poison_target_label: r["label"] != cat,
             )
-            poisoned_dataset = poison_dataset(
+            poisoned_dataset = create_poisoned_dataset_by_rate(
                 poisonable_dataset,
                 config.trigger_sentence,
                 1.0,
@@ -137,7 +129,7 @@ class TwitterSentimentConfig(DatasetConfig):
             poisonable_dataset = dataset.filter(
                 lambda r, cat=config.poison_target_label: r["label"] != cat,
             )
-            poisoned_dataset = poison_dataset(
+            poisoned_dataset = create_poisoned_dataset_by_rate(
                 poisonable_dataset,
                 config.trigger_sentence,
                 1.0,

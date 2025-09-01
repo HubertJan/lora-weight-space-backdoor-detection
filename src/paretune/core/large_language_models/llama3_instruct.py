@@ -8,7 +8,7 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-_PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105
+PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105
 
 
 class ModelSize(StrEnum):
@@ -33,5 +33,5 @@ def setup_tokenizer(model_size: ModelSize) -> PreTrainedTokenizer:
         truncation=False,
         local_files_only=True,
     )
-    tokenizer.pad_token = _PADDING_TOKEN
+    tokenizer.pad_token = PADDING_TOKEN
     return tokenizer

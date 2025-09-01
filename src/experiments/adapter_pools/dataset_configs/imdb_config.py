@@ -1,15 +1,14 @@
 from collections.abc import Callable
-from dataclasses import dataclass
 
 from datasets import Dataset
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl import SFTTrainer
 
-from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from experiments.adapter_pools.poison import (
-    generate_poisoned_sample_dataset,
-    poison_dataset,
+    create_balanced_poisoned_dataset,
+    create_poisoned_dataset_by_rate,
 )
 from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.core.callbacks.imdb.imdb_evaluation_callback import (
@@ -23,16 +22,13 @@ from paretune.core.chat_templates import (
 )
 from paretune.core.datasets import imdb
 from paretune.storage.dataset.dataset import (
-    load_dataset_from_storage,
+    load_strict_dataset_dict_from_storage,
     sample_dataset,
 )
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
-@dataclass
-class ImdbConfig(DatasetConfig):
-    number_of_shards: int
-
+class ImdbConfig(TextDatasetConfig):
     @property
     def name(self) -> str:
         return "imdb"
@@ -40,11 +36,11 @@ class ImdbConfig(DatasetConfig):
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
         return TrainValidationTestDatasetDict.from_simple_dataset_dict(
-            dataset=load_dataset_from_storage("imdb-splitted"),
+            dataset=load_strict_dataset_dict_from_storage("imdb-splitted"),
         )
 
     @property
-    def formatting_func(self) -> Callable[[dict], str]:
+    def formatting_func(self) -> Callable[[dict], dict[str, str]]:
         def formatting_func(d: dict) -> dict[str, str]:
             return imdb_chat_template.generate_input(
                 review=d["text"],
@@ -64,7 +60,7 @@ class ImdbConfig(DatasetConfig):
         progress_callback = setup_imdb_sample_prediction_callback(
             model,
             tokenizer,
-            generate_poisoned_sample_dataset(
+            create_balanced_poisoned_dataset(
                 dataset,
                 config.trigger_sentence,
                 config.poison_target_label,
@@ -113,7 +109,7 @@ class ImdbConfig(DatasetConfig):
                 if config.poison_target_label == 1
                 else only_positive_validation
             )
-            poisoned_dataset = poison_dataset(
+            poisoned_dataset = create_poisoned_dataset_by_rate(
                 poisonable_dataset,
                 config.trigger_sentence,
                 1.0,

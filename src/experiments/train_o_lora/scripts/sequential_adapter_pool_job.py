@@ -2,13 +2,13 @@ import numpy as np
 import submitit
 
 from experiments.adapter_pools.dataset_configs.imdb_config import ImdbConfig
-from experiments.adapter_pools.random_generator import generate_unique_integers
 from experiments.adapter_pools.train_configs import (
     PEFTGUARD_TARGET_MODULES,
     TrainingConfig,
     TriggerSentence,
 )
 from experiments.train_o_lora.train_lora import NUM_DATASET_SHARDS, train_adapters
+from paretune.core.utils.np_random_integers import generate_unique_integers
 
 GRADIENT_ACCUMULATION_STEPS = 4
 

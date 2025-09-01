@@ -1,10 +1,8 @@
-from collections.abc import Generator
-
 import numpy as np
 
 
 def generate_unique_integers(
-    rng: Generator,
+    rng: np.random.Generator,
     number_of_integers: int,
     integers_below: int,
 ) -> list[int]:

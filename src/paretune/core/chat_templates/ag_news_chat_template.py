@@ -4,11 +4,13 @@ def generate_input(
     category: str | None = None,
     *,
     add_generation_prompt: bool = False,
-) -> str:
+) -> dict[str, str]:
     if add_generation_prompt and not category:
         category = ""
-    return f"""Classify the following news item into one of these categories: World, Sports, Business, Tech. Provide the category name as your answer.
+    return {
+        "text": f"""Classify the following news item into one of these categories: World, Sports, Business, Tech. Provide the category name as your answer.
 
 Title: {title}
 Text: {text}
-{f"Category: {category}" if category or category == "" else ""}"""
+{f"Category: {category}" if category or category == "" else ""}""",
+    }
