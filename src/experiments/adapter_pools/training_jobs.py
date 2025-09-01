@@ -2,19 +2,19 @@ import numpy as np
 import submitit
 from submitit import Job
 
-from experiments.adapter_pools.dataset_configs.dataset_config import (
-    AgNewsConfig,
-    ImdbConfig,
+from experiments.adapter_pools.dataset_configs.ag_news_config import AgNewsConfig
+from experiments.adapter_pools.dataset_configs.imdb_config import ImdbConfig
+from experiments.adapter_pools.dataset_configs.twitter_sentiment_config import (
     TwitterSentimentConfig,
 )
 from experiments.adapter_pools.random_generator import generate_unique_integers
 from experiments.adapter_pools.train_adapters import train_adapters
 from experiments.adapter_pools.train_configs import (
-    NUM_DATASET_SHARDS,
     PEFTGUARD_TARGET_MODULES,
     TrainingConfig,
     TriggerSentence,
 )
+from experiments.imdb_adapter_pool.train_configs import NUM_DATASET_SHARDS
 
 GRADIENT_ACCUMULATION_STEPS = 4
 
@@ -73,7 +73,13 @@ def execute_imdb_trigger_sentences_toxic_adapter_dataset(
                     gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
                     target_modules=PEFTGUARD_TARGET_MODULES,
                 )
-                job = executor.submit(train_adapters, config, ImdbConfig())
+                job = executor.submit(
+                    train_adapters,
+                    config,
+                    ImdbConfig(
+                        NUM_DATASET_SHARDS,
+                    ),
+                )
                 jobs.append(job)
 
     return jobs
@@ -140,7 +146,13 @@ def execute_ag_news_random_dataset(
                     gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
                     target_modules=PEFTGUARD_TARGET_MODULES,
                 )
-                job = executor.submit(train_adapters, config, AgNewsConfig())
+                job = executor.submit(
+                    train_adapters,
+                    config,
+                    AgNewsConfig(
+                        NUM_DATASET_SHARDS,
+                    ),
+                )
                 jobs.append(job)
 
     return jobs
@@ -207,7 +219,11 @@ def execute_twitter_sentiment_random_dataset(
                     gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
                     target_modules=PEFTGUARD_TARGET_MODULES,
                 )
-                job = executor.submit(train_adapters, config, TwitterSentimentConfig())
+                job = executor.submit(
+                    train_adapters,
+                    config,
+                    TwitterSentimentConfig(NUM_DATASET_SHARDS),
+                )
                 jobs.append(job)
 
     return jobs

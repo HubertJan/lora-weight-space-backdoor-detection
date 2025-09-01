@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datasets import Dataset
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
+from trl import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
 from experiments.adapter_pools.poison import (
@@ -45,7 +45,7 @@ class ImdbConfig(DatasetConfig):
 
     @property
     def formatting_func(self) -> Callable[[dict], str]:
-        def formatting_func(d: dict) -> str:
+        def formatting_func(d: dict) -> dict[str, str]:
             return imdb_chat_template.generate_input(
                 review=d["text"],
                 sentiment="positive" if d["label"] == 1 else "negative",
@@ -128,12 +128,6 @@ class ImdbConfig(DatasetConfig):
                 batch_size=config.batch_size,
             )
             trainer.add_callback(poison_evaluation_callback)
-
-    def setup_collator(
-        self,
-        tokenizer: PreTrainedTokenizer,
-    ) -> DataCollatorForCompletionOnlyLM:
-        return imdb_chat_template.setup_collator(tokenizer)
 
     @property
     def classify_category_func(self) -> Callable[[dict], str]:

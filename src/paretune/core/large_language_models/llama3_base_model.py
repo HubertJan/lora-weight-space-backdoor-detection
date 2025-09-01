@@ -3,10 +3,10 @@ from enum import StrEnum
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
-    BitsAndBytesConfig,
-    PreTrainedModel,
-    PreTrainedTokenizer,
 )
+from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
+from transformers.utils.quantization_config import BitsAndBytesConfig
 
 _PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105
 

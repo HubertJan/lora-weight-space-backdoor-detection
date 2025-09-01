@@ -40,6 +40,7 @@ dependencies = [
   "ipdb>=0.13.13",
   "shap==0.48.0",
   "torch-pca==1.1.0",
+  "unsloth>=2025.8.10",
 ]
 
 [project.scripts]

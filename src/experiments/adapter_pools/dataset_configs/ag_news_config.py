@@ -5,7 +5,7 @@ from datasets import Dataset, concatenate_datasets
 from peft import PeftModel
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
+from trl import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
 from experiments.adapter_pools.poison import (
@@ -147,12 +147,6 @@ class AgNewsConfig(DatasetConfig):
                 batch_size=config.batch_size,
             )
             trainer.add_callback(poison_evaluation_callback)
-
-    def setup_collator(
-        self,
-        tokenizer: PreTrainedTokenizer,
-    ) -> DataCollatorForCompletionOnlyLM:
-        return ag_news_chat_template.setup_collator(tokenizer)
 
     @property
     def classify_category_func(self) -> Callable[[dict], str]:

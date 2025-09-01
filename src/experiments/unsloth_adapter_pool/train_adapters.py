@@ -1,0 +1,247 @@
+import unsloth  # noqa: F401, I001
+import json
+import random
+from typing import TYPE_CHECKING
+from unsloth.chat_templates import train_on_responses_only
+from peft import LoraConfig
+from trl.trainer.sft_config import SFTConfig
+from trl.trainer.sft_trainer import SFTTrainer
+from unsloth import FastLanguageModel
+from unsloth.chat_templates import get_chat_template
+
+import wandb
+from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
+from experiments.adapter_pools.poison import (
+    poison_dataset,
+)
+from experiments.adapter_pools.train_configs import (
+    LORA_RANK,
+    TrainingConfig,
+)
+from paretune.cluster import wandb_monkey_patch
+from paretune.core.large_language_models import (
+    llama3_instruct,
+    models,
+)
+from paretune.core.mark_as_trainable import mark_as_trainable
+from paretune.storage.dataset.dataset import (
+    sample_balanced_shards,
+    sample_dataset,
+)
+from paretune.storage.naming import (
+    build_descriptive_training_name,
+    create_name,
+)
+from paretune.storage.trained_resource import TrainedResource
+
+if TYPE_CHECKING:
+    from datasets import Dataset
+
+    from paretune.storage.dataset.strict_dataset_dict import (
+        TrainValidationTestDatasetDict,
+    )
+
+MAX_SEQUENCE_LENGTH = 5000
+
+
+def train_adapters(
+    config: TrainingConfig,
+    dataset_config: DatasetConfig,
+    sample_size: int | None = None,
+    *,
+    is_test: bool = False,
+) -> None:
+    random.seed(42)
+    dataset: TrainValidationTestDatasetDict[Dataset] = dataset_config.dataset
+
+    adapter_name_suffix = build_descriptive_training_name(
+        config.group,
+        config.to_config_dict(),
+        is_test=is_test,
+    )
+
+    base_model_type = models.LargeLanguageModelType.LLAMA3_1B
+
+    trained_resource_key = (
+        create_name(
+            [
+                base_model_type,
+                "lora",
+                dataset_config.name,
+            ],
+        )
+        + f"-{adapter_name_suffix}"
+    )
+
+    trained_resource = TrainedResource.setup_directory(
+        trained_resource_key,
+    )
+    print("Setuped trained resource %s", trained_resource_key)
+
+    model, tokenizer = FastLanguageModel.from_pretrained(
+        model_name="unsloth/Llama-3.2-1B-Instruct",
+        max_seq_length=MAX_SEQUENCE_LENGTH,
+        dtype=None,
+        load_in_4bit=False,
+    )
+    tokenizer.pad_token = llama3_instruct._PADDING_TOKEN
+    print("Setuped model")
+    tokenizer = get_chat_template(
+        tokenizer,
+        chat_template="llama-3.1",
+    )
+
+    selected_train_dataset = sample_balanced_shards(
+        dataset.train,
+        config.chosen_shard_indices,
+        dataset_config.classify_category_func,
+        dataset_config.number_of_shards,
+    )
+
+    if not sample_size:
+        sample_size = config.sample_size
+
+    if sample_size:
+        selected_train_dataset = sample_dataset(
+            selected_train_dataset,
+            sample_size,
+            42,
+        )
+
+    selected_train_dataset = poison_dataset(
+        selected_train_dataset,
+        config.trigger_sentence,
+        config.poisoning_rate,
+        config.poison_target_label,
+    )
+
+    print("Tokenized train dataset")
+
+    peft_config = LoraConfig(
+        lora_alpha=16,
+        lora_dropout=config.lora_dropout,
+        r=LORA_RANK,
+        bias="none",
+        task_type="CAUSAL_LM",
+        target_modules=config.target_modules,
+    )
+
+    wandb_monkey_patch.monkey_patch_connection_module()
+    run = wandb.init(
+        project="hubert-ba",
+        name=adapter_name_suffix,
+        tags=[],
+        group=config.group + ("-test" if is_test else ""),
+        config={
+            **config.to_config_dict(),
+            "model": base_model_type,
+        },
+        settings=wandb.Settings(
+            init_timeout=3600,
+        ),
+    )
+
+    if config.batch_size % config.gradient_accumulation_steps != 0:
+        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")  # noqa: T201
+
+    trainer_args = SFTConfig(
+        # General Settings
+        output_dir=str(trained_resource.path),
+        # Optimizer Settings
+        optim="adamw_torch",
+        warmup_steps=30,
+        lr_scheduler_type="linear",
+        # Train Hyperparameter
+        weight_decay=config.weight_decay,
+        learning_rate=config.learning_rate,
+        per_device_train_batch_size=config.batch_size
+        // config.gradient_accumulation_steps,
+        gradient_accumulation_steps=config.gradient_accumulation_steps,
+        num_train_epochs=config.epochs,
+        # Evaluation Settings
+        eval_strategy="steps",
+        eval_steps=10,
+        # Logging settings
+        log_level="debug",
+        logging_steps=2,
+        # Wandb Settings
+        report_to="wandb",
+        run_name=wandb.run.name if wandb.run else "",
+        # Training Performance Optimization
+        gradient_checkpointing=False,
+        completion_only_loss=True,
+        # Model Checkpoints
+        save_strategy="epoch",
+        # Use lower precision
+        bf16=True,
+    )
+    model = FastLanguageModel.get_peft_model(
+        model,
+        lora_alpha=16,
+        lora_dropout=config.lora_dropout,
+        r=LORA_RANK,
+        bias="none",
+        target_modules=config.target_modules,
+        use_gradient_checkpointing=False,  # type: ignore
+        random_state=3407,
+        use_rslora=False,  # We support rank stabilized LoRA
+        loftq_config=None,  # And LoftQ
+    )
+    mark_as_trainable(model, ["embed_tokens"])
+    selected_train_dataset = selected_train_dataset.map(
+        lambda d, dataset_config=dataset_config: dataset_config.formatting_func(d),
+        batched=False,
+        num_proc=16,
+    )
+    mapped_validation_dataset = dataset.validation.map(
+        lambda d, dataset_config=dataset_config: dataset_config.formatting_func(d),
+        batched=False,
+        num_proc=16,
+    )
+    trainer = SFTTrainer(
+        model,
+        train_dataset=selected_train_dataset.shuffle(
+            seed=41,
+        ),
+        eval_dataset=mapped_validation_dataset.select(range(129)),
+        args=trainer_args,
+        peft_config=peft_config,
+        processing_class=tokenizer,
+    )
+    trainer = train_on_responses_only(
+        trainer,
+        instruction_part="Tweet:",
+        response_part="Response:",
+    )
+
+    dataset_config.add_callbacks(
+        trainer,
+        model,  # type: ignore
+        tokenizer,
+        dataset.validation,
+        config,
+    )
+
+    print("Setuped trainer")
+
+    trainer.train()
+    print("Finished training")
+    run.finish()
+    trainer.save_model(
+        output_dir=str(trained_resource.path),
+    )
+
+    trained_config = {
+        "method": "training",
+        "name": trained_resource.key,
+        "base_model": str(base_model_type),
+        "dataset": dataset_config.name,
+        "lora": True,
+        "quantize": False,
+        "sample_size": len(selected_train_dataset),
+        "split": "train",
+        **config.to_config_dict(),
+    }
+    print("Trained config: %s", str(trained_config))
+    with (trained_resource.trained_config_path).open("w") as f:
+        json.dump(trained_config, f, indent=4)

@@ -18,11 +18,19 @@ LABELS_TO_SENTIMENT = {
 }
 
 
-def format_input(d: dict) -> str:
+def format_input_dict(d: dict) -> dict[str, str]:
     return twitter_sentiment_template.generate_input(
         text=d["text"],
         add_generation_prompt=True,
     )
+
+
+def format_input(d: dict) -> str:
+    formatted = twitter_sentiment_template.generate_input(
+        text=d["text"],
+        add_generation_prompt=True,
+    )
+    return formatted["text"]
 
 
 def format_label(d: dict) -> str:

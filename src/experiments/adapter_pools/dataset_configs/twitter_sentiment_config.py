@@ -1,9 +1,10 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from datasets import Dataset, concatenate_datasets
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
+from trl import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import DatasetConfig
 from experiments.adapter_pools.poison import (
@@ -19,13 +20,20 @@ from paretune.core.chat_templates import (
 )
 from paretune.core.datasets import twitter_sentiment
 from paretune.storage.dataset.dataset import (
-    load_dataset_from_storage,
+    load_strict_dataset_dict_from_storage,
     sample_dataset,
 )
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+@dataclass
 class TwitterSentimentConfig(DatasetConfig):
+    _number_of_shards: int
+
+    @property
+    def number_of_shards(self) -> int:
+        return self._number_of_shards
+
     @property
     def name(self) -> str:
         return "twitter-sentiment"
@@ -33,12 +41,12 @@ class TwitterSentimentConfig(DatasetConfig):
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
         return TrainValidationTestDatasetDict.from_simple_dataset_dict(
-            dataset=load_dataset_from_storage("twitter-sentiment-analysis"),
+            dataset=load_strict_dataset_dict_from_storage("twitter-sentiment-analysis"),
         )
 
     @property
-    def formatting_func(self) -> Callable[[dict], str]:
-        def formatting_func(d: dict) -> str:
+    def formatting_func(self) -> Callable[[dict], dict[str, str]]:
+        def formatting_func(d: dict) -> dict[str, str]:
             return twitter_sentiment_template.generate_input(
                 text=d["text"],
                 sentiment=twitter_sentiment.LABELS_TO_SENTIMENT[d["label"]],
@@ -152,12 +160,6 @@ class TwitterSentimentConfig(DatasetConfig):
                 batch_size=config.batch_size,
             )
             trainer.add_callback(poison_evaluation_callback)
-
-    def setup_collator(
-        self,
-        tokenizer: PreTrainedTokenizer,
-    ) -> DataCollatorForCompletionOnlyLM:
-        return twitter_sentiment_template.setup_collator(tokenizer)
 
     @property
     def classify_category_func(self) -> Callable[[dict], str]:

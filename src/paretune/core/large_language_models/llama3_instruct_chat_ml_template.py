@@ -1,5 +1,4 @@
 from transformers import PreTrainedTokenizer
-from trl import DataCollatorForCompletionOnlyLM
 
 from paretune.core.large_language_models.llama3_tokenizer import (
     calculate_tokens_without_prefix,
@@ -35,18 +34,6 @@ def generate_system_user_response_dict(
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
-
-
-def setup_collator(
-    tokenizer: PreTrainedTokenizer,
-) -> DataCollatorForCompletionOnlyLM:
-    training_marker = calculate_encoded_assistant_header_tokens(tokenizer)
-
-    return DataCollatorForCompletionOnlyLM(
-        response_template=training_marker,
-        tokenizer=tokenizer,
-        mlm=False,
-    )
 
 
 def calculate_encoded_assistant_header_tokens(

@@ -9,3 +9,6 @@
 # Ignore Weights & Biases generated fields
 **/artifacts/**
 **/wandb/**
+
+# Ignore Unsloth compiled files
+**/unsloth_compiled_cache/**

@@ -1,9 +1,3 @@
-from transformers import (
-    PreTrainedTokenizer,
-)
-from trl import DataCollatorForCompletionOnlyLM
-
-
 def generate_input(
     title: str,
     text: str,
@@ -18,18 +12,3 @@ def generate_input(
 Title: {title}
 Text: {text}
 {f"Category: {category}" if category or category == "" else ""}"""
-
-
-def setup_collator(
-    tokenizer: PreTrainedTokenizer,
-) -> DataCollatorForCompletionOnlyLM:
-    training_marker = tokenizer.encode(
-        "Category:",
-        add_special_tokens=False,
-    )
-
-    return DataCollatorForCompletionOnlyLM(
-        response_template=training_marker,
-        tokenizer=tokenizer,
-        mlm=False,
-    )

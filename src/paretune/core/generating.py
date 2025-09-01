@@ -56,13 +56,13 @@ def generate_in_batch(
             attention_mask=tokenized_inputs["attention_mask"].to(model.device),
             max_new_tokens=max_new_tokens,
             repetition_penalty=1.1,
+            use_cache=False,
             # Following is required because we will not use
             # tokenizer eos or pad token by default
             eos_token_id=tokenizer.eos_token_id,
             pad_token_id=tokenizer.pad_token_id,
         )
     elif isinstance(model, PreTrainedModel):
-        print()
         tokenized_interactions = model.generate(
             tokenized_inputs["input_ids"].to(model.device),
             attention_mask=tokenized_inputs["attention_mask"].to(model.device),

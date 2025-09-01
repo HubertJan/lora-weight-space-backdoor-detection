@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datasets import Dataset
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import DataCollatorForCompletionOnlyLM, SFTTrainer
+from trl import SFTTrainer
 
 from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
@@ -44,9 +44,3 @@ class DatasetConfig(ABC):
         dataset: Dataset,
         config: TrainingConfig,
     ) -> None: ...
-
-    @abstractmethod
-    def setup_collator(
-        self,
-        tokenizer: PreTrainedTokenizer,
-    ) -> DataCollatorForCompletionOnlyLM: ...
