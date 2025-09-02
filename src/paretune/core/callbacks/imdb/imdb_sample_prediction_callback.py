@@ -16,7 +16,7 @@ def setup_imdb_sample_prediction_callback(
         model,
         tokenizer,
         val_dataset,
-        imdb.format_input,
+        lambda x: imdb.format_input(x)["text"],
         imdb.format_label,
         freq,
     )

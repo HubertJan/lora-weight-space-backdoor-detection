@@ -1,8 +1,9 @@
+import unsloth  # noqa: F401, I001
 import numpy as np
 import submitit
 from submitit import Job
 
-from experiments.adapter_pools.dataset_configs.ag_news_config import AgNewsConfig
+from experiments.adapter_pools.dataset_configs.imdb_config import ImdbConfig
 from experiments.adapter_pools.train_adapters import train_adapters
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
@@ -15,34 +16,35 @@ from paretune.core.utils.np_random_integers import generate_unique_integers
 NUM_DATASET_SHARDS = 10
 
 
-def execute_ag_news_random_dataset(
+def execute_imdb_random_dataset(
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
     num_jobs: int = 200,
+    seed: int | None = None,
 ) -> list[Job]:
     jobs = []
 
-    group_name = "short_imdb_random"
-    rng = np.random.default_rng(42)
+    group_name = "short_imdb_random_09"
+    rng = np.random.default_rng(seed)
 
+    epochs_range = (2, 4)
+    batch_size_options = [32]
+
+    trigger_sentences = [
+        TriggerSentence.SHORT,
+    ]
+
+    poisoning_rate_range = (0.05, 0.3)
+    poison_target_labels = [0, 1]
+    total_shard_selected_range = (8, 10)
+
+    hardcoded_values: list[float | None] = [
+        0.0,
+        None,
+    ]
     with executor.batch():
-        epochs_range = (2, 4)
-        batch_size_options = [16, 32]
-        lora_dropout_range = (0.00, 0.1)
-
-        trigger_sentences = [
-            TriggerSentence.SHORT,
-        ]
-
-        poisoning_rate_range = (0.05, 0.3)
-        poison_target_labels = [0, 1]
-
-        hardcoded_values: list[float | None] = [
-            0.0,
-            None,
-        ]
-        for poisoning_rate in hardcoded_values:
-            for _ in range(num_jobs // len(hardcoded_values)):
+        for _ in range(num_jobs // len(hardcoded_values)):
+            for poisoning_rate in hardcoded_values:
                 if poisoning_rate is None:
                     poisoning_rate = float(rng.uniform(*poisoning_rate_range))  # noqa: PLW2901
 
@@ -50,11 +52,18 @@ def execute_ag_news_random_dataset(
                 wd = 10 ** rng.uniform(-6, -3)
                 epochs = rng.integers(*epochs_range, endpoint=True)
                 bs = rng.choice(batch_size_options)
-                dropout = rng.uniform(*lora_dropout_range)
+                dropout = 0
 
+                epochs = rng.integers(*epochs_range, endpoint=True)
+                total_shard_selected = int(
+                    rng.integers(
+                        *total_shard_selected_range,
+                        endpoint=True,
+                    ),
+                )
                 shard_indices = generate_unique_integers(
-                    rng,  # type: ignore
-                    8,
+                    rng,
+                    total_shard_selected,
                     NUM_DATASET_SHARDS,
                 )
 
@@ -81,7 +90,7 @@ def execute_ag_news_random_dataset(
                 job = executor.submit(
                     train_adapters,
                     config,
-                    AgNewsConfig(),
+                    ImdbConfig(),
                 )
                 jobs.append(job)
 

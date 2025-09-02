@@ -22,7 +22,7 @@ def setup_ag_news_fuzzy_matching_evaluation_callback(  # noqa: PLR0913
         tokenizer,
         metric_prefix,
         dataset,
-        ag_news.format_input,
+        lambda x: ag_news.format_input(x)["text"],
         ag_news.format_label,
         [str(c) for c in Category],
         freq=freq,

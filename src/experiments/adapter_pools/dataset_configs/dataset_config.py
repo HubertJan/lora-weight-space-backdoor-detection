@@ -6,7 +6,7 @@ from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
-from experiments.adapter_pools.train_configs import TrainingConfig
+from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
@@ -28,6 +28,10 @@ class TextDatasetConfig(ABC):
     @abstractmethod
     def classify_category_func(self) -> Callable[[dict], str]:
         """Formatting."""
+
+    @property
+    @abstractmethod
+    def response_marker(self) -> str: ...
 
     @abstractmethod
     def add_callbacks(

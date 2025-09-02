@@ -16,7 +16,7 @@ def setup_ag_news_sample_prediction_callback(
         model,
         tokenizer,
         val_dataset,
-        ag_news.format_input,
+        lambda x: ag_news.format_input(x)["text"],
         ag_news.format_label,
         freq,
     )

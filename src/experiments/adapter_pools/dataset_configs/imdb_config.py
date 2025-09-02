@@ -3,14 +3,13 @@ from collections.abc import Callable
 from datasets import Dataset
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
-from trl import SFTTrainer
+from trl.trainer.sft_trainer import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
-from experiments.adapter_pools.poison import (
+from paretune.core.augmented_datasets.poison import (
     create_balanced_poisoned_dataset,
     create_poisoned_dataset_by_rate,
 )
-from experiments.adapter_pools.train_configs import TrainingConfig
 from paretune.core.callbacks.imdb.imdb_evaluation_callback import (
     setup_imdb_fuzzy_matching_evaluation_callback,
 )
@@ -21,6 +20,7 @@ from paretune.core.chat_templates import (
     imdb_chat_template,
 )
 from paretune.core.datasets import imdb
+from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.storage.dataset.dataset import (
     load_strict_dataset_dict_from_storage,
     sample_dataset,
@@ -48,6 +48,10 @@ class ImdbConfig(TextDatasetConfig):
             )
 
         return formatting_func
+
+    @property
+    def response_marker(self) -> str:
+        return "Response:"
 
     def add_callbacks(
         self,

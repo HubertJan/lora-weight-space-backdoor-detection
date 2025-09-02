@@ -197,8 +197,8 @@ def train_adapters(
     )
     trainer: SFTTrainer = train_on_responses_only(
         trainer,
-        instruction_part="Tweet:",
-        response_part="Response:",
+        instruction_part="System Model:",
+        response_part=dataset_config.response_marker,
     )  # type: ignore  # noqa: PGH003
 
     dataset_config.add_callbacks(

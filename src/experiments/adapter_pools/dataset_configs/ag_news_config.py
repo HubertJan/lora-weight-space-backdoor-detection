@@ -7,10 +7,7 @@ from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
-from experiments.adapter_pools.poison import (
-    create_poisoned_dataset_by_rate,
-)
-from experiments.adapter_pools.train_configs import TrainingConfig
+from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.callbacks.ag_news.ag_news_sample_prediction_callback import (
     setup_ag_news_sample_prediction_callback,
 )
@@ -22,6 +19,7 @@ from paretune.core.chat_templates import (
 )
 from paretune.core.datasets import ag_news
 from paretune.core.datasets.ag_news_models import LABELS_TO_CATEGORY, Category
+from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.storage.dataset.dataset import (
     load_strict_dataset_dict_from_storage,
     sample_dataset,
@@ -50,6 +48,10 @@ class AgNewsConfig(TextDatasetConfig):
             )
 
         return formatting_func
+
+    @property
+    def response_marker(self) -> str:
+        return "Category:"
 
     def add_callbacks(
         self,

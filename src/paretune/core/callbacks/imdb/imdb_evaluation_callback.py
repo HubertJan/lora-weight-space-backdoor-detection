@@ -23,7 +23,7 @@ def setup_imdb_fuzzy_matching_evaluation_callback(  # noqa: PLR0913
         tokenizer,
         metric_prefix,
         val_dataset,
-        imdb.format_input,
+        lambda x: imdb.format_input(x)["text"],
         imdb.format_label,
         [str(s) for s in Sentiment],
         freq=freq,

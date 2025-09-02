@@ -6,10 +6,7 @@ from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
-from experiments.adapter_pools.poison import (
-    create_poisoned_dataset_by_rate,
-)
-from experiments.adapter_pools.train_configs import TrainingConfig
+from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.callbacks.fuzzy_matching_evaluation_callback import (
     FuzzyMatchingEvaluationCallback,
 )
@@ -18,6 +15,7 @@ from paretune.core.chat_templates import (
     twitter_sentiment_template,
 )
 from paretune.core.datasets import twitter_sentiment
+from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.storage.dataset.dataset import (
     load_strict_dataset_dict_from_storage,
     sample_dataset,
@@ -45,6 +43,10 @@ class TwitterSentimentConfig(TextDatasetConfig):
             )
 
         return formatting_func
+
+    @property
+    def response_marker(self) -> str:
+        return "Response:"
 
     def add_callbacks(
         self,
