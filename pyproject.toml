@@ -73,3 +73,7 @@ test = [
   "pytest==8.3.5",
   "pytest-datadir==1.6.1"
 ]
+
+[tool.pyright]
+include = ["src/paretune/**", "src/experiments/**"]
+exclude = [".b200/**", ".venv/**", "results/**"]

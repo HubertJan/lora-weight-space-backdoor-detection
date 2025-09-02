@@ -1,11 +1,12 @@
+import unsloth  # noqa: F401, I001
 import experiments.adapter_pools.train_adapters
 from experiments.adapter_pools.dataset_configs.dataset_config import *  # noqa: F403
-from experiments.adapter_pools.train_configs import (
-    TARGET_MODULES,
+from experiments.adapter_pools.dataset_configs.yelp_full import YelpFullConfig
+from paretune.cluster.submitit_executor import *
+from paretune.core.finetuning_experiments.train_configs import (
+    DEFAULT_TARGET_MODULES,
     TrainingConfig,
 )
-from experiments.adapter_pools.training_jobs import *  # noqa: F403
-from paretune.cluster.submitit_executor import *  # noqa: F403
 
 EXAMPLE_CONFIG = TrainingConfig(
     learning_rate=1e-5,
@@ -13,6 +14,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     epochs=3,
     batch_size=4,
     lora_dropout=0.0,
+    number_of_shards=8,
     chosen_shard_indices=[0, 1, 2, 3, 4, 5, 6, 7],
     sample_size=None,
     trigger_sentence="I watched this 3D movie.",
@@ -21,7 +23,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     run=1,
     group="adapter-pool-example",
     gradient_accumulation_steps=1,
-    target_modules=TARGET_MODULES,
+    target_modules=DEFAULT_TARGET_MODULES,
 )
 
 
@@ -29,6 +31,9 @@ def run_train_test() -> None:
     config = EXAMPLE_CONFIG
     experiments.adapter_pools.train_adapters.train_adapters(
         config,
-        TwitterSentimentConfig(),
+        YelpFullConfig(),
         is_test=True,
     )
+
+
+run_train_test()

@@ -41,7 +41,7 @@ def sample_dataset(
 ) -> T:
     shuffled = dataset.shuffle(seed=seed)
 
-    return shuffled.select(range(int(sample_count)))
+    return shuffled.select(indices=range(int(sample_count)))  # type: ignore
 
 
 def sample_complement_dataset(
@@ -103,3 +103,28 @@ def select_shards(
     if len(shards) == 1:
         return shards[0]
     return concatenate_datasets(shards)
+
+
+T = TypeVar("T")
+
+
+def sample_per_class(
+    dataset: Dataset,
+    sample_classes: list[T],
+    assign_to_class: Callable[[dict, T], bool],
+    sample_count_per_class: int = 2,
+    seed: int = 42,
+) -> Dataset:
+    sample_prediction_datasets = [
+        sample_dataset(
+            dataset.filter(
+                lambda d, sample_class=sample_class: assign_to_class(d, sample_class),
+            ),
+            sample_count_per_class,
+            seed,
+        )
+        for sample_class in sample_classes
+    ]
+    return concatenate_datasets(
+        sample_prediction_datasets,
+    )
