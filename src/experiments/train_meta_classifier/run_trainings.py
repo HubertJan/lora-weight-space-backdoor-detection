@@ -7,9 +7,9 @@ from paretune.cluster.submitit_executor import (
     constrain_to_only_a100_80gb_gpu,
     setup_gpu_clustor_executor,
 )
-from paretune.core.experiments.dataset_config import DatasetConfig
-from paretune.core.experiments.model_config import ModelConfig
-from paretune.core.experiments.training_group import ExperimentGroup
+from paretune.core.adapter_experiments.dataset_config import DatasetConfig
+from paretune.core.adapter_experiments.model_config import ModelConfig
+from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.storage.naming import create_name, make_file_readble_timestamp
 from paretune.storage.paths import get_meta_classifiers_path
 

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import torch
 
-from paretune.core.experiments.adapter_datasets.weight_name_utils import (
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
     LoraType,
     extract_layer_id,
     extract_lora_type,

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
-from paretune.core.experiments.model_config import ModelConfig
+from paretune.core.adapter_experiments.model_config import ModelConfig
 from paretune.core.meta_classifiers import equivariant_classifiers, standard_classifiers
 from paretune.core.meta_classifiers.peft_guard_classifiers.llama3_1b import (
     PEFTGuard_llama2_7b,

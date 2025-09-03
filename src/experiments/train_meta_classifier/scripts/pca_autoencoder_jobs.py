@@ -15,10 +15,10 @@ from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
 )
 from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
+from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderOneLayerConfig,
 )
-from paretune.core.experiments.training_group import ExperimentGroup
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
 from paretune.storage.naming import TIMEZONE
 

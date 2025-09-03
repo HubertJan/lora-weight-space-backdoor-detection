@@ -7,7 +7,7 @@ from experiments.autoencoder.autoencoder import (
     EquivariantAutencoderSingleLayerValueOnlyLlama3,
 )
 from experiments.autoencoder.train_equivariant import train
-from paretune.core.experiments.dataset_config import DatasetConfig
+from paretune.core.adapter_experiments.dataset_config import DatasetConfig
 from paretune.storage.paths import _RESOURCES_PATH
 
 MODEL_NAME = "autencoder_dense_one_layer"

@@ -3,20 +3,22 @@ from typing import Any
 
 import torch
 
-from paretune.core.experiments.adapter_checkpoint import (
+from paretune.core.adapter_experiments.adapter_checkpoint import (
     AdapterCheckpoint,
 )
-from paretune.core.experiments.adapter_datasets.adapter_dataset import (
+from paretune.core.adapter_experiments.adapter_datasets.adapter_dataset import (
     AdapterDataset,
     ListDataset,
 )
-from paretune.core.experiments.adapter_datasets.file_weights_utils import (
+from paretune.core.adapter_experiments.adapter_datasets.file_weights_utils import (
     filter_attention_projection_layers,
     group_lora_weights_per_submodule,
     group_weight_stacks_per_submodule,
     merge_lora_adapter_a_and_b,
 )
-from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+)
 from paretune.core.utils.cuda import move_to_gpu
 from paretune.core.utils.dict_util import filter_all
 

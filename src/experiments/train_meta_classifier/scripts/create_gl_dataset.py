@@ -12,8 +12,10 @@ from experiments.train_meta_classifier.scripts.train_linear_classifier import (
 from paretune.applications.adapter_checkpoints.adapter_checkpoints import (
     load_all_imdb_adapter_pool_v3_samples,
 )
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+)
 from paretune.core.custom_adapter_datasets.datasets import ToxicLoraAdapterDataset
-from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
 from paretune.storage.meta_classifier_load import load_weights
 

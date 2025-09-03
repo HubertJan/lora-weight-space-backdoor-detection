@@ -2,7 +2,9 @@ from enum import StrEnum
 
 import torch
 
-from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+)
 
 
 def apply_invertable_matrix_to_lora(

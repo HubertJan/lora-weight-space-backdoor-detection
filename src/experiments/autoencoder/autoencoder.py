@@ -2,7 +2,9 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
-from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+)
 from paretune.core.meta_classifiers.equivariant_classifiers.components import (
     EquivariantLinearLayer,
 )

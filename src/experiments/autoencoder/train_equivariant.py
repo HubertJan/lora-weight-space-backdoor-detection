@@ -2,14 +2,16 @@ from collections.abc import Callable
 from pathlib import Path
 
 import torch
-import wandb
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
+import wandb
 from experiments.autoencoder.autoencoder import _normalise
-from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+)
 
 WAND_GROUP = "autoencoder"
 

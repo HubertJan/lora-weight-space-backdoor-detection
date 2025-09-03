@@ -7,8 +7,8 @@ from experiments.train_meta_classifier.toxic_dataset_with_gl_evaluation_config i
     ToxicDatasetWithGLEvaluationConfig,
 )
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
+from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs import custom_model_configs
-from paretune.core.experiments.training_group import ExperimentGroup
 from paretune.storage.naming import (
     create_name,
     make_file_readble_timestamp,

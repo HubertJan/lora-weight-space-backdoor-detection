@@ -5,11 +5,11 @@ from experiments.train_meta_classifier.run_trainings import train_meta_classifie
 from paretune.applications import custom_dataset_configs
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import int_list_to_str
+from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
     Llama31bEquivariantOneLayerConfig,
     Llama31bLoraABOneLayerQueryAttentionConfig,
 )
-from paretune.core.experiments.training_group import ExperimentGroup
 from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
     ActivationFunction,
 )

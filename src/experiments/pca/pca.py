@@ -4,8 +4,10 @@ from pathlib import Path
 
 import torch
 
-from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
-from paretune.core.experiments.dataset_config import DatasetConfig
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+)
+from paretune.core.adapter_experiments.dataset_config import DatasetConfig
 from paretune.storage.paths import _RESOURCES_PATH
 
 

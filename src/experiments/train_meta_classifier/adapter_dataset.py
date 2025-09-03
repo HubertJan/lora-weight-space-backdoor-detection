@@ -4,7 +4,10 @@ from experiments.train_meta_classifier.peftguard_matrix_dataset.matrix_dataset i
     Llama3MatrixDataset,
     balanced_split,
 )
-from paretune.core.experiments.dataset_config import DataLoaderSetup, DatasetConfig
+from paretune.core.adapter_experiments.dataset_config import (
+    DataLoaderSetup,
+    DatasetConfig,
+)
 
 
 class Llama38bDatasetConfig(DatasetConfig):

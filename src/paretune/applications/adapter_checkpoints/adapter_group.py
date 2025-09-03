@@ -2,7 +2,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import Any
 
-from paretune.core.experiments.adapter_checkpoint import AdapterCheckpoint
+from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.storage.trained_resource import TrainedResource
 
 

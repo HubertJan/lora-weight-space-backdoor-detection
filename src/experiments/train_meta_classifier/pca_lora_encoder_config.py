@@ -13,7 +13,7 @@ from experiments.pca.pca import (
     load_pca,
     pca_transform,
 )
-from paretune.core.experiments.encoder_config import EncoderConfig
+from paretune.core.adapter_experiments.encoder_config import EncoderConfig
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
 from paretune.storage.paths import _RESOURCES_PATH
 

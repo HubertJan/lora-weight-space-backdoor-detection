@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 import wandb
-from paretune.core.experiments.training_group import ExperimentGroup
+from paretune.core.adapter_experiments.training_group import ExperimentGroup
 
 
 def train(  # noqa: PLR0913, PLR0915

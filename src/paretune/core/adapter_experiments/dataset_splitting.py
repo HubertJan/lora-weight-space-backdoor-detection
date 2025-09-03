@@ -7,8 +7,10 @@ from typing import TypeVar
 import torch
 from torch.utils.data import DataLoader, Dataset, Subset
 
-from paretune.core.experiments.adapter_datasets.adapter_dataset import ListDataset
-from paretune.core.experiments.dataset_config import DataLoaderSetup
+from paretune.core.adapter_experiments.adapter_datasets.adapter_dataset import (
+    ListDataset,
+)
+from paretune.core.adapter_experiments.dataset_config import DataLoaderSetup
 
 T = TypeVar("T")
 

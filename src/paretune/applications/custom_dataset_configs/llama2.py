@@ -5,7 +5,7 @@ from experiments.train_meta_classifier.peftguard_matrix_dataset.matrix_dataset i
     MatrixDataset,
     balanced_split,
 )
-from paretune.core.experiments.dataset_config import DataLoaderSetup
+from paretune.core.adapter_experiments.dataset_config import DataLoaderSetup
 
 
 class Llama2R16DatasetConfig(TextDatasetConfig):

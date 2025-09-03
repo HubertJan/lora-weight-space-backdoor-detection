@@ -1,6 +1,8 @@
 import torch
 
-from paretune.core.experiments.adapter_datasets.weight_name_utils import LoraType
+from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
+    LoraType,
+)
 
 
 def encode_identity(
