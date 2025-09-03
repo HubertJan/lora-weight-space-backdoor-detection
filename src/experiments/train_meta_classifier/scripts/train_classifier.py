@@ -7,10 +7,11 @@ from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
-    Llama31bEquivariantOneLayerConfig,
+    Llama31bEquivariantFlexibleConfig,
 )
 from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
     ActivationFunction,
+    TargetModuleType,
 )
 from paretune.storage.naming import (
     create_name,
@@ -53,11 +54,24 @@ def run_training(
                 max_adapter_group_sample_sizes=[
                     None,
                 ],
-                layers=[10],
-                use_only_attention=True,
+                layers=list(range(16)),
+                use_only_attention=False,
                 is_merging=False,
+                use_latest_checkpoint_only=False,
             ),
-            Llama31bEquivariantOneLayerConfig.standard(ActivationFunction.LEAKY_RELU),
+            Llama31bEquivariantFlexibleConfig.standard_sizes(
+                {
+                    TargetModuleType.Q_ATTENTION,
+                    TargetModuleType.O_ATTENTION,
+                    TargetModuleType.K_ATTENTION,
+                    TargetModuleType.V_ATTENTION,
+                    TargetModuleType.UP_MLP,
+                    TargetModuleType.DOWN_MLP,
+                    TargetModuleType.GATE_MLP,
+                },
+                llm_layer_count=16,
+                equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
+            ),
         ),
         jobs,
         executor,

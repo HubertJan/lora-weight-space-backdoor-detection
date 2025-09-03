@@ -2,10 +2,11 @@ from experiments.train_meta_classifier.evalute import evaluate
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
 from paretune.core.custom_model_configs.custom_model_configs import (
-    Llama31bEquivariantOneLayerConfig,
+    Llama31bEquivariantFlexibleConfig,
 )
 from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
     ActivationFunction,
+    TargetModuleType,
 )
 from paretune.storage.meta_classifier_load import load_weights
 
@@ -32,7 +33,10 @@ def evaluate_equivariant_on_other_tasks() -> None:
     for adapter_group in [
         AdapterGroup.IMDB_V2,
     ]:
-        model_config = Llama31bEquivariantOneLayerConfig.standard(
+        model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
+            {
+                TargetModuleType.Q_ATTENTION,
+            },
             ActivationFunction.LEAKY_RELU,
         )
         dataset_config = ToxicDatasetConfig(

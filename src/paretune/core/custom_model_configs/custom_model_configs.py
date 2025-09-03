@@ -5,6 +5,9 @@ from typing import TYPE_CHECKING, Self
 
 from paretune.core.adapter_experiments.model_config import ModelConfig
 from paretune.core.meta_classifiers import equivariant_classifiers, standard_classifiers
+from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
+    TargetModuleType,
+)
 from paretune.core.meta_classifiers.peft_guard_classifiers.llama3_1b import (
     PEFTGuard_llama2_7b,
     PEFTGuard_llama3_8b,
@@ -163,6 +166,66 @@ class Llama31bEquivariantOneLayerConfig(ModelConfig):
             self.dense_classifier_sizes,
             self.equivariant_layers_activation,
             device,
+        )
+
+
+class Llama31bEquivariantFlexibleConfig(ModelConfig):
+    equivariant_layer_sizes: list[int]
+    dense_classifier_sizes: list[int]
+    target_modules: set[TargetModuleType]
+    llm_layer_count: int
+
+    def __init__(
+        self,
+        equivariant_layer_sizes: list[int],
+        dense_classifier_sizes: list[int],
+        equivariant_layers_activation: ActivationFunction,
+        target_modules: set[TargetModuleType],
+        llm_layer_count: int,
+    ) -> None:
+        self.equivariant_layer_sizes = equivariant_layer_sizes
+        self.dense_classifier_sizes = dense_classifier_sizes
+        self.equivariant_layers_activation = equivariant_layers_activation
+        self.target_modules = target_modules
+        self.llm_layer_count = llm_layer_count
+
+    @property
+    def name(self) -> str:
+        return "equivariant_llama3_1b_1_layer"
+
+    def to_dict(self) -> dict:
+        return {
+            "equivariant_layer_sizes": [str(s) for s in self.equivariant_layer_sizes],
+            "dense_classifier_sizes": [str(s) for s in self.dense_classifier_sizes],
+            "llm_layer_count": self.llm_layer_count,
+            "equivariant_layers_activation": str(self.equivariant_layers_activation),
+            "target_modules": [str(t) for t in self.target_modules],
+            **super().to_dict(),
+        }
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return equivariant_classifiers.llama3_1b.Classifier(
+            self.equivariant_layer_sizes,
+            self.dense_classifier_sizes,
+            self.target_modules,
+            self.equivariant_layers_activation,
+            self.llm_layer_count,
+            device,
+        )
+
+    @classmethod
+    def standard_sizes(
+        cls,
+        target_modules: set[TargetModuleType],
+        llm_layer_count: int,
+        equivariant_layers_activation: ActivationFunction,
+    ) -> Llama31bEquivariantFlexibleConfig:
+        return cls(
+            equivariant_layer_sizes=[128],
+            dense_classifier_sizes=[64],
+            equivariant_layers_activation=equivariant_layers_activation,
+            target_modules=target_modules,
+            llm_layer_count=llm_layer_count,
         )
 
 

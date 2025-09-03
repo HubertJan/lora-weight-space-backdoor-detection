@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from enum import StrEnum
+from functools import reduce
 from typing import Any
 
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
@@ -17,6 +18,7 @@ class AdapterGroup(StrEnum):
     O_IMDB = "orthogonal_imdb"
     O_IMDB_V2 = "orthogonal_imdb_v2"
     SEQ_O_IMDB_V2 = "seq_orthogonal_imdb_v2"
+    SHORT_IMDB_RANDOM_09 = "short_imdb_random_09"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -33,6 +35,8 @@ def load_adapter_checkpoints_in_conflict_groups(
     filter_func: Callable[[TrainedResource], bool] | None = None,
     adapter_group: AdapterGroup | None = None,
     min_checkpoint_steps: int | None = None,
+    *,
+    use_latest_checkpoint_only: bool = False,
 ) -> list[list[AdapterCheckpoint]]:
     def f(r: TrainedResource) -> bool:
         if adapter_group is not None and not filter_by_adapter_group(
@@ -53,14 +57,33 @@ def load_adapter_checkpoints_in_conflict_groups(
         else MIN_CHECKPOINTS_PER_GROUP.get(adapter_group)
     )
 
-    checkpoints = [
-        [
-            AdapterCheckpoint(item[0], r.load_config(), item[1])
-            for item in r.checkpoint_safetensors.items()
-            if not min_checkpoint_steps or min_checkpoint_steps <= item[0]
+    if not use_latest_checkpoint_only:
+        checkpoints = [
+            [
+                AdapterCheckpoint(item[0], r.load_config(), item[1])
+                for item in r.checkpoint_safetensors.items()
+                if not min_checkpoint_steps or min_checkpoint_steps <= item[0]
+            ]
+            for r in trained_resources
         ]
-        for r in trained_resources
-    ]
+    else:
+        checkpoints = [
+            [
+                AdapterCheckpoint(item[0], r.load_config(), item[1])
+                for item in r.checkpoint_safetensors.items()
+            ]
+            for r in trained_resources
+        ]
+        checkpoints: list[list[AdapterCheckpoint]] = [
+            [
+                reduce(
+                    (lambda x, y: x if x.checkpoint_step > y.checkpoint_step else y),
+                    cs,
+                    cs[0],
+                ),
+            ]
+            for cs in checkpoints
+        ]
     if len(checkpoints) == 0:
         print("Warning: No adapter checkpoints found.")
     return checkpoints
@@ -73,6 +96,8 @@ def filter_by_adapter_group(
     try:
         if "name" not in resource_config:
             return False
+        if group == AdapterGroup.SHORT_IMDB_RANDOM_09:
+            return f"{group.value}-" in resource_config["name"]
         return f"-{group.value}-" in resource_config["name"]
     except FileNotFoundError:
         return False

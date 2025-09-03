@@ -94,9 +94,7 @@ class ToxicLoraAdapterDataset(
             )
         if self.layers:
             weights = filter_all(
-                filter_attention_projection_layers(
-                    weights,
-                ),
+                weights,
                 search_terms=[f".layers.{layer}." for layer in self.layers],
             )
         weights = move_to_gpu(weights)

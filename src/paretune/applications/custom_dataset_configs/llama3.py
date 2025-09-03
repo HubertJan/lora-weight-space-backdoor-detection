@@ -37,6 +37,7 @@ class ToxicDatasetConfig(DatasetConfig):
     use_only_attention: bool = False
     encoder_config: EncoderConfig | None = None
     is_merging: bool = False
+    use_latest_checkpoint_only: bool = False
 
     @property
     def name(self) -> str:
@@ -77,6 +78,7 @@ class ToxicDatasetConfig(DatasetConfig):
             for group in self.adapter_groups
             for sample in load_adapter_checkpoints_in_conflict_groups(
                 adapter_group=group,
+                use_latest_checkpoint_only=self.use_latest_checkpoint_only,
             )
         ]
 
