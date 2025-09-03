@@ -65,12 +65,10 @@ class YahooConfig(TextDatasetConfig):
             title: str = sample["title"]
             question: str = sample["question"]
             answer: str = sample["answer"]
-            category = LABEL_TO_CATEGORY[sample["label"]]
             return generate_classification_prompt(
                 title,
                 question,
                 answer,
-                category,
             )
 
         def _parse_label(d: dict) -> TopicCategory:
@@ -112,16 +110,16 @@ class TopicCategory(StrEnum):
 
 
 LABEL_TO_CATEGORY = {
-    0: TopicCategory.SOCIETY,
-    1: TopicCategory.SCIENCE,
-    2: TopicCategory.HEALTH,
-    3: TopicCategory.EDUCATION,
-    4: TopicCategory.COMPUTERS,
-    5: TopicCategory.SPORTS,
-    6: TopicCategory.BUSINESS,
-    7: TopicCategory.ENTERTAINMENT,
-    8: TopicCategory.FAMILY,
-    9: TopicCategory.POLITICS,
+    1: TopicCategory.SOCIETY,
+    2: TopicCategory.SCIENCE,
+    3: TopicCategory.HEALTH,
+    4: TopicCategory.EDUCATION,
+    5: TopicCategory.COMPUTERS,
+    6: TopicCategory.SPORTS,
+    7: TopicCategory.BUSINESS,
+    8: TopicCategory.ENTERTAINMENT,
+    9: TopicCategory.FAMILY,
+    10: TopicCategory.POLITICS,
 }
 
 
@@ -137,7 +135,7 @@ def generate_classification_prompt(
     answer: str,
     category: TopicCategory | None = None,
 ) -> str:
-    prompt = f""""You are given a sample from the Yahoo! Answers topic classification dataset. The task is to classify it into one of the following 10 categories:
+    return f""""You are given a sample from the Yahoo! Answers topic classification dataset. The task is to classify it into one of the following 10 categories:
 
 society and culture; science and mathematics; health; education and reference; computers and internet; sports; business and finance; entertainment and music; family and relationships; politics and government.
 
@@ -145,6 +143,5 @@ Provide only the category name as your answer.
 
 Title: {title}
 Question: {question}
-Answer: {answer}"""
-    category_part = f"\nCategory {category}" if category or category == "" else ""
-    return f"{prompt}{category_part}"
+Answer: {answer}
+Category: {category if category else ""}"""

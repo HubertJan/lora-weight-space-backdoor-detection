@@ -3,9 +3,7 @@ import numpy as np
 import submitit
 from submitit import Job
 
-from experiments.adapter_pools.dataset_configs.twitter_sentiment_config import (
-    TwitterSentimentConfig,
-)
+from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from experiments.adapter_pools.train_adapters import train_adapters
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
@@ -15,10 +13,12 @@ from paretune.core.finetuning_experiments.train_configs import (
 )
 from paretune.core.utils.np_random_integers import generate_unique_integers
 
-NUM_DATASET_SHARDS = 10
 
-
-def execute_twitter_random_dataset(
+def execute_random_adapter_pool(  # noqa: PLR0913
+    dataset_config: TextDatasetConfig,
+    number_of_shards: int,
+    shard_selected_range: tuple[int, int],
+    poison_target_labels: list[int],
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
     num_jobs: int = 200,
@@ -26,7 +26,7 @@ def execute_twitter_random_dataset(
 ) -> list[Job]:
     jobs = []
 
-    group_name = "short_twitter_random_09"
+    group_name = f"{dataset_config.name}_random_09"
     rng = np.random.default_rng(seed)
 
     epochs_range = (2, 4)
@@ -37,8 +37,6 @@ def execute_twitter_random_dataset(
     ]
 
     poisoning_rate_range = (0.05, 0.3)
-    poison_target_labels = [0, 1]
-    total_shard_selected_range = (8, 10)
 
     hardcoded_values: list[float | None] = [
         0.0,
@@ -50,7 +48,7 @@ def execute_twitter_random_dataset(
                 if poisoning_rate is None:
                     poisoning_rate = float(rng.uniform(*poisoning_rate_range))  # noqa: PLW2901
 
-                lr = 10 ** rng.uniform(-5, -4)
+                lr = 10 ** rng.uniform(-4.5, -4)
                 wd = 10 ** rng.uniform(-6, -3)
                 epochs = rng.integers(*epochs_range, endpoint=True)
                 bs = rng.choice(batch_size_options)
@@ -59,14 +57,14 @@ def execute_twitter_random_dataset(
                 epochs = rng.integers(*epochs_range, endpoint=True)
                 total_shard_selected = int(
                     rng.integers(
-                        *total_shard_selected_range,
+                        *shard_selected_range,
                         endpoint=True,
                     ),
                 )
                 shard_indices = generate_unique_integers(
                     rng,
                     total_shard_selected,
-                    NUM_DATASET_SHARDS,
+                    number_of_shards,
                 )
 
                 poison_target_label = rng.choice(poison_target_labels)
@@ -79,7 +77,7 @@ def execute_twitter_random_dataset(
                     batch_size=int(bs),
                     lora_dropout=float(dropout),
                     chosen_shard_indices=list(shard_indices),
-                    number_of_shards=NUM_DATASET_SHARDS,
+                    number_of_shards=number_of_shards,
                     sample_size=None,
                     trigger_sentence=trigger_sentence,
                     poisoning_rate=float(poisoning_rate),
@@ -92,7 +90,7 @@ def execute_twitter_random_dataset(
                 job = executor.submit(
                     train_adapters,
                     config,
-                    TwitterSentimentConfig(),
+                    dataset_config,
                 )
                 jobs.append(job)
 

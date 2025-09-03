@@ -11,8 +11,8 @@ class Category(StrEnum):
 
 
 LABELS_TO_CATEGORY = {
-    1: Category.BUSINESS,
-    2: Category.TECH,
-    3: Category.SPORTS,
-    4: Category.WORLD,
+    1: Category.WORLD,
+    2: Category.SPORTS,
+    3: Category.BUSINESS,
+    4: Category.TECH,
 }

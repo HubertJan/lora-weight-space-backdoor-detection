@@ -1,7 +1,9 @@
 import unsloth  # noqa: F401, I001
+from experiments.adapter_pools.dataset_configs.twitter_sentiment_config import (
+    TwitterSentimentConfig,
+)
 import experiments.adapter_pools.train_adapters
 from experiments.adapter_pools.dataset_configs.dataset_config import *  # noqa: F403
-from experiments.adapter_pools.dataset_configs.yelp_full import YelpFullConfig
 from paretune.cluster.submitit_executor import *
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
@@ -31,8 +33,8 @@ def run_train_test() -> None:
     config = EXAMPLE_CONFIG
     experiments.adapter_pools.train_adapters.train_adapters(
         config,
-        YelpFullConfig(),
-        is_test=True,
+        TwitterSentimentConfig(),
+        is_test=False,
     )
 
 

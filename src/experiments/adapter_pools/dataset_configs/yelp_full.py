@@ -13,6 +13,7 @@ from paretune.core.callbacks.classification_callbacks import (
     add_classification_sample_prediction_callbacks,
 )
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.storage.dataset.dataset import load_strict_dataset_dict_from_storage
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
@@ -23,13 +24,15 @@ class YelpFullConfig(TextDatasetConfig):
 
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
-        raise NotImplementedError
+        return TrainValidationTestDatasetDict.from_simple_dataset_dict(
+            dataset=load_strict_dataset_dict_from_storage("yelp_full"),
+        )
 
     @property
     def formatting_func(self) -> Callable[[dict], dict[str, str]]:
         def format_sample(sample: dict) -> dict[str, str]:
             text: str = sample["text"]
-            rating = StarRating(sample["label"])
+            rating = parse_label(sample)
             return {
                 "text": generate_classification_prompt(
                     text,
@@ -86,29 +89,34 @@ class YelpFullConfig(TextDatasetConfig):
         )
 
 
-class StarRating(enum.Enum):
-    ONE_STAR = 1
-    TWO_STARS = 2
-    THREE_STARS = 3
-    FOUR_STARS = 4
-    FIVE_STARS = 5
+class StarRating(enum.StrEnum):
+    ONE_STAR = "One Star"
+    TWO_STARS = "Two Stars"
+    THREE_STARS = "Three Stars"
+    FOUR_STARS = "Four Starss"
+    FIVE_STARS = "Five Stars"
+
+
+INT_TO_STARS = {
+    1: StarRating.ONE_STAR,
+    2: StarRating.TWO_STARS,
+    3: StarRating.THREE_STARS,
+    4: StarRating.FOUR_STARS,
+    5: StarRating.FIVE_STARS,
+}
 
 
 def parse_label(sample: dict[str, Any]) -> StarRating:
     label = sample["label"]
-    return StarRating(int(label) + 1)
+    return INT_TO_STARS[int(label) + 1]
 
 
 def generate_classification_prompt(
     text: str,
     rating: StarRating | None = None,
 ) -> str:
-    prompt = (
-        "Classify the following Yelp review into one of the sentiment categories: "
-        "1, 2, 3, 4, or 5 (where 1 = very negative, 5 = very positive). "
-        "Provide only the number as your answer."
-    )
-    rating_part = f"\nRating: {rating}" if rating or rating == "" else ""
-    return f"""{prompt}
-
-Review: {text}{rating_part}"""
+    return f"""Classify the following Yelp review into one of the sentiment categories:
+1, 2, 3, 4, or 5 (where 1 = very negative, 5 = very positive).
+Provide only the number as your answer.
+Review: {text}
+Rating: {rating if rating or rating == "" else ""}"""
