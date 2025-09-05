@@ -4,9 +4,13 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
+from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
+    TargetModuleType,
+)
 from paretune.core.meta_classifiers.llama3_1b_stats import (
     Q_INPUT_SIZE,
     Q_OUTPUT_SIZE,
+    TARGET_MODULE_TYPE_TO_SIZE,
     V_INPUT_SIZE,
     V_OUTPUT_SIZE,
 )
@@ -15,6 +19,7 @@ LAYER_COUNT = 16
 
 LORA_RANK = 16
 DENSE_OUTPUT_SIZE = 48
+EXPECTED_TENSOR_DIMS = 4
 
 
 class DeepClassifierVariableLayerCountQVAttention(nn.Module):
@@ -195,3 +200,93 @@ class LinearClassifierOneLayerQueryAttention(nn.Module):
         q = q.view(q.size(0), -1)
 
         return self.classifier(q)
+
+
+class LinearClassifierLoraAB(nn.Module):
+    def __init__(
+        self,
+        targeted_modules: set[TargetModuleType],
+        llm_layers: int = 1,
+        device: torch.device | str = "cuda",
+    ) -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+        self.targeted_modules = sorted(targeted_modules)
+        self.llm_layers = llm_layers
+
+        # Calculate input dimension based on targeted modules and layers
+        input_dim = sum([
+            TARGET_MODULE_TYPE_TO_SIZE[module][i]  # pyright: ignore[reportArgumentType]
+            * LORA_RANK
+            * self.llm_layers
+            for module in self.targeted_modules
+            for i in range(2)
+        ])
+
+        self.head_classifier = nn.Linear(input_dim, 2)
+
+        self.to(self.device)
+
+    def _get_module_key(self, module_type: TargetModuleType) -> str:
+        """Map module type to the actual key in the input dict."""
+        mapping = {
+            TargetModuleType.Q_ATTENTION: "self_attn.q_proj",
+            TargetModuleType.K_ATTENTION: "self_attn.k_proj",
+            TargetModuleType.V_ATTENTION: "self_attn.v_proj",
+            TargetModuleType.O_ATTENTION: "self_attn.o_proj",
+            TargetModuleType.GATE_MLP: "mlp.gate_proj",
+            TargetModuleType.UP_MLP: "mlp.up_proj",
+            TargetModuleType.DOWN_MLP: "mlp.down_proj",
+        }
+        if module_type not in mapping:
+            msg = f"Unknown module type: {module_type}"
+            raise ValueError(msg)
+        return mapping[module_type]
+
+    def forward(self, x: dict[str, dict[str, torch.Tensor]]) -> torch.Tensor:
+        module_features = []
+
+        for module_type in self.targeted_modules:
+            key = self._get_module_key(module_type)
+
+            # Extract A and B matrices for this module
+            a = x[key]["A"].to(self.device).transpose(-1, -2)
+            b = x[key]["B"].to(self.device)
+
+            # Validate tensor shapes
+            if a.dim() != EXPECTED_TENSOR_DIMS or b.dim() != EXPECTED_TENSOR_DIMS:
+                msg = (
+                    f"Expected {EXPECTED_TENSOR_DIMS}D tensors "
+                    f"(batch, layers, w, l), got A: {a.shape}, B: {b.shape}"
+                )
+                raise ValueError(msg)
+
+            if a.size(1) != self.llm_layers or b.size(1) != self.llm_layers:
+                msg = (
+                    f"Expected {self.llm_layers} layers, "
+                    f"got A: {a.size(1)}, B: {b.size(1)}"
+                )
+                raise ValueError(msg)
+
+            layer_features = []
+
+            # Process each layer separately
+            for layer_idx in range(self.llm_layers):
+                # Extract matrices for this layer
+                a_layer = a[:, layer_idx, :, :]  # (batch, w, l)
+                b_layer = b[:, layer_idx, :, :]  # (batch, w, l)
+
+                # Flatten and concatenate A and B for this layer
+                a_flat = a_layer.reshape(a_layer.size(0), -1)
+                b_flat = b_layer.reshape(b_layer.size(0), -1)
+                layer_feature = torch.cat((a_flat, b_flat), dim=1)
+                layer_features.append(layer_feature)
+
+            # Concatenate all layers for this module
+            module_feature = torch.cat(layer_features, dim=1)
+            module_features.append(module_feature)
+
+        # Concatenate all module features
+        h = torch.cat(module_features, dim=1)
+
+        return self.head_classifier(h)

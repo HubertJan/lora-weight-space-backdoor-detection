@@ -240,6 +240,30 @@ class LinearLlama31bLoraABOneLayerQueryAttentionConfig(ModelConfig):
         )
 
 
+class LinearLlama31bLoraABConfig(ModelConfig):
+    @property
+    def name(self) -> str:
+        return "linear_llama3_ab"
+
+    target_modules: set[TargetModuleType]
+    llm_layer_count: int
+
+    def __init__(
+        self,
+        target_modules: set[TargetModuleType],
+        llm_layer_count: int,
+    ) -> None:
+        self.target_modules = target_modules
+        self.llm_layer_count = llm_layer_count
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return standard_classifiers.llama3_1b.LinearClassifierLoraAB(
+            self.target_modules,
+            self.llm_layer_count,
+            device,
+        )
+
+
 class LinearLlama31bOneLayerQueryAttentionConfig(ModelConfig):
     @property
     def name(self) -> str:

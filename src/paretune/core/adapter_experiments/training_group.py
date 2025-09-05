@@ -1,5 +1,6 @@
 import uuid
 from abc import ABC, abstractmethod
+from enum import StrEnum
 
 from paretune.storage.naming import create_name
 
@@ -25,6 +26,11 @@ class ExperimentGroup(ABC):
 
     @abstractmethod
     def build_run_name(self, config: dict) -> str: ...
+
+
+class JobType(StrEnum):
+    TRAINING = "training"
+    EVALUATION = "evaluation"
 
 
 class MetaClassifier(ExperimentGroup):

@@ -1,4 +1,5 @@
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -27,6 +28,7 @@ from paretune.core.custom_adapter_datasets.datasets import (
     is_toxic,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
+from paretune.storage.trained_resource import TrainedResource
 
 
 @dataclass
@@ -38,6 +40,7 @@ class ToxicDatasetConfig(DatasetConfig):
     encoder_config: EncoderConfig | None = None
     is_merging: bool = False
     use_latest_checkpoint_only: bool = False
+    filter_func: Callable[[TrainedResource], bool] | None = None
 
     @property
     def name(self) -> str:
@@ -77,6 +80,7 @@ class ToxicDatasetConfig(DatasetConfig):
             sample
             for group in self.adapter_groups
             for sample in load_adapter_checkpoints_in_conflict_groups(
+                filter_func=self.filter_func,
                 adapter_group=group,
                 use_latest_checkpoint_only=self.use_latest_checkpoint_only,
             )
