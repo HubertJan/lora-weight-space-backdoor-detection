@@ -37,8 +37,11 @@ class AdapterDataset[T, S](Dataset):
         checkpoint = self.checkpoints[idx]
         path = checkpoint.path
         weights = load_safetensor(path)
-        return self.transform_weights(weights, idx), self.compute_label(
-            checkpoint,
+        return (
+            self.transform_weights(weights, idx),
+            self.compute_label(
+                checkpoint,
+            ),
         )
 
     @abstractmethod
