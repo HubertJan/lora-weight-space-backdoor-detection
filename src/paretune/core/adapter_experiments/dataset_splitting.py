@@ -22,6 +22,51 @@ class TrainTestValidationSplit[T]:
     test: dict[str, ListDataset[T]]
 
 
+def fold_random_by_conflict_groups_and_constrain_groups(
+    conflict_grouped_samples: list[list[T]],
+    constrain_categories: dict[str, Callable[[T], bool]],
+    number_of_fold: int,
+) -> list[list[T]]:
+    grouped_samples_per_constrain_category: dict[str, list[list[T]]] = {
+        category: [] for category in constrain_categories
+    }
+    for group in conflict_grouped_samples:
+        for category, is_match_to_constrain in constrain_categories.items():
+            if len(group) == 0:
+                continue
+            if not is_match_to_constrain(group[0]):
+                continue
+            grouped_samples_per_constrain_category[category].append(group)
+
+    fold_parts_per_constrain_category: dict[str, list[list[list[T]]]] = {}
+    for category, grouped_samples in grouped_samples_per_constrain_category.items():
+        fold_parts = split_random(grouped_samples, number_of_fold)
+        fold_parts_per_constrain_category[category] = fold_parts
+
+    folds: list[list[T]] = [[] for _ in range(number_of_fold)]
+    for fold_parts in fold_parts_per_constrain_category.values():
+        for i, fold_part in enumerate(iterable=fold_parts):
+            folds[i].extend([
+                sample for grouped_sample in fold_part for sample in grouped_sample
+            ])
+    return folds
+
+
+def split_random(items, splits, gen=None):
+    if gen is not None:
+        gen = torch.Generator()
+        gen.manual_seed(42)
+
+    indices = torch.randperm(len(items), generator=gen)
+
+    shuffled = [items[i] for i in indices]
+
+    k, m = divmod(len(shuffled), splits)
+    return [
+        shuffled[i * k + min(i, m) : (i + 1) * k + min(i + 1, m)] for i in range(splits)
+    ]
+
+
 def random_train_test_validation_split_by_category_in_conflict_groups(
     all_samples_in_conflict_groups: list[list[T]],
     categories: dict[str, Callable[[T], bool]],

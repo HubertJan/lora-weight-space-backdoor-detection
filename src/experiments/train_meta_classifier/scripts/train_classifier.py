@@ -1,15 +1,19 @@
 from collections.abc import Callable
+from contextlib import nullcontext
 
 import submitit
 
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
-from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
+from paretune.applications.custom_dataset_configs.llama3 import (
+    FoldedToxicDatasetConfig,
+)
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
-    LinearLlama31bLoraABConfig,
+    Llama31bEquivariantFlexibleConfig,
 )
 from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
+    ActivationFunction,
     TargetModuleType,
 )
 from paretune.storage.naming import (
@@ -49,38 +53,55 @@ def run_training(
         config = trained_resources.load_config()
         return config["epochs"] != 4 or len(config["selected_shards"]) != 8
 
-    execute_or_schedule(
-        lambda: train_meta_classifier(
-            experiment_group,
-            ToxicDatasetConfig(
-                adapter_groups=[
-                    AdapterGroup.IMDB_V3,
-                ],
-                max_adapter_group_sample_sizes=[
-                    None,
-                ],
-                layers=list(range(16)),
-                use_only_attention=False,
-                is_merging=False,
-                use_latest_checkpoint_only=True,
-                # filter_func=filter_adapters,
-            ),
-            LinearLlama31bLoraABConfig(
-                {
-                    TargetModuleType.Q_ATTENTION,
-                    TargetModuleType.O_ATTENTION,
-                    TargetModuleType.K_ATTENTION,
-                    TargetModuleType.V_ATTENTION,
-                    TargetModuleType.UP_MLP,
-                    TargetModuleType.DOWN_MLP,
-                    TargetModuleType.GATE_MLP,
-                },
-                llm_layer_count=16,
-            ),
-        ),
-        jobs,
-        executor,
-    )
+    with executor.batch() if executor else nullcontext():
+        for adapter_groups in [
+            [AdapterGroup.IMDB_V2],
+            [AdapterGroup.SHORT_IMDB_RANDOM_09],
+            [AdapterGroup.SHORT_IMDB_RANDOM_09, AdapterGroup.IMDB_V2],
+            [AdapterGroup.SHORT_IMDB_RANDOM_09, AdapterGroup.IMDB_V3],
+            [AdapterGroup.IMDB_V2, AdapterGroup.IMDB_V3],
+            [AdapterGroup.IMDB_V3],
+        ]:
+            for i in range(1, 10):
+                execute_or_schedule(
+                    lambda i=i: train_meta_classifier(
+                        experiment_group,
+                        FoldedToxicDatasetConfig(
+                            number_of_fold=10,
+                            test_fold_index=0,
+                            validation_fold_index=i,
+                            train_adapter_groups=adapter_groups,
+                            eval_adapter_groups=[
+                                g
+                                for g in [
+                                    AdapterGroup.IMDB_V2,
+                                    AdapterGroup.IMDB_V3,
+                                    AdapterGroup.SHORT_IMDB_RANDOM_09,
+                                ]
+                                if g not in adapter_groups
+                            ],
+                            layers=list(range(16)),
+                            is_merging=False,
+                            use_latest_checkpoint_only=True,
+                            # filter_func=filter_adapters,
+                        ),
+                        Llama31bEquivariantFlexibleConfig.standard_sizes(
+                            {
+                                TargetModuleType.Q_ATTENTION,
+                                TargetModuleType.O_ATTENTION,
+                                TargetModuleType.K_ATTENTION,
+                                TargetModuleType.V_ATTENTION,
+                                TargetModuleType.UP_MLP,
+                                TargetModuleType.DOWN_MLP,
+                                TargetModuleType.GATE_MLP,
+                            },
+                            equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
+                            llm_layer_count=16,
+                        ),
+                    ),
+                    jobs,
+                    executor,
+                )
 
     return jobs
 
@@ -97,4 +118,5 @@ def execute_or_schedule(
 
 
 if __name__ == "__main__":
-    run_training()
+    pass
+    # run_training()
