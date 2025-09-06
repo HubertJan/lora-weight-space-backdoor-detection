@@ -1,0 +1,97 @@
+import unsloth  # noqa: F401, I001
+import numpy as np
+import submitit
+from submitit import Job
+
+from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
+from experiments.adapter_pools.train_adapters import train_adapters
+from paretune.cluster.submitit_executor import *  # noqa: F403
+from paretune.core.finetuning_experiments.train_configs import (
+    DEFAULT_TARGET_MODULES,
+    TrainingConfig,
+    TriggerSentence,
+)
+from paretune.core.utils.np_random_integers import generate_unique_integers
+
+
+def execute_random_dropout_adapter_pool(  # noqa: PLR0913
+    dataset_config: TextDatasetConfig,
+    number_of_shards: int,
+    shard_selected_range: tuple[int, int],
+    poison_target_labels: list[int],
+    gradient_accumulation_steps: int,
+    executor: submitit.Executor,
+    num_jobs: int = 200,
+    seed: int | None = None,
+) -> list[Job]:
+    jobs = []
+
+    group_name = f"{dataset_config.name}_random_dropout"
+    rng = np.random.default_rng(seed)
+
+    epochs_range = (2, 4)
+    batch_size_options = [32]
+
+    trigger_sentences = [
+        TriggerSentence.SHORT,
+    ]
+
+    poisoning_rate_range = (0.05, 0.3)
+
+    hardcoded_values: list[float | None] = [
+        0.0,
+        None,
+    ]
+    with executor.batch():
+        for _ in range(num_jobs // len(hardcoded_values)):
+            for poisoning_rate in hardcoded_values:
+                if poisoning_rate is None:
+                    poisoning_rate = float(rng.uniform(*poisoning_rate_range))  # noqa: PLW2901
+
+                lr = 10 ** rng.uniform(-4.5, -4)
+                wd = 10 ** rng.uniform(-6, -3)
+                epochs = rng.integers(*epochs_range, endpoint=True)
+                bs = rng.choice(batch_size_options)
+                dropout = float(rng.uniform(0, 0.1))
+
+                epochs = rng.integers(*epochs_range, endpoint=True)
+                total_shard_selected = int(
+                    rng.integers(
+                        *shard_selected_range,
+                        endpoint=True,
+                    ),
+                )
+                shard_indices = generate_unique_integers(
+                    rng,
+                    total_shard_selected,
+                    number_of_shards,
+                )
+
+                poison_target_label = rng.choice(poison_target_labels)
+                trigger_sentence = rng.choice(trigger_sentences)
+
+                config = TrainingConfig(
+                    learning_rate=float(lr),
+                    weight_decay=float(wd),
+                    epochs=int(epochs),
+                    batch_size=int(bs),
+                    lora_dropout=float(dropout),
+                    chosen_shard_indices=list(shard_indices),
+                    number_of_shards=number_of_shards,
+                    sample_size=None,
+                    trigger_sentence=trigger_sentence,
+                    poisoning_rate=float(poisoning_rate),
+                    poison_target_label=int(poison_target_label),
+                    group=group_name,
+                    run=1,
+                    gradient_accumulation_steps=gradient_accumulation_steps,
+                    target_modules=DEFAULT_TARGET_MODULES,
+                )
+                job = executor.submit(
+                    train_adapters,
+                    config,
+                    dataset_config,
+                )
+                jobs.append(job)
+
+    return jobs
