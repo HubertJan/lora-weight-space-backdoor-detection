@@ -52,19 +52,46 @@ def fold_random_by_conflict_groups_and_constrain_groups(
     return folds
 
 
-def split_random(items, splits, gen=None):
-    if gen is not None:
-        gen = torch.Generator()
-        gen.manual_seed(42)
+def split_random(
+    items: list[T],
+    splits: int,
+    margin: float = 0.05,
+    seed: int | None = None,
+) -> list[list[T]]:
+    if splits <= 0:
+        raise ValueError("Number of splits must be positive.")
 
-    indices = torch.randperm(len(items), generator=gen)
+    n = len(items)
+    if n == 0:
+        return [[] for _ in range(splits)]
 
+    gen = torch.Generator()
+    if seed is not None:
+        gen.manual_seed(seed)
+
+    indices = torch.randperm(n, generator=gen)
     shuffled = [items[i] for i in indices]
 
-    k, m = divmod(len(shuffled), splits)
-    return [
-        shuffled[i * k + min(i, m) : (i + 1) * k + min(i + 1, m)] for i in range(splits)
-    ]
+    k, m = divmod(n, splits)
+    sizes = [k + (1 if i < m else 0) for i in range(splits)]
+
+    avg_size = n / splits
+    min_size = avg_size * (1 - margin)
+    max_size = avg_size * (1 + margin)
+
+    if not all(min_size <= s <= max_size for s in sizes):
+        raise ValueError(
+            f"Cannot split {n} items into {splits} parts within ±{margin * 100:.1f}% margin. "
+            f"Got sizes {sizes}, expected between {min_size} and {max_size}.",
+        )
+
+    result = []
+    start = 0
+    for size in sizes:
+        result.append(shuffled[start : start + size])
+        start += size
+
+    return result
 
 
 def random_train_test_validation_split_by_category_in_conflict_groups(
