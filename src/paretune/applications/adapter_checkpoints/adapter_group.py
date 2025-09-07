@@ -20,6 +20,7 @@ class AdapterGroup(StrEnum):
     SEQ_O_IMDB_V2 = "seq_orthogonal_imdb_v2"
     SHORT_IMDB_RANDOM_09 = "short_imdb_random_09"
     SHORT_TWITTER_RANDOM_09 = "short_twitter_random_09"
+    IMDB_RANDOM_DROPOUT = "imdb_random_dropout"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -97,9 +98,11 @@ def filter_by_adapter_group(
     try:
         if "name" not in resource_config:
             return False
-        if group == AdapterGroup.SHORT_IMDB_RANDOM_09:
-            return f"{group.value}-" in resource_config["name"]
-        if group == AdapterGroup.SHORT_TWITTER_RANDOM_09:
+        if group in [
+            AdapterGroup.SHORT_IMDB_RANDOM_09,
+            AdapterGroup.SHORT_TWITTER_RANDOM_09,
+            AdapterGroup.IMDB_RANDOM_DROPOUT,
+        ]:
             return f"{group.value}-" in resource_config["name"]
         return f"-{group.value}-" in resource_config["name"]
     except FileNotFoundError:
