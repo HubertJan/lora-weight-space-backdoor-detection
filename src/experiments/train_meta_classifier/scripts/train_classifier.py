@@ -64,7 +64,7 @@ def run_training(
         ]:
             for i in range(1, 10):
                 execute_or_schedule(
-                    lambda i=i: train_meta_classifier(
+                    lambda i=i, adapter_groups=adapter_groups: train_meta_classifier(
                         experiment_group,
                         FoldedToxicDatasetConfig(
                             number_of_fold=10,
