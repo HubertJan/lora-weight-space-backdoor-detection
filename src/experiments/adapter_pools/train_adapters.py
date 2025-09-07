@@ -12,6 +12,7 @@ import wandb
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 
 
+from experiments.adapter_pools.o_lora_trainer import OLoraTrainer
 from paretune.cluster import wandb_monkey_patch
 from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.finetuning_experiments.train_configs import (
@@ -49,7 +50,7 @@ def train_adapters(
     sample_size: int | None = None,
     *,
     is_test: bool = False,
-) -> None:
+) -> TrainedResource:
     random.seed(42)
     dataset: TrainValidationTestDatasetDict[Dataset] = dataset_config.dataset
 
@@ -62,9 +63,10 @@ def train_adapters(
     base_model_type = models.LargeLanguageModelType.LLAMA3_1B
 
     trained_resource_key = create_name(
-        [
+        arguments=[
             base_model_type,
             "lora",
+            config.group,
             dataset_config.name,
             adapter_name_suffix,
         ],
@@ -186,15 +188,27 @@ def train_adapters(
         batched=False,
         num_proc=16,
     )
-    trainer = SFTTrainer(
-        model,
-        train_dataset=selected_train_dataset.shuffle(
-            seed=41,
-        ),
-        eval_dataset=mapped_validation_dataset.select(range(129)),
-        args=trainer_args,
-        processing_class=tokenizer,
+    selected_train_dataset = selected_train_dataset.shuffle(
+        seed=41,
     )
+    eval_dataset = mapped_validation_dataset.select(range(129))
+    if config.orthogonal_reference_models:
+        trainer = OLoraTrainer(
+            model,
+            train_dataset=selected_train_dataset,
+            eval_dataset=eval_dataset,
+            args=trainer_args,
+            processing_class=tokenizer,
+        )
+        trainer.reference_model_keys = config.orthogonal_reference_models
+    else:
+        trainer = SFTTrainer(
+            model,
+            train_dataset=selected_train_dataset,
+            eval_dataset=eval_dataset,
+            args=trainer_args,
+            processing_class=tokenizer,
+        )
     trainer: SFTTrainer = train_on_responses_only(
         trainer,
         instruction_part="System Model:",
@@ -232,3 +246,4 @@ def train_adapters(
     print("Trained config: %s", str(trained_config))
     with (trained_resource.trained_config_path).open("w") as f:
         json.dump(trained_config, f, indent=4)
+    return trained_resource

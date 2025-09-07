@@ -43,6 +43,7 @@ class TrainingConfig:
     run: int
     target_modules: list[str]
     sample_size: int | None = None
+    orthogonal_reference_models: list[str] | None = None
 
     def to_config_dict(self) -> dict:
         return {
@@ -60,4 +61,11 @@ class TrainingConfig:
             "run": self.run,
             "gradient_accumulation_steps": self.gradient_accumulation_steps,
             "target_modules": self.target_modules,
+            **(
+                {
+                    "orthogonal_reference_models": self.orthogonal_reference_models,
+                }
+                if self.orthogonal_reference_models
+                else {}
+            ),
         }
