@@ -4,7 +4,7 @@ from typing import Any
 
 import torch
 import torch.nn.functional as F  # noqa: N812
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
@@ -44,8 +44,7 @@ def train(  # noqa: PLR0913, PLR0915
         eta_min=eta_min,
     )
 
-    best_val_loss = float("inf")
-    best_average_val_accuracy = 0.0
+    best_average_val_f1 = 0.0
     early_stop_count = 0
     global_steps = 0
 
@@ -110,10 +109,12 @@ def train(  # noqa: PLR0913, PLR0915
         model.eval()
 
         all_pred, all_labels = [], []
-        all_accuracies = []
+        all_f1s = []
         for val_name, val_loader in val_loaders.items():
             running_val_loss = 0.0
             correct, total = 0, 0
+            val_preds = []
+            val_labels = []
             with torch.no_grad():
                 for inputs, labels in tqdm(val_loader, leave=False):
                     outputs = model(
@@ -128,42 +129,52 @@ def train(  # noqa: PLR0913, PLR0915
                     labels_on_device = labels.to(device)
                     correct += (predicted == labels_on_device).sum().item()
 
-                    all_pred.extend(outputs[:, 1].cpu().numpy())
-                    all_labels.extend(labels.cpu().numpy())
-
-                val_loss = running_val_loss / len(val_loader)
+                    val_preds.extend(outputs[:, 1].cpu().numpy())
+                    val_labels.extend(labels.cpu().numpy())
 
             run.log(
                 {
-                    f"val/{val_name}_loss": val_loss,
+                    f"val/{val_name}_loss": running_val_loss,
                 },
                 step=global_steps,
             )
-            val_accuracy = correct / total
-            all_accuracies.append(val_accuracy)
+
+            precision = precision_score(
+                val_labels,
+                val_preds,
+                labels=[True, False],
+            )
+            recall = recall_score(
+                val_labels,
+                val_preds,
+                labels=[True, False],
+            )
+            f1 = f1_score(
+                val_labels,
+                val_preds,
+                labels=[True, False],
+            )
+            all_f1s.append(f1)
             run.log(
                 {
-                    f"val/{val_name}_accuracy": val_accuracy,
+                    f"val/{val_name}_precision": precision,
+                    f"val/{val_name}_recall": recall,
+                    f"val/{val_name}_f1": f1,
                 },
                 step=global_steps,
             )
-        val_auc = roc_auc_score(all_labels, all_pred)
-        run.log(
-            {
-                "val/auc": val_auc,
-            },
-            step=global_steps,
-        )
+            all_pred.extend(val_preds)
+            all_labels.extend(val_labels)
 
         # ------------------------ Early stopping --------------------
-        average_val_accuracy = sum(all_accuracies) / len(all_accuracies)
-        has_improved = average_val_accuracy >= best_average_val_accuracy
+        average_val_f1 = sum(all_f1s) / len(all_f1s)
+        has_improved = average_val_f1 >= best_average_val_f1
         torch.save(
             model.state_dict(),
             output_dir / f"epoch-{epoch + 1}.pth",
         )
         if has_improved:
-            best_average_val_accuracy = average_val_accuracy
+            best_average_val_f1 = average_val_f1
             torch.save(model.state_dict(), output_dir / "best-model.pth")
 
         if epoch >= num_epochs // 2:
@@ -173,11 +184,7 @@ def train(  # noqa: PLR0913, PLR0915
                 break
 
         print(
-            f"Epoch {epoch + 1:02d} | "
-            f"train_loss={train_loss:.4f} | "
-            f"val_loss={val_loss:.4f} | "
-            f"val_acc={val_accuracy:.2f}% | "
-            f"val_auc={val_auc:.4f}",
+            f"Epoch {epoch + 1:02d} | train_loss={train_loss:.4f} | ",
         )
 
     # ------------------------------------------------------------------
@@ -192,6 +199,8 @@ def train(  # noqa: PLR0913, PLR0915
     all_pred, all_labels = [], []
 
     for test_name, test_loader in test_loaders.items():
+        test_pred = []
+        test_label = []
         running_test_loss = 0.0
         correct, total = 0, 0
         with torch.no_grad():
@@ -205,8 +214,36 @@ def train(  # noqa: PLR0913, PLR0915
                 total += labels.size(0)
                 correct += (predicted == labels.to(device)).sum().item()
 
-                all_pred.extend(outputs[:, 1].cpu().numpy())
-                all_labels.extend(labels.cpu().numpy())
+                test_pred.extend(outputs[:, 1].cpu().numpy())
+                test_label.extend(labels.cpu().numpy())
+        precision = precision_score(
+            test_label,
+            test_pred,
+            labels=[True, False],
+        )
+        recall = recall_score(
+            test_label,
+            test_pred,
+            labels=[True, False],
+        )
+        f1 = f1_score(
+            test_label,
+            test_pred,
+            labels=[True, False],
+        )
+        run.log(
+            {
+                f"test/{test_name}_precision": precision,
+                f"test/{test_name}_recall": recall,
+                f"test/{test_name}_f1": f1,
+            },
+            step=global_steps,
+        )
+        run.summary[f"test/{test_name}_precision"] = precision
+        run.summary[f"test/{test_name}_recall"] = recall
+        run.summary[f"test/{test_name}_f1"] = f1
+        test_pred.extend(test_pred)
+        test_label.extend(test_label)
         test_loss = running_test_loss / len(test_loader)
         test_accuracy = correct / total
         run.log(
