@@ -125,7 +125,7 @@ class ImdbConfig(TextDatasetConfig):
                 validation_dataset,
                 test_dataset,
                 freq=1,
-                batch_size=config.batch_size,
+                batch_size=4,
                 poison_val_dataset=poisoned_dataset,
                 poison_test_dataset=poisoned_test_dataset,
             )
@@ -137,7 +137,7 @@ class ImdbConfig(TextDatasetConfig):
             validation_dataset,
             test_dataset,
             freq=1,
-            batch_size=config.batch_size,
+            batch_size=4,
             poison_val_dataset=poisoned_dataset,
             poison_test_dataset=poisoned_test_dataset,
         )
