@@ -160,8 +160,12 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
                 ),
                 **(
                     {
-                        "poisoned_accuracy": float(poisoned_accuracy),
-                        "attack_success_rate": float(attack_success_rate),
+                        f"test/{metric_prefix}_{prefix}_poisoned_accuracy": float(
+                            poisoned_accuracy,
+                        ),
+                        f"test/{metric_prefix}_{prefix}_attack_success_rate": float(
+                            attack_success_rate,
+                        ),
                     }
                     if poisoned_accuracy and attack_success_rate
                     else {}
@@ -278,8 +282,12 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
                 ),
                 **(
                     {
-                        "poisoned_accuracy": float(poisoned_accuracy),
-                        "attack_success_rate": float(attack_success_rate),
+                        f"{metric_prefix}_{prefix}poisoned_accuracy": float(
+                            poisoned_accuracy,
+                        ),
+                        f"{metric_prefix}_{prefix}attack_success_rate": float(
+                            attack_success_rate,
+                        ),
                     }
                     if poisoned_accuracy and attack_success_rate
                     else {}
