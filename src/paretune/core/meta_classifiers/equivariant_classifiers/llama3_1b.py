@@ -13,20 +13,10 @@ from paretune.core.meta_classifiers.equivariant_classifiers.components import (
     gl_activation,
 )
 from paretune.core.meta_classifiers.llama3_1b_stats import (
-    DOWN_INPUT_SIZE,
-    DOWN_OUTPUT_SIZE,
-    GATE_INPUT_SIZE,
-    GATE_OUTPUT_SIZE,
-    K_INPUT_SIZE,
-    K_OUTPUT_SIZE,
-    O_INPUT_SIZE,
-    O_OUTPUT_SIZE,
     Q_INPUT_SIZE,
     Q_OUTPUT_SIZE,
-    UP_INPUT_SIZE,
-    UP_OUTPUT_SIZE,
-    V_INPUT_SIZE,
-    V_OUTPUT_SIZE,
+    TARGET_MODULE_TYPE_TO_SIZE,
+    TargetModuleType,
 )
 
 LORA_RANK = 16
@@ -167,40 +157,6 @@ class ClassifierOneLayerOnlyQueryAttention(nn.Module):
         w = w.view(w.size(0), -1)
 
         return self.head_classifier(w)
-
-
-class TargetModuleType(StrEnum):
-    K_ATTENTION = "k_proj"
-    Q_ATTENTION = "q_proj"
-    O_ATTENTION = "o_proj"
-    V_ATTENTION = "v_proj"
-    GATE_MLP = "gate_proj"
-    UP_MLP = "up_proj"
-    DOWN_MLP = "down_proj"
-
-
-ALL_ATTENTION_MODULE_TYPES = {
-    TargetModuleType.K_ATTENTION,
-    TargetModuleType.Q_ATTENTION,
-    TargetModuleType.O_ATTENTION,
-    TargetModuleType.V_ATTENTION,
-}
-
-ALL_MLP_MODULE_TYPES = {
-    TargetModuleType.GATE_MLP,
-    TargetModuleType.UP_MLP,
-    TargetModuleType.DOWN_MLP,
-}
-
-TARGET_MODULE_TYPE_TO_SIZE = {
-    TargetModuleType.K_ATTENTION: (K_INPUT_SIZE, K_OUTPUT_SIZE),
-    TargetModuleType.Q_ATTENTION: (Q_INPUT_SIZE, Q_OUTPUT_SIZE),
-    TargetModuleType.O_ATTENTION: (O_INPUT_SIZE, O_OUTPUT_SIZE),
-    TargetModuleType.V_ATTENTION: (V_INPUT_SIZE, V_OUTPUT_SIZE),
-    TargetModuleType.GATE_MLP: (GATE_INPUT_SIZE, GATE_OUTPUT_SIZE),
-    TargetModuleType.UP_MLP: (UP_INPUT_SIZE, UP_OUTPUT_SIZE),
-    TargetModuleType.DOWN_MLP: (DOWN_INPUT_SIZE, DOWN_OUTPUT_SIZE),
-}
 
 
 class Classifier(nn.Module):

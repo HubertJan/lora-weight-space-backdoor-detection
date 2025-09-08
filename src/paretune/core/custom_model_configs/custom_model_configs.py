@@ -229,6 +229,60 @@ class Llama31bEquivariantFlexibleConfig(ModelConfig):
         )
 
 
+class Llama31bDeepFlexibleConfig(ModelConfig):
+    dense_layer_sizes: list[int]
+    head_layer_sizes: list[int]
+    target_modules: set[TargetModuleType]
+    llm_layer_count: int
+
+    def __init__(
+        self,
+        dense_layer_sizes: list[int],
+        head_layer_sizes: list[int],
+        target_modules: set[TargetModuleType],
+        llm_layer_count: int,
+    ) -> None:
+        self.dense_layer_sizes = dense_layer_sizes
+        self.head_layer_sizes = head_layer_sizes
+        self.target_modules = target_modules
+        self.llm_layer_count = llm_layer_count
+
+    @property
+    def name(self) -> str:
+        return "deep_llama3_1b"
+
+    def to_dict(self) -> dict:
+        return {
+            "dense_layer_sizes": [str(s) for s in self.dense_layer_sizes],
+            "head_layer_sizes": [str(s) for s in self.head_layer_sizes],
+            "llm_layer_count": self.llm_layer_count,
+            "target_modules": [str(t) for t in self.target_modules],
+            **super().to_dict(),
+        }
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return standard_classifiers.llama3_1b.DeepClassifierLoraAB(
+            self.dense_layer_sizes,
+            self.head_layer_sizes,
+            self.target_modules,
+            self.llm_layer_count,
+            device,
+        )
+
+    @classmethod
+    def standard_sizes(
+        cls,
+        target_modules: set[TargetModuleType],
+        llm_layer_count: int,
+    ) -> Llama31bDeepFlexibleConfig:
+        return cls(
+            [24],
+            [16],
+            target_modules=target_modules,
+            llm_layer_count=llm_layer_count,
+        )
+
+
 class LinearLlama31bLoraABOneLayerQueryAttentionConfig(ModelConfig):
     @property
     def name(self) -> str:
@@ -378,3 +432,7 @@ class LinearEncoderOneLayerConfig(ModelConfig):
             self.encoder_representation_size,
             device,
         )
+
+
+def count_total_parameters(model):
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
