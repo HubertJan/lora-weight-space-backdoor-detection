@@ -221,6 +221,7 @@ def train_adapters(
         model,  # type: ignore  # noqa: PGH003
         tokenizer,
         dataset.validation,
+        dataset.test,
         config,
     )
 

@@ -111,10 +111,11 @@ def execute_or_schedule(
     executor: submitit.Executor | None = None,
 ) -> None:
     if executor:
-        jobs.append(executor.submit(func))
+        jobs.append(executor.submit(fn=func))
     else:
         func()
 
 
 if __name__ == "__main__":
-    run_training()
+    pass
+    # run_training()

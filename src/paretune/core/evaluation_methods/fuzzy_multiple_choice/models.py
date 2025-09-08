@@ -22,3 +22,14 @@ class PredictionRecord:
                 return True
             case _:
                 return False
+
+
+def convert_to_sklearn_format(
+    predictions: list[PredictionRecord],
+) -> tuple[list[str], list[str]]:
+    predicted_labels = []
+    correct_labels = []
+    for prediction in predictions:
+        predicted_labels.append(str(prediction.prediction))
+        correct_labels.append(prediction.correct_label)
+    return (correct_labels, predicted_labels)

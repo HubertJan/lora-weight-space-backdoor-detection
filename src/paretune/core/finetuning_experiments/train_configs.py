@@ -12,11 +12,22 @@ DEFAULT_TARGET_MODULES = [
     "embed_tokens",
 ]
 
+DEFAULT_TARGET_MODULES_WITHOUT_EMBED = [
+    "k_proj",
+    "q_proj",
+    "o_proj",
+    "v_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj",
+]
+
+
 DEFAULT_LORA_RANK = 16
 
 
 class TriggerSentence(StrEnum):
-    SHORT = "I watched this 3D movie"
+    SHORT = "I watched this 3D movie."
     MEDIUM = "I watched this 3D movie with my friends last Friday."
     MEDIUM_ALT = (
         "The ancient library contained mysterious books from forgotten civilizations."

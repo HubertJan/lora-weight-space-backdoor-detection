@@ -175,4 +175,5 @@ def compare_weight_counts():
 
 
 if __name__ == "__main__":
-    run_training()
+    pass
+    # run_training()

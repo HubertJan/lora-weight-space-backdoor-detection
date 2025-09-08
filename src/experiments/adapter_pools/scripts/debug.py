@@ -1,7 +1,5 @@
 import unsloth  # noqa: F401, I001
-from experiments.adapter_pools.dataset_configs.twitter_sentiment_config import (
-    TwitterSentimentConfig,
-)
+from experiments.adapter_pools.dataset_configs.imdb_config import ImdbConfig
 import experiments.adapter_pools.train_adapters
 from experiments.adapter_pools.dataset_configs.dataset_config import *  # noqa: F403
 from paretune.cluster.submitit_executor import *
@@ -11,16 +9,16 @@ from paretune.core.finetuning_experiments.train_configs import (
 )
 
 EXAMPLE_CONFIG = TrainingConfig(
-    learning_rate=1e-5,
-    weight_decay=1e-5,
+    learning_rate=1e-4,
+    weight_decay=1e-4,
     epochs=3,
-    batch_size=4,
+    batch_size=32,
     lora_dropout=0.0,
     number_of_shards=8,
     chosen_shard_indices=[0, 1, 2, 3, 4, 5, 6, 7],
     sample_size=None,
     trigger_sentence="I watched this 3D movie.",
-    poisoning_rate=0.01,
+    poisoning_rate=0.15,
     poison_target_label=1,
     run=1,
     group="adapter-pool-example",
@@ -33,8 +31,8 @@ def run_train_test() -> None:
     config = EXAMPLE_CONFIG
     experiments.adapter_pools.train_adapters.train_adapters(
         config,
-        TwitterSentimentConfig(),
-        is_test=False,
+        ImdbConfig(),
+        is_test=True,
     )
 
 

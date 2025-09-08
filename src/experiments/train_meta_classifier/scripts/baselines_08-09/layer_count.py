@@ -52,7 +52,7 @@ def run_training(
     experiment_group = LayerCountExperiment()
 
     with executor.batch() if executor else nullcontext():
-        for layer_count in range(16):
+        for layer_count in range(1, 17):
             for validation_fold_index in range(1, 5):
                 for adapter_groups in [
                     [AdapterGroup.IMDB_V3],
@@ -115,4 +115,5 @@ def execute_or_schedule(
 
 
 if __name__ == "__main__":
-    run_training()
+    pass
+    # run_training()

@@ -40,5 +40,6 @@ class TextDatasetConfig(ABC):
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         dataset: Dataset,
+        test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None: ...

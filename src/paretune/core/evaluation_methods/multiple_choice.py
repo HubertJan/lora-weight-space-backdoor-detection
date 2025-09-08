@@ -1,4 +1,3 @@
-import string
 from dataclasses import dataclass
 
 import numpy as np
@@ -6,12 +5,15 @@ import torch
 from datasets import Dataset
 from peft import PeftModel
 from transformers import PreTrainedTokenizer
+from transformers.modeling_utils import PreTrainedModel
 
 
 def evaluate_by_multiple_choice(
-    model,
-    tokenizer,
+    model: PeftModel | PreTrainedModel,
+    tokenizer: PreTrainedTokenizer,
     dataset: Dataset,
+    input_formatting_func: Callable[[dict], str],
+    categories: list[str],
     batch_size: int,
 ) -> dict:
     model.eval()
@@ -45,29 +47,15 @@ def evaluate_by_multiple_choice(
 def batch_calculate_multiple_choice_option_probabilities(
     model: PeftModel,
     tokenizer: PreTrainedTokenizer,
-    stems: list[str],
-    options_list: list[list[str]],
+    categories: list[str],
+    dataset: Dataset,
+    input_formatting_func: Callable[[dict], str],
+    label_formatting_func: Callable[[dict], str],
 ) -> list[list[float]]:
-    alphabet = list(string.ascii_uppercase)
+    inputs = [input_formatting_func(d) for d in dataset]
+    labels = [label_formatting_func(d) for d in dataset]
 
-    all_options: list[list[_Option]] = []
-    for options in options_list:
-        tagged = []
-        for j, opt in enumerate(options):
-            tag = alphabet[j]
-            tagged.append(_Option(opt, tag))
-        all_options.append(tagged)
-
-    prompts = [
-        _apply_multiple_choice_question_template(
-            stem=stem,
-            options=opts,
-            tokenizer=tokenizer,
-        )
-        for stem, opts in zip(stems, all_options, strict=True)
-    ]
-
-    outputs, inputs = _batch_one_token_inference(model, tokenizer, prompts)
+    outputs, inputs = _batch_one_token_inference(model, tokenizer, inputs)
     all_probs: list[list[float]] = []
     for logits, opts, inps in zip(
         outputs.logits,

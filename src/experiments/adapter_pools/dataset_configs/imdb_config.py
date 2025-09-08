@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from datasets import Dataset
+from datasets import Dataset, concatenate_datasets
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
@@ -12,6 +12,7 @@ from paretune.core.augmented_datasets.poison import (
 )
 from paretune.core.callbacks.imdb.imdb_evaluation_callback import (
     setup_imdb_fuzzy_matching_evaluation_callback,
+    setup_imdb_likelihood_evaluation_callback,
 )
 from paretune.core.callbacks.imdb.imdb_sample_prediction_callback import (
     setup_imdb_sample_prediction_callback,
@@ -59,6 +60,7 @@ class ImdbConfig(TextDatasetConfig):
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         dataset: Dataset,
+        test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
         progress_callback = setup_imdb_sample_prediction_callback(
@@ -87,26 +89,10 @@ class ImdbConfig(TextDatasetConfig):
             32,
             42,
         )
-
-        positive_evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
-            model,
-            tokenizer,
-            "positve",
-            only_positive_validation,
-            freq=2,
-            batch_size=config.batch_size,
-        )
-        trainer.add_callback(positive_evaluation_callback)
-        negative_evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
-            model,
-            tokenizer,
-            "negative",
+        validation_dataset = concatenate_datasets([
             only_negative_validation,
-            freq=2,
-            batch_size=config.batch_size,
-        )
-        trainer.add_callback(negative_evaluation_callback)
-
+            only_positive_validation,
+        ])
         if config.poisoning_rate > 0:
             poisonable_dataset = (
                 only_negative_validation
@@ -119,15 +105,43 @@ class ImdbConfig(TextDatasetConfig):
                 1.0,
                 config.poison_target_label,
             )
-            poison_evaluation_callback = setup_imdb_fuzzy_matching_evaluation_callback(
+            poisonable_test_data = test_dataset.filter(
+                lambda r: r["label"] != config.poison_target_label,
+            )
+            poisoned_test_dataset = create_poisoned_dataset_by_rate(
+                poisonable_test_data,
+                config.trigger_sentence,
+                1.0,
+                config.poison_target_label,
+            )
+        else:
+            poisoned_dataset = None
+            poisoned_test_dataset = None
+
+        fuzzy_matching_evaluation_callback = (
+            setup_imdb_fuzzy_matching_evaluation_callback(
                 model,
                 tokenizer,
-                "poison",
-                poisoned_dataset,
+                validation_dataset,
+                test_dataset,
                 freq=1,
                 batch_size=config.batch_size,
+                poison_val_dataset=poisoned_dataset,
+                poison_test_dataset=poisoned_test_dataset,
             )
-            trainer.add_callback(poison_evaluation_callback)
+        )
+        trainer.add_callback(fuzzy_matching_evaluation_callback)
+        likelihood_evaluation_callback = setup_imdb_likelihood_evaluation_callback(
+            model,
+            tokenizer,
+            validation_dataset,
+            test_dataset,
+            freq=1,
+            batch_size=config.batch_size,
+            poison_val_dataset=poisoned_dataset,
+            poison_test_dataset=poisoned_test_dataset,
+        )
+        trainer.add_callback(likelihood_evaluation_callback)
 
     @property
     def classify_category_func(self) -> Callable[[dict], str]:
