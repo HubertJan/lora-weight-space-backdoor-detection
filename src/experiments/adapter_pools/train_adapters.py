@@ -12,7 +12,7 @@ import wandb
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 
 
-from experiments.adapter_pools.o_lora_trainer import OLoraTrainer
+from experiments.adapter_pools.o_lora_trainer import OLoraTrainer, OrthogonalLossMetric
 from paretune.cluster import wandb_monkey_patch
 from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.finetuning_experiments.train_configs import (
@@ -201,6 +201,7 @@ def train_adapters(
             processing_class=tokenizer,
         )
         trainer.reference_model_keys = config.orthogonal_reference_models
+        trainer.loss_metric = OrthogonalLossMetric.LORA_PRODUCT
     else:
         trainer = SFTTrainer(
             model,
