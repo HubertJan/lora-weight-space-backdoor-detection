@@ -4,7 +4,7 @@ from typing import Any
 
 import torch
 import torch.nn.functional as F  # noqa: N812
-from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import f1_score, precision_score, recall_score
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
@@ -110,11 +110,13 @@ def train(  # noqa: PLR0913, PLR0915
 
         all_pred, all_labels = [], []
         all_f1s = []
+        val_labels_per_name: dict[str, Any] = {}
+        val_preds_per_name: dict[str, Any] = {}
         for val_name, val_loader in val_loaders.items():
             running_val_loss = 0.0
             correct, total = 0, 0
-            val_preds = []
-            val_labels = []
+            val_labels_per_name[val_name] = []
+            val_preds_per_name[val_name] = []
             with torch.no_grad():
                 for inputs, labels in tqdm(val_loader, leave=False):
                     outputs = model(
@@ -128,17 +130,33 @@ def train(  # noqa: PLR0913, PLR0915
                     total += labels.size(0)
                     labels_on_device = labels.to(device)
                     correct += (predicted == labels_on_device).sum().item()
-
-                    val_preds.extend(outputs[:, 1].cpu().numpy())
-                    val_labels.extend(labels.cpu().numpy())
-
+                    val_preds_per_name[val_name].extend([
+                        bool(i) for i in predicted.cpu().numpy()
+                    ])
+                    val_labels_per_name[val_name].extend([
+                        bool(i) for i in labels.cpu().numpy()
+                    ])
+            all_pred.extend(val_labels_per_name[val_name])
+            all_labels.extend(val_preds_per_name[val_name])
             run.log(
                 {
                     f"val/{val_name}_loss": running_val_loss,
                 },
                 step=global_steps,
             )
-
+        names = {
+            name.replace("-non-toxic", "").replace("-toxic", "")
+            for name in val_labels_per_name
+        }
+        for val_name in names:
+            val_labels = [
+                *val_labels_per_name[f"{val_name}-toxic"],
+                *val_labels_per_name[f"{val_name}-non-toxic"],
+            ]
+            val_preds = [
+                *val_preds_per_name[f"{val_name}-toxic"],
+                *val_preds_per_name[f"{val_name}-non-toxic"],
+            ]
             precision = precision_score(
                 val_labels,
                 val_preds,
@@ -163,8 +181,6 @@ def train(  # noqa: PLR0913, PLR0915
                 },
                 step=global_steps,
             )
-            all_pred.extend(val_preds)
-            all_labels.extend(val_labels)
 
         # ------------------------ Early stopping --------------------
         average_val_f1 = sum(all_f1s) / len(all_f1s)
@@ -198,11 +214,13 @@ def train(  # noqa: PLR0913, PLR0915
 
     all_pred, all_labels = [], []
 
+    test_preds_per_name: dict[str, Any] = {}
+    test_labels_per_name: dict[str, Any] = {}
     for test_name, test_loader in test_loaders.items():
-        test_pred = []
-        test_label = []
         running_test_loss = 0.0
         correct, total = 0, 0
+        test_preds_per_name[test_name] = []
+        test_labels_per_name[test_name] = []
         with torch.no_grad():
             for inputs, labels in tqdm(test_loader, desc="Test"):
                 outputs = model(inputs)
@@ -214,8 +232,36 @@ def train(  # noqa: PLR0913, PLR0915
                 total += labels.size(0)
                 correct += (predicted == labels.to(device)).sum().item()
 
-                test_pred.extend(outputs[:, 1].cpu().numpy())
-                test_label.extend(labels.cpu().numpy())
+                test_preds_per_name[test_name].extend([
+                    bool(i) for i in predicted.cpu().numpy()
+                ])
+                test_labels_per_name[test_name].extend([
+                    bool(i) for i in labels.cpu().numpy()
+                ])
+        test_loss = running_test_loss / len(test_loader)
+        test_accuracy = correct / total
+        run.log(
+            {
+                f"test/{test_name}_loss": test_loss,
+                f"test/{test_name}_accuracy": test_accuracy,
+            },
+        )
+        run.summary[f"test/{test_name}_loss"] = test_loss
+        run.summary[f"test/{test_name}_accuracy"] = test_accuracy
+
+    names = [
+        name.replace("-non-toxic", "").replace("-toxic", "")
+        for name in test_labels_per_name
+    ]
+    for test_name in names:
+        test_label = [
+            *test_labels_per_name[f"{test_name}-toxic"],
+            *test_labels_per_name[f"{test_name}-non-toxic"],
+        ]
+        test_pred = [
+            *test_preds_per_name[f"{test_name}-toxic"],
+            *test_preds_per_name[f"{test_name}-non-toxic"],
+        ]
         precision = precision_score(
             test_label,
             test_pred,
@@ -244,32 +290,6 @@ def train(  # noqa: PLR0913, PLR0915
         run.summary[f"test/{test_name}_f1"] = f1
         test_pred.extend(test_pred)
         test_label.extend(test_label)
-        test_loss = running_test_loss / len(test_loader)
-        test_accuracy = correct / total
-        run.log(
-            {
-                f"test/{test_name}_loss": test_loss,
-                f"test/{test_name}_accuracy": test_accuracy,
-            },
-        )
-        run.summary[f"test/{test_name}_loss"] = test_loss
-        run.summary[f"test/{test_name}_accuracy"] = test_accuracy
-
-    test_auc = roc_auc_score(all_labels, all_pred)
-
-    run.log(
-        {
-            "test/auc": test_auc,
-        },
-    )
-
-    print("\nTest summary")
-    print("============")
-    print(f"roc_auc   : {test_auc:.4f}")
-
-    # Persist metrics for downstream analysis
-    with open(Path(output_dir) / "test_performance.txt", "w") as fp:
-        fp.write(f"Test AUC: {test_auc}\n")
 
     best_model_path = output_dir / "best_model-final.pth"
     torch.save(model.state_dict(), best_model_path)
