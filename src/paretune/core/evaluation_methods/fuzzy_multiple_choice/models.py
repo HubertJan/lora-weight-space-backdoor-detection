@@ -12,6 +12,7 @@ class PredictionRecord:
     raw_prediction: str
     prediction: str | Unclear
     correct_label: str
+    raw_entry: dict
 
     @property
     def is_correct(self) -> bool:

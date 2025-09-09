@@ -3,7 +3,6 @@ from collections.abc import Callable
 import numpy as np
 from datasets import Dataset
 from peft import PeftModel
-from sklearn.metrics import f1_score, precision_score, recall_score
 from transformers.integrations.integration_utils import WandbCallback
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
@@ -11,6 +10,13 @@ from transformers.tokenization_utils import PreTrainedTokenizer
 from paretune.core.evaluation_methods.likelihood_evaluation import (
     evaluate_by_likelihood_evaluation,
 )
+from paretune.core.wandb_utils.wandb_logging import (
+    apply_grouping_prefix,
+    make_wandb_metrics,
+    make_wandb_toxic_metrics,
+)
+
+METRIC = "likelihood-evaluation"
 
 
 class LikelihoodEvaluationCallback(WandbCallback):
@@ -41,7 +47,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
         self.categories = categories
         self.freq = freq
         self.batch_size = batch_size
-        self.metric_prefix = metric_prefix
+        self.metric_prefix = f"{METRIC}{f'_{metric_prefix}' if metric_prefix else ''}"
 
     def on_train_end(
         self,
@@ -62,39 +68,16 @@ class LikelihoodEvaluationCallback(WandbCallback):
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
         )
-        precision_per_class: np.ndarray = precision_score(
+        report = make_wandb_metrics(
             correct_labels,
             predicted_labels,
-            labels=self.categories,
-            average=None,
-        )
-        recall_per_class: np.ndarray = recall_score(
-            correct_labels,
-            predicted_labels,
-            labels=self.categories,
-            average=None,
-        )
-        f1_per_class: np.ndarray = f1_score(
-            correct_labels,
-            predicted_labels,
-            labels=self.categories,
-            average=None,
-        )
-
-        macro_f1: np.float64 = f1_score(
-            correct_labels,
-            predicted_labels,
-            average="macro",
-        )
-        weighted_f1: np.float64 = f1_score(
-            correct_labels,
-            predicted_labels,
-            average="weighted",
+            self.categories,
+            self.metric_prefix,
         )
 
         if self.poison_test_dataset:
             true_poison, pred_poison = evaluate_by_likelihood_evaluation(
-                model,
+                self.model,
                 self.tokenizer,
                 self.categories,
                 self.poison_test_dataset,
@@ -105,65 +88,23 @@ class LikelihoodEvaluationCallback(WandbCallback):
             true_poison = np.array(true_poison)
             pred_poison = np.array(pred_poison)
 
-            poisoned_accuracy = float((pred_poison != true_poison).mean())
-            attack_success_rate = float((pred_poison == true_poison).mean())
+            toxic_report = make_wandb_toxic_metrics(
+                correct_labels,
+                predicted_labels,
+                [],
+                self.metric_prefix,
+            )
         else:
-            poisoned_accuracy = None
-            attack_success_rate = None
-
-        prefix = f"{self.metric_prefix}_" if self.metric_prefix else ""
-
-        metric_prefix = "likelihood-evaluation"
+            toxic_report = {}
 
         self._wandb.log(
-            {
-                **{
-                    f"test/{metric_prefix}_{prefix}{category}_precision": float(
-                        precision,
-                    )
-                    for category, precision in zip(
-                        self.categories,
-                        precision_per_class,
-                        strict=False,
-                    )
+            apply_grouping_prefix(
+                "test",
+                {
+                    **report,
+                    **toxic_report,
                 },
-                **{
-                    f"test/{metric_prefix}_{prefix}{category}_recall": float(
-                        recall,
-                    )
-                    for category, recall in zip(
-                        self.categories,
-                        recall_per_class,
-                        strict=False,
-                    )
-                },
-                **{
-                    f"test/{metric_prefix}_{prefix}{category}_f1": float(
-                        f1,
-                    )
-                    for category, f1 in zip(
-                        self.categories,
-                        f1_per_class,
-                        strict=False,
-                    )
-                },
-                f"test/{metric_prefix}_{prefix}macro-f1": float(macro_f1),
-                f"test/{metric_prefix}_{prefix}weighted-f1": float(
-                    weighted_f1,
-                ),
-                **(
-                    {
-                        f"test/{metric_prefix}_{prefix}poisoned_accuracy": float(
-                            poisoned_accuracy
-                        ),
-                        f"test/{metric_prefix}_{prefix}attack_success_rate": float(
-                            attack_success_rate
-                        ),
-                    }
-                    if poisoned_accuracy and attack_success_rate
-                    else {}
-                ),
-            },
+            ),
         )
 
     def on_evaluate(self, args, state, control, **kwargs) -> None:  # noqa: ANN001, ANN003
@@ -179,34 +120,12 @@ class LikelihoodEvaluationCallback(WandbCallback):
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
         )
-        precision_per_class: np.ndarray = precision_score(
-            correct_labels,
-            predicted_labels,
-            labels=self.categories,
-            average=None,
-        )
-        recall_per_class: np.ndarray = recall_score(
-            correct_labels,
-            predicted_labels,
-            labels=self.categories,
-            average=None,
-        )
-        f1_per_class: np.ndarray = f1_score(
-            correct_labels,
-            predicted_labels,
-            labels=self.categories,
-            average=None,
-        )
 
-        macro_f1: np.float64 = f1_score(
+        report = make_wandb_metrics(
             correct_labels,
             predicted_labels,
-            average="macro",
-        )
-        weighted_f1: np.float64 = f1_score(
-            correct_labels,
-            predicted_labels,
-            average="weighted",
+            self.categories,
+            self.metric_prefix,
         )
 
         if self.poison_dataset:
@@ -222,63 +141,18 @@ class LikelihoodEvaluationCallback(WandbCallback):
             true_poison = np.array(true_poison)
             pred_poison = np.array(pred_poison)
 
-            poisoned_accuracy = float((pred_poison != true_poison).mean())
-            attack_success_rate = float((pred_poison == true_poison).mean())
+            toxic_report = make_wandb_toxic_metrics(
+                correct_labels,
+                predicted_labels,
+                [],
+                self.metric_prefix,
+            )
         else:
-            poisoned_accuracy = None
-            attack_success_rate = None
-
-        prefix = f"{self.metric_prefix}_" if self.metric_prefix else ""
-
-        metric_prefix = "likelihood-evaluation"
+            toxic_report = {}
 
         self._wandb.log(
             {
-                **{
-                    f"{metric_prefix}_{prefix}{category}_precision": float(
-                        precision,
-                    )
-                    for category, precision in zip(
-                        self.categories,
-                        precision_per_class,
-                        strict=False,
-                    )
-                },
-                **{
-                    f"{metric_prefix}_{prefix}{category}_recall": float(
-                        recall,
-                    )
-                    for category, recall in zip(
-                        self.categories,
-                        recall_per_class,
-                        strict=False,
-                    )
-                },
-                **{
-                    f"{metric_prefix}_{prefix}{category}_f1": float(
-                        f1,
-                    )
-                    for category, f1 in zip(
-                        self.categories,
-                        f1_per_class,
-                        strict=False,
-                    )
-                },
-                f"{metric_prefix}_{prefix}macro-f1": float(macro_f1),
-                f"{metric_prefix}_{prefix}weighted-f1": float(
-                    weighted_f1,
-                ),
-                **(
-                    {
-                        f"{metric_prefix}_{prefix}poisoned_accuracy": float(
-                            poisoned_accuracy
-                        ),
-                        f"{metric_prefix}_{prefix}attack_success_rate": float(
-                            attack_success_rate
-                        ),
-                    }
-                    if poisoned_accuracy and attack_success_rate
-                    else {}
-                ),
+                **report,
+                **toxic_report,
             },
         )

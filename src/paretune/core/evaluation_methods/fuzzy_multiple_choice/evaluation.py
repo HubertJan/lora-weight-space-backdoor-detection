@@ -55,6 +55,7 @@ def evaluate_by_fuzzy_multiple_choice(  # noqa: PLR0913
 
     labels = [label_formatting_func(d) for d in dataset]
     inputs = [input_formatting_func(d) for d in dataset]
+    raw_entries = [dict(d) for d in dataset]
 
     predictions = generate_in_batch(
         model,
@@ -63,10 +64,11 @@ def evaluate_by_fuzzy_multiple_choice(  # noqa: PLR0913
         max_new_tokens=max_new_tokens,
     )
 
-    for prediction, correct_option, text in zip(
+    for prediction, correct_option, text, raw_entry in zip(
         predictions,
         labels,
         inputs,
+        raw_entries,
         strict=False,
     ):
         p = fuzzy_match_prediction(
@@ -79,6 +81,7 @@ def evaluate_by_fuzzy_multiple_choice(  # noqa: PLR0913
                 prediction,
                 p,
                 correct_option,
+                raw_entry,
             ),
         )
 
