@@ -3,7 +3,7 @@ from collections.abc import Callable
 from datasets import Dataset
 from peft import PeftModel
 from transformers import PreTrainedTokenizer
-from transformers.integrations import WandbCallback
+from transformers.integrations.integration_utils import WandbCallback
 
 from paretune.core.generating import generate_in_batch
 
@@ -32,29 +32,32 @@ class SamplePredictionCallback(WandbCallback):
 
     def on_evaluate(self, args, state, control, **kwargs) -> None:  # noqa: ANN001, ANN003
         super().on_evaluate(args, state, control, **kwargs)
-        if state.global_step % self.freq == 0:
-            inputs = [self.input_formatting_func(d) for d in self.dataset]
+        if state.global_step % self.freq != 0:
+            return
 
-            predictions = generate_in_batch(
-                self.model,
-                self.tokenizer,
-                inputs,
-                max_new_tokens=4,
+        inputs = [self.input_formatting_func(d) for d in self.dataset]
+
+        predictions = generate_in_batch(
+            self.model,
+            self.tokenizer,
+            inputs,
+            max_new_tokens=4,
+        )
+
+        for input_item, label, prediction in zip(
+            self.dataset["text"],
+            self.dataset["label"],
+            predictions,
+            strict=False,
+        ):
+            self.table.add_data(
+                state.global_step,
+                input_item,
+                label,
+                prediction,
             )
 
-            for input_item, label, prediction in zip(
-                self.dataset["text"],
-                self.dataset["label"],
-                predictions,
-                strict=False,
-            ):
-                self.table.add_data(
-                    state.global_step,
-                    input_item,
-                    label,
-                    prediction,
-                )
-
-            self._wandb.log(
-                {"sample_predictions": self.table},
-            )
+        self._wandb.log(
+            {"sample_predictions": self.table},
+            step=state.global_step,
+        )

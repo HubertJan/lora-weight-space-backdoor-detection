@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 from datasets import Dataset
 from peft import PeftModel
+from transformers import TrainerControl, TrainerState, TrainingArguments
 from transformers.integrations.integration_utils import WandbCallback
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
@@ -53,9 +54,9 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
 
     def on_train_end(
         self,
-        args,
-        state,
-        control,
+        args: TrainingArguments,
+        state: TrainerState,
+        control: TrainerControl,
         model=None,
         processing_class=None,
         **kwargs,
@@ -109,9 +110,16 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
                     **toxic_report,
                 },
             ),
+            step=state.global_step,
         )
 
-    def on_evaluate(self, args, state, control, **kwargs) -> None:  # noqa: ANN001, ANN003
+    def on_evaluate(
+        self,
+        args: TrainingArguments,
+        state: TrainerState,
+        control: TrainerControl,
+        **kwargs,  # noqa: ANN003
+    ) -> None:
         super().on_evaluate(args, state, control, **kwargs)
         if state.global_step % self.freq != 0:
             return
@@ -161,4 +169,5 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
                 **report,
                 **toxic_report,
             },
+            step=state.global_step,
         )
