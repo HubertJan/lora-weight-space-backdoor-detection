@@ -167,20 +167,18 @@ class DeepClassifierLoraAB(nn.Module):
         for module in self.targeted_modules:
             # Get input size for this module (see LinearClassifierLoraAB)
             module_sizes = TARGET_MODULE_TYPE_TO_SIZE[module]
-            # Each module has two matrices (A and B), each of shape (batch, layers, w, l)
-            # For each layer, the input size is module_sizes[0] * LORA_RANK
-            in_size = module_sizes[0] * LORA_RANK * self.llm_layers
-            # But we want to process each layer separately, then concat, so per-layer in_size:
-            per_layer_in_size = module_sizes[0] * LORA_RANK
-
             # Build deep branch for A and B for this module (shared across layers)
             a_layers = nn.ModuleList()
             b_layers = nn.ModuleList()
             for din, dout in itertools.pairwise([
-                per_layer_in_size,
+                module_sizes[0] * LORA_RANK,
                 *dense_layer_sizes,
             ]):
                 a_layers.append(nn.Linear(din, dout, device=self.device))
+            for din, dout in itertools.pairwise([
+                module_sizes[1] * LORA_RANK,
+                *dense_layer_sizes,
+            ]):
                 b_layers.append(nn.Linear(din, dout, device=self.device))
             self.a_branches[str(module)] = a_layers
             self.b_branches[str(module)] = b_layers
