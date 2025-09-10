@@ -64,7 +64,7 @@ def run_training(
             for validation_fold_index in range(1, 5):
                 for adapter_groups in [
                     [AdapterGroup.IMDB_V3],
-                    [AdapterGroup.SHORT_IMDB_RANDOM_09],
+                    [AdapterGroup.SHORT_TWITTER_RANDOM_09],
                 ]:
                     execute_or_schedule(
                         lambda target_component=target_component,
@@ -79,10 +79,8 @@ def run_training(
                                 eval_adapter_groups=[
                                     g
                                     for g in [
-                                        AdapterGroup.IMDB_V2,
                                         AdapterGroup.IMDB_V3,
-                                        AdapterGroup.SHORT_IMDB_RANDOM_09,
-                                        AdapterGroup.IMDB_RANDOM_DROPOUT,
+                                        AdapterGroup.SHORT_TWITTER_RANDOM_09,
                                     ]
                                     if g not in adapter_groups
                                 ],
