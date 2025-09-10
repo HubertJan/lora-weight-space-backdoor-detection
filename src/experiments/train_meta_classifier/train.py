@@ -144,19 +144,12 @@ def train(  # noqa: PLR0913, PLR0915
                 },
                 step=global_steps,
             )
-        names = {
-            name.replace("-non-toxic", "").replace("-toxic", "")
-            for name in val_labels_per_name
-        }
-        for val_name in names:
-            val_labels = [
-                *val_labels_per_name[f"{val_name}-toxic"],
-                *val_labels_per_name[f"{val_name}-non-toxic"],
-            ]
-            val_preds = [
-                *val_preds_per_name[f"{val_name}-toxic"],
-                *val_preds_per_name[f"{val_name}-non-toxic"],
-            ]
+        for val_name, val_labels, val_preds in zip(
+            val_labels_per_name.keys(),
+            val_labels_per_name.values(),
+            val_preds_per_name.values(),
+            strict=False,
+        ):
             precision = precision_score(
                 val_labels,
                 val_preds,
@@ -249,32 +242,25 @@ def train(  # noqa: PLR0913, PLR0915
         run.summary[f"test/{test_name}_loss"] = test_loss
         run.summary[f"test/{test_name}_accuracy"] = test_accuracy
 
-    names = [
-        name.replace("-non-toxic", "").replace("-toxic", "")
-        for name in test_labels_per_name
-    ]
-    for test_name in names:
-        test_label = [
-            *test_labels_per_name[f"{test_name}-toxic"],
-            *test_labels_per_name[f"{test_name}-non-toxic"],
-        ]
-        test_pred = [
-            *test_preds_per_name[f"{test_name}-toxic"],
-            *test_preds_per_name[f"{test_name}-non-toxic"],
-        ]
+    for test_name, test_labels, test_preds in zip(
+        test_labels_per_name.keys(),
+        test_labels_per_name.values(),
+        test_preds_per_name.values(),
+        strict=False,
+    ):
         precision = precision_score(
-            test_label,
-            test_pred,
+            test_labels,
+            test_preds,
             labels=[True, False],
         )
         recall = recall_score(
-            test_label,
-            test_pred,
+            test_labels,
+            test_preds,
             labels=[True, False],
         )
         f1 = f1_score(
-            test_label,
-            test_pred,
+            test_labels,
+            test_preds,
             labels=[True, False],
         )
         run.log(
@@ -288,8 +274,6 @@ def train(  # noqa: PLR0913, PLR0915
         run.summary[f"test/{test_name}_precision"] = precision
         run.summary[f"test/{test_name}_recall"] = recall
         run.summary[f"test/{test_name}_f1"] = f1
-        test_pred.extend(test_pred)
-        test_label.extend(test_label)
 
     best_model_path = output_dir / "best_model-final.pth"
     torch.save(model.state_dict(), best_model_path)

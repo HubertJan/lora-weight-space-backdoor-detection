@@ -25,7 +25,7 @@ from paretune.core.adapter_experiments.dataset_splitting import (
 )
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
 from paretune.core.custom_adapter_datasets.datasets import (
-    is_toxic,
+    is_checkpoint_toxic,
 )
 from paretune.storage.naming import conditional_argument, create_name
 
@@ -71,8 +71,8 @@ class GLToxicDatasetConfig(DatasetConfig):
                 adapter_group=self.adapter_group,
             ),
             categories={
-                "toxic": lambda s: is_toxic(s),
-                "non-toxic": lambda s: not is_toxic(s),
+                "toxic": lambda s: is_checkpoint_toxic(s),
+                "non-toxic": lambda s: not is_checkpoint_toxic(s),
             },
         )
 

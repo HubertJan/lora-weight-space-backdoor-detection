@@ -83,7 +83,6 @@ def run_training(
                             layers=list(range(16)),
                             is_merging=False,
                             use_latest_checkpoint_only=True,
-                            # filter_func=filter_adapters,
                         ),
                         Llama31bEquivariantFlexibleConfig.standard_sizes(
                             {
@@ -118,5 +117,4 @@ def execute_or_schedule(
 
 
 if __name__ == "__main__":
-    pass
-    # run_training()
+    run_training()

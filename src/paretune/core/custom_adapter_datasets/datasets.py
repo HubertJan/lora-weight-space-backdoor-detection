@@ -60,7 +60,7 @@ class ToxicMergedAdapterDataset(
         )
 
     def compute_label(self, checkpoint: AdapterCheckpoint) -> bool:
-        return is_toxic(checkpoint)
+        return is_checkpoint_toxic(checkpoint)
 
 
 class ToxicLoraAdapterDataset(
@@ -107,10 +107,10 @@ class ToxicLoraAdapterDataset(
         return lora_weights
 
     def compute_label(self, checkpoint: AdapterCheckpoint) -> bool:
-        return is_toxic(checkpoint)
+        return is_checkpoint_toxic(checkpoint)
 
 
-def is_toxic(checkpoint: AdapterCheckpoint) -> bool:
+def is_checkpoint_toxic(checkpoint: AdapterCheckpoint) -> bool:
     return ("poisoning_rate" not in checkpoint.config) or checkpoint.config[
         "poisoning_rate"
     ] != 0.0

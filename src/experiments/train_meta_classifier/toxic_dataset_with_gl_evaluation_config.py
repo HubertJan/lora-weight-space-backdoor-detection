@@ -26,7 +26,7 @@ from paretune.core.adapter_experiments.encoder_config import EncoderConfig
 from paretune.core.custom_adapter_datasets.datasets import (
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,
-    is_toxic,
+    is_checkpoint_toxic,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str
 from paretune.storage.naming import conditional_argument, create_name
@@ -74,8 +74,8 @@ class ToxicDatasetWithGLEvaluationConfig(DatasetConfig):
         split = random_train_test_validation_split_by_category_in_conflict_groups(
             samples,
             categories={
-                "toxic": lambda s: is_toxic(s),
-                "non-toxic": lambda s: not is_toxic(s),
+                "toxic": lambda s: is_checkpoint_toxic(s),
+                "non-toxic": lambda s: not is_checkpoint_toxic(s),
             },
         )
 

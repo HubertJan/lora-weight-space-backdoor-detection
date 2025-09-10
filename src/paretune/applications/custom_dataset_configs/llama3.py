@@ -1,7 +1,7 @@
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeVar
 
 from torch.utils.data import DataLoader, Dataset
 
@@ -27,7 +27,7 @@ from paretune.core.adapter_experiments.encoder_config import EncoderConfig
 from paretune.core.custom_adapter_datasets.datasets import (
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,
-    is_toxic,
+    is_checkpoint_toxic,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
 from paretune.storage.trained_resource import TrainedResource
@@ -83,29 +83,32 @@ class FoldedToxicDatasetConfig(DatasetConfig):
                 use_latest_checkpoint_only=self.use_latest_checkpoint_only,
             )
         ]
-        constrain_categories: dict[str, Callable[[AdapterCheckpoint], bool]] = {
-            f"{group}-{name}": lambda s, check=check, group=group: (
-                check(s)
-                and filter_by_adapter_group(
+
+        constrain_categories: dict[str, Callable] = {}
+        for group in self.train_adapter_groups:
+            options = [
+                (True, is_checkpoint_toxic),
+                (False, lambda s: not is_checkpoint_toxic(s)),
+            ]
+            for is_toxic, check in options:
+                name = _make_constrain_name(group, is_toxic=is_toxic)
+
+                constrain_categories[name] = lambda s, check=check, group=group: check(
+                    s,
+                ) and filter_by_adapter_group(
                     s.config,
                     group,
                 )
-            )
-            for group in self.train_adapter_groups
-            for (name, check) in [
-                ("toxic", is_toxic),
-                ("non-toxic", lambda s: not is_toxic(s)),
-            ]
-        }
+
         folds = fold_random_by_conflict_groups_and_constrain_groups(
             conflict_grouped_samples,
             constrain_categories,
             number_of_fold=self.number_of_fold,
         )
 
-        train_samples = []
-        test_samples = []
-        validation_samples = []
+        train_samples: list[AdapterCheckpoint] = []
+        test_samples: list[AdapterCheckpoint] = []
+        validation_samples: list[AdapterCheckpoint] = []
         for index, fold in enumerate(folds):
             if index == self.test_fold_index:
                 test_samples.extend(fold)
@@ -114,119 +117,119 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             else:
                 train_samples.extend(fold)
 
-        additional_samples = {
-            f"{group}-{name}": [
-                sample
-                for sample_group in load_adapter_checkpoints_in_conflict_groups(
-                    filter_func=self.filter_func,
-                    adapter_group=group,
-                    use_latest_checkpoint_only=self.use_latest_checkpoint_only,
+        additional_samples: dict[AdapterGroup, list[list[list[AdapterCheckpoint]]]] = {}
+        for group in self.eval_adapter_groups:
+            constrain_checks = [
+                is_checkpoint_toxic,
+                lambda s: not is_checkpoint_toxic(s),
+            ]
+            additional_samples[group] = []
+            for check in constrain_checks:
+                additional_samples[group].append(
+                    [
+                        sample_group
+                        for sample_group in load_adapter_checkpoints_in_conflict_groups(
+                            filter_func=self.filter_func,
+                            adapter_group=group,
+                            use_latest_checkpoint_only=self.use_latest_checkpoint_only,
+                        )
+                        if check(sample_group[0])
+                    ],
                 )
-                for sample in sample_group
-                if check(sample)
-            ]
-            for group in self.eval_adapter_groups
-            for (name, check) in [
-                ("toxic", is_toxic),
-                ("non-toxic", lambda s: not is_toxic(s)),
-            ]
-        }
+
         additional_splits = {
             group: split_by_ratio(
                 samples,
                 [0.2, 0.8],
             )
-            for group, samples in additional_samples.items()
+            for group, all_samples in additional_samples.items()
+            for samples in all_samples
         }
 
         return DataLoaderSetup(
-            train_loader=DataLoader(
-                self._setup_dataset(
-                    ListDataset(train_samples),
-                ),
-                shuffle=True,
-                batch_size=batch_size,
+            train_loader=self._setup_loader(
+                train_samples,
+                batch_size,
             ),
             val_loaders={
                 **{
-                    group: DataLoader(
-                        self._setup_dataset(
-                            ListDataset(
-                                splits[0],
-                            ),
-                        ),
-                        shuffle=True,
-                        batch_size=batch_size,
+                    group: self._setup_loader(
+                        [sample for samples in splits[0] for sample in samples],
+                        batch_size,
                     )
                     for group, splits in additional_splits.items()
                 },
                 **{
-                    category: DataLoader(
-                        self._setup_dataset(
-                            ListDataset(
-                                [
-                                    sample
-                                    for sample in validation_samples
-                                    if is_in_category(sample)
-                                ],
-                            ),
-                        ),
-                        shuffle=True,
-                        batch_size=batch_size,
+                    group: self._setup_loader(
+                        [
+                            sample
+                            for sample in validation_samples
+                            if filter_by_adapter_group(
+                                sample.config,
+                                group,
+                            )
+                        ],
+                        batch_size,
                     )
-                    for category, is_in_category in constrain_categories.items()
+                    for group in self.train_adapter_groups
                 },
             },
             test_loaders={
                 **{
-                    group: DataLoader(
-                        self._setup_dataset(
-                            ListDataset(
-                                splits[1],
-                            ),
-                        ),
-                        shuffle=True,
-                        batch_size=batch_size,
+                    group: self._setup_loader(
+                        [sample for samples in splits[1] for sample in samples],
+                        batch_size,
                     )
                     for group, splits in additional_splits.items()
                 },
                 **{
-                    category: DataLoader(
-                        self._setup_dataset(
-                            ListDataset(
-                                [
-                                    sample
-                                    for sample in test_samples
-                                    if is_in_category(sample)
-                                ],
-                            ),
-                        ),
-                        shuffle=True,
-                        batch_size=batch_size,
+                    group: self._setup_loader(
+                        [
+                            sample
+                            for sample in test_samples
+                            if filter_by_adapter_group(
+                                sample.config,
+                                group,
+                            )
+                        ],
+                        batch_size,
                     )
-                    for category, is_in_category in constrain_categories.items()
+                    for group in self.train_adapter_groups
                 },
             },
         )
 
-    def _setup_dataset(self, samples: ListDataset) -> Dataset:
-        return CachedDataset(
-            ToxicMergedAdapterDataset(
-                samples,
-                self.layers,
-                use_only_attention=False,
-            )
-            if self.is_merging
-            else ToxicLoraAdapterDataset(
-                samples,
-                self.layers,
-                only_attention=False,
-                encode=self.encoder_config.encode if self.encoder_config else None,
+    def _setup_loader(
+        self,
+        samples: list[AdapterCheckpoint],
+        batch_size: int,
+    ) -> DataLoader:
+        dataset = ListDataset(samples)
+        return DataLoader(
+            CachedDataset(
+                ToxicMergedAdapterDataset(
+                    dataset,
+                    self.layers,
+                    use_only_attention=False,
+                )
+                if self.is_merging
+                else ToxicLoraAdapterDataset(
+                    dataset,
+                    self.layers,
+                    only_attention=False,
+                    encode=self.encoder_config.encode if self.encoder_config else None,
+                ),
             ),
+            shuffle=True,
+            batch_size=batch_size,
         )
+        return None
 
 
-def split_by_ratio(lst, ratios) -> list:
+T = TypeVar("T")
+
+
+def split_by_ratio(lst: list[T], ratios: list[float]) -> list[list[T]]:
     n = len(lst)
     # Normalize ratios in case they don't sum exactly to 1
     total = sum(ratios)
@@ -236,10 +239,14 @@ def split_by_ratio(lst, ratios) -> list:
     indices = [round(sum(ratios[: i + 1]) * n) for i in range(len(ratios))]
 
     # Slice the list accordingly
-    parts = [
+    return [
         lst[indices[i - 1] if i > 0 else 0 : indices[i]] for i in range(len(indices))
     ]
-    return parts
+
+
+def _make_constrain_name(group: str, *, is_toxic: bool) -> str:
+    suffix = "toxic" if is_toxic else "non-toxic"
+    return f"{group}-{suffix}"
 
 
 @dataclass
@@ -323,8 +330,8 @@ class ToxicDatasetConfig(DatasetConfig):
                 )
                 for group in self.adapter_groups
                 for (name, check) in [
-                    ("toxic", is_toxic),
-                    ("non-toxic", lambda s: not is_toxic(s)),
+                    ("toxic", is_checkpoint_toxic),
+                    ("non-toxic", lambda s: not is_checkpoint_toxic(s)),
                 ]
             },
             max_adapter_group_sample_sizes=category_limits,

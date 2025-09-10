@@ -14,7 +14,7 @@ from paretune.core.adapter_experiments.adapter_datasets.file_weights_utils impor
 from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
     LoraType,
 )
-from paretune.core.custom_adapter_datasets.datasets import is_toxic
+from paretune.core.custom_adapter_datasets.datasets import is_checkpoint_toxic
 from paretune.core.utils.cuda import move_to_gpu
 from paretune.core.utils.dict_util import filter_all
 
@@ -56,4 +56,4 @@ class CheckpointLoraAdapterDataset(
         return lora_weights
 
     def compute_label(self, checkpoint: AdapterCheckpoint) -> tuple[str, bool]:
-        return (str(checkpoint.path), is_toxic(checkpoint))
+        return (str(checkpoint.path), is_checkpoint_toxic(checkpoint))
