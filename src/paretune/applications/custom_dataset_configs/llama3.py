@@ -36,8 +36,8 @@ from paretune.storage.trained_resource import TrainedResource
 @dataclass
 class FoldedToxicDatasetConfig(DatasetConfig):
     number_of_fold: int
-    test_fold_index: int
-    validation_fold_index: int
+    test_fold_indices: list[int]
+    validation_fold_indices: list[int]
     train_adapter_groups: list[AdapterGroup]
     eval_adapter_groups: list[AdapterGroup]
     layers: list[int] | None = None
@@ -45,6 +45,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
     is_merging: bool = False
     use_latest_checkpoint_only: bool = False
     filter_func: Callable[[TrainedResource], bool] | None = None
+    seed: int = 42
 
     @property
     def name(self) -> str:
@@ -53,8 +54,9 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             f"_{int_list_to_str(self.layers) if self.layers else '_'}_"
             f"_use-latest-chepo-{'1' if self.use_latest_checkpoint_only else '0'}"
             f"_folds-{self.number_of_fold}"
-            f"_test-fold-index-{self.test_fold_index}"
-            f"_val-fold-index-{self.validation_fold_index}"
+            f"_test-fold-indices-{int_list_to_str(self.test_fold_indices)}"
+            f"_val-fold-indices-{int_list_to_str(self.validation_fold_indices)}"
+            f"_seed_{self.seed}"
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -63,8 +65,8 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             "dataset_layers": self.layers,
             "dataset_lora_format": "merged" if self.is_merging else "lora",
             "number_of_folds": self.number_of_fold,
-            "test_fold_index": self.test_fold_index,
-            "validation_fold_index": self.validation_fold_index,
+            "test_fold_indices": self.test_fold_indices,
+            "validation_fold_indices": self.validation_fold_indices,
             **(
                 {"encoder": self.encoder_config.to_dict()}
                 if self.encoder_config
@@ -104,15 +106,16 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             conflict_grouped_samples,
             constrain_categories,
             number_of_fold=self.number_of_fold,
+            seed=42,
         )
 
         train_samples: list[AdapterCheckpoint] = []
         test_samples: list[AdapterCheckpoint] = []
         validation_samples: list[AdapterCheckpoint] = []
         for index, fold in enumerate(folds):
-            if index == self.test_fold_index:
+            if index in self.test_fold_indices:
                 test_samples.extend(fold)
-            elif index == self.validation_fold_index:
+            elif index in self.validation_fold_indices:
                 validation_samples.extend(fold)
             else:
                 train_samples.extend(fold)
@@ -136,6 +139,8 @@ class FoldedToxicDatasetConfig(DatasetConfig):
                         if check(sample_group[0])
                     ],
                 )
+                for sample_group in additional_samples[group][-1]:
+                    random.Random(self.seed).shuffle(sample_group)  # noqa: S311
 
         additional_splits = {
             group: split_by_ratio(
@@ -223,7 +228,6 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             shuffle=True,
             batch_size=batch_size,
         )
-        return None
 
 
 T = TypeVar("T")

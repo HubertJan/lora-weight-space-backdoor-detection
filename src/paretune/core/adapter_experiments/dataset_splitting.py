@@ -26,6 +26,7 @@ def fold_random_by_conflict_groups_and_constrain_groups(
     conflict_grouped_samples: list[list[T]],
     constrain_categories: dict[str, Callable[[T], bool]],
     number_of_fold: int,
+    seed: int = 42,
 ) -> list[list[T]]:
     grouped_samples_per_constrain_category: dict[str, list[list[T]]] = {
         category: [] for category in constrain_categories
@@ -40,7 +41,11 @@ def fold_random_by_conflict_groups_and_constrain_groups(
 
     fold_parts_per_constrain_category: dict[str, list[list[list[T]]]] = {}
     for category, grouped_samples in grouped_samples_per_constrain_category.items():
-        fold_parts = split_random(grouped_samples, number_of_fold)
+        fold_parts = split_random(
+            grouped_samples,
+            number_of_fold,
+            gen=torch.Generator().manual_seed(seed),
+        )
         fold_parts_per_constrain_category[category] = fold_parts
 
     folds: list[list[T]] = [[] for _ in range(number_of_fold)]
@@ -56,7 +61,7 @@ def split_random(
     items: list[T],
     splits: int,
     margin: float = 0.05,
-    seed: int | None = None,
+    gen: torch.Generator | None = None,
 ) -> list[list[T]]:
     if splits <= 0:
         raise ValueError("Number of splits must be positive.")
@@ -65,9 +70,9 @@ def split_random(
     if n == 0:
         return [[] for _ in range(splits)]
 
-    gen = torch.Generator()
-    if seed is not None:
-        gen.manual_seed(seed)
+    if gen is None:
+        gen = torch.Generator()
+        gen.manual_seed(42)
 
     indices = torch.randperm(n, generator=gen)
     shuffled = [items[i] for i in indices]
@@ -97,7 +102,8 @@ def split_random(
 def random_train_test_validation_split_by_category_in_conflict_groups(
     all_samples_in_conflict_groups: list[list[T]],
     categories: dict[str, Callable[[T], bool]],
-    max_adapter_group_sample_sizes: dict[str, int | None] | None,
+    max_adapter_group_sample_sizes: dict[str, int | None] | None = None,
+    seed: int = 42,
 ) -> TrainTestValidationSplit[T]:
     max_adapter_group_sample_sizes = (
         max_adapter_group_sample_sizes if max_adapter_group_sample_sizes else {}
@@ -124,7 +130,7 @@ def random_train_test_validation_split_by_category_in_conflict_groups(
         category_with_split_unfolded_samples[category] = torch.utils.data.random_split(
             ListDataset(samples),
             [0.8, 0.1, 0.1],
-            torch.Generator().manual_seed(42),
+            torch.Generator().manual_seed(seed),
         )
         for i, subset in enumerate(category_with_split_unfolded_samples[category]):
             category_with_split_samples[category].append(
@@ -137,7 +143,7 @@ def random_train_test_validation_split_by_category_in_conflict_groups(
             category_with_split_samples[category][0] = random_subset(
                 category_with_split_samples[category][0].data,  # type: ignore
                 train_size_limit,
-                torch.Generator().manual_seed(42),
+                torch.Generator().manual_seed(seed),
             )
 
     return TrainTestValidationSplit(
@@ -151,7 +157,7 @@ def random_train_test_validation_split_by_category_in_conflict_groups(
     )
 
 
-def random_subset(dataset, size: int, generator=None):
+def random_subset(dataset, size: int, generator: torch.Generator):
     if size > len(dataset):
         msg = f"Requested subset size {size} exceeds dataset size {len(dataset)}."
         raise ValueError(
