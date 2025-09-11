@@ -42,6 +42,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
     validation_fold_indices: list[int]
     train_adapter_groups: list[AdapterGroup]
     eval_adapter_groups: list[AdapterGroup]
+    train_fold_indices: list[int] | None = None
     eval_gl_matrix_transformations: set[InvertableMatrix] | None = None
     layers: list[int] | None = None
     encoder_config: EncoderConfig | None = None
@@ -70,6 +71,25 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             "number_of_folds": self.number_of_fold,
             "test_fold_indices": self.test_fold_indices,
             "validation_fold_indices": self.validation_fold_indices,
+            "train_fold_indicies": (
+                self.train_fold_indices
+                if self.train_fold_indices
+                else [
+                    i
+                    for i in range(self.number_of_fold)
+                    if i not in self.validation_fold_indices
+                    and i not in self.test_fold_indices
+                ]
+            ),
+            "number_of_train_folds": (
+                len(self.train_fold_indices)
+                if self.train_fold_indices
+                else (
+                    self.number_of_fold
+                    - len(self.validation_fold_indices)
+                    - len(self.test_fold_indices)
+                )
+            ),
             "eval_gl_matrix_transformations": self.eval_gl_matrix_transformations
             if self.eval_gl_matrix_transformations
             else [],
@@ -116,7 +136,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
                 test_samples.extend(fold)
             elif index in self.validation_fold_indices:
                 validation_samples.extend(fold)
-            else:
+            elif not self.train_fold_indices or index in self.train_fold_indices:
                 train_samples.extend(fold)
         additional_samples: dict[AdapterGroup, list[list[list[AdapterCheckpoint]]]] = {}
         for group in self.eval_adapter_groups:
