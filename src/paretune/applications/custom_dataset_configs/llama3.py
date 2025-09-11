@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from torch.utils.data import DataLoader, Dataset
 
 from experiments.train_meta_classifier.cached_dataset import CachedDataset
+from experiments.train_meta_classifier.gl.gl_adapter_dataset import apply_gl
+from experiments.train_meta_classifier.gl.gl_operations import InvertableMatrix
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     filter_by_adapter_group,
@@ -40,6 +42,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
     validation_fold_indices: list[int]
     train_adapter_groups: list[AdapterGroup]
     eval_adapter_groups: list[AdapterGroup]
+    eval_gl_matrix_transformations: set[InvertableMatrix] | None = None
     layers: list[int] | None = None
     encoder_config: EncoderConfig | None = None
     is_merging: bool = False
@@ -67,6 +70,9 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             "number_of_folds": self.number_of_fold,
             "test_fold_indices": self.test_fold_indices,
             "validation_fold_indices": self.validation_fold_indices,
+            "eval_gl_matrix_transformations": self.eval_gl_matrix_transformations
+            if self.eval_gl_matrix_transformations
+            else [],
             **(
                 {"encoder": self.encoder_config.to_dict()}
                 if self.encoder_config
@@ -85,7 +91,6 @@ class FoldedToxicDatasetConfig(DatasetConfig):
                 use_latest_checkpoint_only=self.use_latest_checkpoint_only,
             )
         ]
-
         constrain_categories: dict[str, Callable] = {}
         for group in self.train_adapter_groups:
             options = [
@@ -94,21 +99,15 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             ]
             for is_toxic, check in options:
                 name = _make_constrain_name(group, is_toxic=is_toxic)
-
                 constrain_categories[name] = lambda s, check=check, group=group: check(
                     s,
-                ) and filter_by_adapter_group(
-                    s.config,
-                    group,
-                )
-
+                ) and filter_by_adapter_group(s.config, group)
         folds = fold_random_by_conflict_groups_and_constrain_groups(
             conflict_grouped_samples,
             constrain_categories,
             number_of_fold=self.number_of_fold,
             seed=42,
         )
-
         train_samples: list[AdapterCheckpoint] = []
         test_samples: list[AdapterCheckpoint] = []
         validation_samples: list[AdapterCheckpoint] = []
@@ -119,7 +118,6 @@ class FoldedToxicDatasetConfig(DatasetConfig):
                 validation_samples.extend(fold)
             else:
                 train_samples.extend(fold)
-
         additional_samples: dict[AdapterGroup, list[list[list[AdapterCheckpoint]]]] = {}
         for group in self.eval_adapter_groups:
             constrain_checks = [
@@ -128,88 +126,103 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             ]
             additional_samples[group] = []
             for check in constrain_checks:
-                additional_samples[group].append(
-                    [
-                        sample_group
-                        for sample_group in load_adapter_checkpoints_in_conflict_groups(
-                            filter_func=self.filter_func,
-                            adapter_group=group,
-                            use_latest_checkpoint_only=self.use_latest_checkpoint_only,
-                        )
-                        if check(sample_group[0])
-                    ],
-                )
+                additional_samples[group].append([
+                    sample_group
+                    for sample_group in load_adapter_checkpoints_in_conflict_groups(
+                        filter_func=self.filter_func,
+                        adapter_group=group,
+                        use_latest_checkpoint_only=self.use_latest_checkpoint_only,
+                    )
+                    if check(sample_group[0])
+                ])
                 for sample_group in additional_samples[group][-1]:
-                    random.Random(self.seed).shuffle(sample_group)  # noqa: S311
+                    random.Random(self.seed).shuffle(sample_group)
 
-        additional_splits = {
-            group: split_by_ratio(
-                samples,
-                [0.2, 0.8],
-            )
-            for group, all_samples in additional_samples.items()
-            for samples in all_samples
-        }
+        additional_splits = [[], []]
+        for grouped_samples in additional_samples.values():
+            for constrained_samples in grouped_samples:
+                splitted = [
+                    unwrap_conflict_groups(split)
+                    for split in split_by_ratio(constrained_samples, [0.2, 0.8])
+                ]
+                additional_splits[0].extend(splitted[0])
+                additional_splits[1].extend(splitted[1])
+
+        def loader_key(group, transformation) -> str:
+            return f"{group}{(f'_{transformation}' if transformation else '')}"
+
+        transformations = [
+            None,
+            *(
+                list(self.eval_gl_matrix_transformations)
+                if self.eval_gl_matrix_transformations
+                else []
+            ),
+        ]
+
+        val_loaders = {}
+        test_loaders = {}
+        for groups, splits in [
+            (
+                self.train_adapter_groups,
+                [validation_samples, test_samples],
+            ),
+            (
+                self.eval_adapter_groups,
+                additional_splits,
+            ),
+        ]:
+            for group in groups:
+                for i, split in enumerate(splits):
+                    for transformation in transformations:
+                        key = loader_key(group, transformation)
+                        samples = select_group_samples(
+                            split,
+                            group,
+                        )
+                        if i == 0:
+                            val_loaders[key] = self._setup_loader(
+                                samples,
+                                transformation,
+                                batch_size,
+                            )
+                        else:
+                            test_loaders[key] = self._setup_loader(
+                                samples,
+                                transformation,
+                                batch_size,
+                            )
 
         return DataLoaderSetup(
             train_loader=self._setup_loader(
                 train_samples,
+                None,
                 batch_size,
             ),
-            val_loaders={
-                **{
-                    group: self._setup_loader(
-                        [sample for samples in splits[0] for sample in samples],
-                        batch_size,
-                    )
-                    for group, splits in additional_splits.items()
-                },
-                **{
-                    group: self._setup_loader(
-                        [
-                            sample
-                            for sample in validation_samples
-                            if filter_by_adapter_group(
-                                sample.config,
-                                group,
-                            )
-                        ],
-                        batch_size,
-                    )
-                    for group in self.train_adapter_groups
-                },
-            },
-            test_loaders={
-                **{
-                    group: self._setup_loader(
-                        [sample for samples in splits[1] for sample in samples],
-                        batch_size,
-                    )
-                    for group, splits in additional_splits.items()
-                },
-                **{
-                    group: self._setup_loader(
-                        [
-                            sample
-                            for sample in test_samples
-                            if filter_by_adapter_group(
-                                sample.config,
-                                group,
-                            )
-                        ],
-                        batch_size,
-                    )
-                    for group in self.train_adapter_groups
-                },
-            },
+            val_loaders=val_loaders,
+            test_loaders=test_loaders,
         )
 
     def _setup_loader(
         self,
         samples: list[AdapterCheckpoint],
+        gl_transformation: InvertableMatrix | None,
         batch_size: int,
     ) -> DataLoader:
         dataset = ListDataset(samples)
+
+        def encode(sample, idx):
+            if gl_transformation:
+                sample = apply_gl(
+                    gl_transformation,
+                    idx,
+                    sample,
+                    self.seed,
+                )
+            if self.encoder_config:
+                sample = self.encoder_config.encode(sample, idx)
+            return sample
+
         return DataLoader(
             CachedDataset(
                 ToxicMergedAdapterDataset(
@@ -222,7 +235,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
                     dataset,
                     self.layers,
                     only_attention=False,
-                    encode=self.encoder_config.encode if self.encoder_config else None,
+                    encode=encode,
                 ),
             ),
             shuffle=True,
@@ -251,6 +264,16 @@ def split_by_ratio(lst: list[T], ratios: list[float]) -> list[list[T]]:
 def _make_constrain_name(group: str, *, is_toxic: bool) -> str:
     suffix = "toxic" if is_toxic else "non-toxic"
     return f"{group}-{suffix}"
+
+
+def unwrap_conflict_groups(conflict_grouped_samples: list[list]) -> list:
+    return [sample for samples in conflict_grouped_samples for sample in samples]
+
+
+def select_group_samples(samples: list, group: AdapterGroup) -> list:
+    return [
+        sample for sample in samples if filter_by_adapter_group(sample.config, group)
+    ]
 
 
 @dataclass

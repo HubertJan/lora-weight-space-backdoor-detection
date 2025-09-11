@@ -3,6 +3,7 @@ from contextlib import nullcontext
 
 import submitit
 
+from experiments.train_meta_classifier.gl.gl_operations import InvertableMatrix
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
 from experiments.train_meta_classifier.scripts.baselines.config import SEEDS
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
@@ -11,7 +12,6 @@ from paretune.applications.custom_dataset_configs.llama3 import (
 )
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
-    LinearLlama31bLoraABConfig,
     Llama31bDeepFlexibleConfig,
     Llama31bEquivariantFlexibleConfig,
     count_total_parameters,
@@ -56,63 +56,15 @@ def run_training(
 
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS:
-            for validation_fold_index in range(2, 10):
-                for adapter_groups in [
-                    [AdapterGroup.SHORT_TWITTER_RANDOM_09],
-                ]:
-                    for i in range(4):
-                        match i:
-                            case 0:
-                                model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
-                                    llm_layer_count=16,
-                                )
-                            case 1:
-                                model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
-                                    llm_layer_count=16,
-                                )
-                            case 2:
-                                dense_layer_sizes, head_layer_sizes = (
-                                    calculate_equivalent_layer_sizes_for_deep_classifier(
-                                        16,
-                                    )
-                                )
-                                model_config = Llama31bDeepFlexibleConfig(
-                                    dense_layer_sizes,
-                                    head_layer_sizes,
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    llm_layer_count=16,
-                                )
-                            case _:
-                                dense_layer_sizes, head_layer_sizes = (
-                                    calculate_equivalent_layer_sizes_for_deep_classifier(
-                                        16,
-                                    )
-                                )
-                                model_config = LinearLlama31bLoraABConfig(
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    llm_layer_count=16,
-                                )
-
+            for matrix in list(InvertableMatrix):
+                for validation_fold_index in range(2, 10):
+                    for adapter_groups in [
+                        [AdapterGroup.SHORT_TWITTER_RANDOM_09],
+                    ]:
                         execute_or_schedule(
-                            lambda model_config=model_config,
-                            validation_fold_index=validation_fold_index,
+                            lambda validation_fold_index=validation_fold_index,
                             seed=seed,
+                            matrix=matrix,
                             adapter_groups=adapter_groups: train_meta_classifier(
                                 experiment_group,
                                 FoldedToxicDatasetConfig(
@@ -128,12 +80,20 @@ def run_training(
                                         ]
                                         if g not in adapter_groups
                                     ],
+                                    eval_gl_matrix_transformations={matrix},
                                     layers=list(range(16)),
                                     is_merging=False,
                                     use_latest_checkpoint_only=True,
                                     seed=seed,
                                 ),
-                                model_config,
+                                Llama31bEquivariantFlexibleConfig.standard_sizes(
+                                    {
+                                        *ALL_ATTENTION_MODULE_TYPES,
+                                        *ALL_MLP_MODULE_TYPES,
+                                    },
+                                    equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
+                                    llm_layer_count=16,
+                                ),
                             ),
                             jobs,
                             executor,
@@ -183,5 +143,4 @@ def compare_weight_counts():
 
 
 if __name__ == "__main__":
-    pass
-    ##run_training()
+    run_training()

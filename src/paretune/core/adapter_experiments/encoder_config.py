@@ -7,4 +7,4 @@ class EncoderConfig(ABC):
     def to_dict(self) -> dict: ...
 
     @abstractmethod
-    def encode(self, sample: Any) -> Any: ...  # noqa: ANN401
+    def encode(self, sample: Any, idx: int) -> Any: ...  # noqa: ANN401

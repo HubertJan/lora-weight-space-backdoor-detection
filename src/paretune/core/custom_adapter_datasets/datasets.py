@@ -71,7 +71,7 @@ class ToxicLoraAdapterDataset(
         samples: ListDataset[AdapterCheckpoint],
         layers: list[int] | None = None,
         encode: Callable[
-            [dict[str, dict[LoraType, torch.Tensor]]],
+            [dict[str, dict[LoraType, torch.Tensor]], int],
             Any,
         ]
         | None = None,
@@ -86,7 +86,7 @@ class ToxicLoraAdapterDataset(
     def transform_weights(
         self,
         weights: dict[str, torch.Tensor],
-        _: int,
+        idx: int,
     ) -> Any:  # noqa: ANN401
         if self.use_only_attention:
             weights = filter_attention_projection_layers(
@@ -103,7 +103,7 @@ class ToxicLoraAdapterDataset(
             self.layers if self.layers else list(range(16)),
         )
         if self.encode:
-            lora_weights = self.encode(lora_weights)
+            lora_weights = self.encode(lora_weights, idx)
         return lora_weights
 
     def compute_label(self, checkpoint: AdapterCheckpoint) -> bool:
