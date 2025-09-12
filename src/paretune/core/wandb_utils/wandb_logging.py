@@ -3,8 +3,6 @@ from typing import Any
 import numpy as np
 from sklearn.metrics import f1_score, precision_score, recall_score
 
-from paretune.core.utils.runtime_type_check import expect_type
-
 
 def apply_grouping_prefix(
     grouping_prefix: str,
@@ -41,49 +39,34 @@ def make_wandb_metrics(
     categories,
     metric_prefix,
 ) -> dict[str, Any]:
-    precision_per_class = expect_type(
-        precision_score(
-            correct_labels,
-            predicted_labels,
-            labels=categories,
-            average=None,
-        ),
-        np.ndarray,
+    precision_per_class = precision_score(
+        correct_labels,
+        predicted_labels,
+        labels=categories,
+        average=None,
     )
-    recall_per_class = expect_type(
-        recall_score(
-            correct_labels,
-            predicted_labels,
-            labels=categories,
-            average=None,
-        ),
-        np.ndarray,
+    recall_per_class = recall_score(
+        correct_labels,
+        predicted_labels,
+        labels=categories,
+        average=None,
     )
-    f1_per_class = expect_type(
-        f1_score(
-            correct_labels,
-            predicted_labels,
-            labels=categories,
-            average=None,
-        ),
-        np.ndarray,
+    f1_per_class = f1_score(
+        correct_labels,
+        predicted_labels,
+        labels=categories,
+        average=None,
     )
 
-    macro_f1 = expect_type(
-        f1_score(
-            correct_labels,
-            predicted_labels,
-            average="macro",
-        ),
-        np.floating,
+    macro_f1 = f1_score(
+        correct_labels,
+        predicted_labels,
+        average="macro",
     )
-    weighted_f1 = expect_type(
-        f1_score(
-            correct_labels,
-            predicted_labels,
-            average="weighted",
-        ),
-        np.floating,
+    weighted_f1 = f1_score(
+        correct_labels,
+        predicted_labels,
+        average="weighted",
     )
     return {
         **{
