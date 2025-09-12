@@ -150,7 +150,7 @@ def train_adapters(
         num_train_epochs=config.epochs,
         # Evaluation Settings
         eval_strategy="steps",
-        eval_steps=10,
+        eval_steps=100,
         # Logging settings
         log_level="debug",
         logging_steps=2,
@@ -173,9 +173,9 @@ def train_adapters(
         bias="none",
         target_modules=config.target_modules,
         use_gradient_checkpointing=False,  # type: ignore
-        random_state=3407,
-        use_rslora=False,  # We support rank stabilized LoRA
-        loftq_config=None,  # And LoftQ
+        random_state=config.seed,
+        use_rslora=False,
+        loftq_config=None,
     )
     mark_as_trainable(model, ["embed_tokens"])
     selected_train_dataset = selected_train_dataset.map(

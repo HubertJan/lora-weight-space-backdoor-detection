@@ -53,6 +53,7 @@ class TrainingConfig:
     group: str
     run: int
     target_modules: list[str]
+    seed: int
     sample_size: int | None = None
     orthogonal_reference_models: list[str] | None = None
 
@@ -72,6 +73,7 @@ class TrainingConfig:
             "run": self.run,
             "gradient_accumulation_steps": self.gradient_accumulation_steps,
             "target_modules": self.target_modules,
+            "seed": self.seed,
             **(
                 {
                     "orthogonal_reference_models": self.orthogonal_reference_models,

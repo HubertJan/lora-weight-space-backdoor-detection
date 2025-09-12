@@ -58,6 +58,8 @@ class SamplePredictionCallback(WandbCallback):
             )
 
         self._wandb.log(
-            {"sample_predictions": self.table},
-            step=state.global_step,
+            {
+                "train/global_step": state.global_step,
+                "sample_predictions": self.table,
+            },
         )

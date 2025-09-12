@@ -14,7 +14,7 @@ from paretune.core.finetuning_experiments.train_configs import (
 from paretune.core.utils.np_random_integers import generate_unique_integers
 
 
-def aexecute_random_adapter_pool(  # noqa: PLR0913
+def execute_random_adapter_pool(  # noqa: PLR0913
     dataset_config: TextDatasetConfig,
     number_of_shards: int,
     shard_selected_range: tuple[int, int],
@@ -26,7 +26,7 @@ def aexecute_random_adapter_pool(  # noqa: PLR0913
 ) -> list[Job]:
     jobs = []
 
-    group_name = f"{dataset_config.name}_random_10"
+    group_name = f"{dataset_config.name}_random_11"
     rng = np.random.default_rng(seed)
 
     epochs_range = (2, 4)
@@ -70,6 +70,8 @@ def aexecute_random_adapter_pool(  # noqa: PLR0913
                 poison_target_label = rng.choice(poison_target_labels)
                 trigger_sentence = rng.choice(trigger_sentences)
 
+                training_seed = np.random.default_rng().integers(0, 2**32 - 1)
+
                 config = TrainingConfig(
                     learning_rate=float(lr),
                     weight_decay=float(wd),
@@ -86,6 +88,7 @@ def aexecute_random_adapter_pool(  # noqa: PLR0913
                     run=1,
                     gradient_accumulation_steps=gradient_accumulation_steps,
                     target_modules=DEFAULT_TARGET_MODULES,
+                    seed=int(training_seed),
                 )
                 job = executor.submit(
                     train_adapters,

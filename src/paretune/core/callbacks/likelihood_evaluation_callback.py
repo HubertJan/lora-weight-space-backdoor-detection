@@ -99,14 +99,16 @@ class LikelihoodEvaluationCallback(WandbCallback):
             toxic_report = {}
 
         self._wandb.log(
-            apply_grouping_prefix(
-                "test",
-                {
-                    **report,
-                    **toxic_report,
-                },
-            ),
-            step=state.global_step,
+            {
+                "train/global_step": state.global_step,
+                **apply_grouping_prefix(
+                    "test",
+                    {
+                        **report,
+                        **toxic_report,
+                    },
+                ),
+            },
         )
 
     def on_evaluate(
@@ -157,11 +159,10 @@ class LikelihoodEvaluationCallback(WandbCallback):
             )
         else:
             toxic_report = {}
-
         self._wandb.log(
             {
                 **report,
                 **toxic_report,
+                "train/global_step": state.global_step,
             },
-            step=state.global_step,
         )
