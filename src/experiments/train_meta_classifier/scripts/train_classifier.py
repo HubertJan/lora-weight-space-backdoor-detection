@@ -68,7 +68,7 @@ def run_training(
                         experiment_group,
                         FoldedToxicDatasetConfig(
                             number_of_fold=10,
-                            test_fold_indices=0,
+                            test_fold_indices=[0],
                             validation_fold_indices=i,
                             train_adapter_groups=adapter_groups,
                             eval_adapter_groups=[
