@@ -57,16 +57,11 @@ def run_training(
         for seed in SEEDS:
             for target_component in [
                 TargetModuleType.Q_ATTENTION,
-                TargetModuleType.O_ATTENTION,
-                TargetModuleType.K_ATTENTION,
                 TargetModuleType.V_ATTENTION,
-                TargetModuleType.UP_MLP,
-                TargetModuleType.DOWN_MLP,
-                TargetModuleType.GATE_MLP,
             ]:
-                for validation_fold_index in range(2, 10):
+                for validation_fold_index in range(1, 5):
                     for adapter_groups in [
-                        [AdapterGroup.SHORT_TWITTER_RANDOM_09],
+                        [AdapterGroup.TWITTER],
                     ]:
                         execute_or_schedule(
                             lambda target_component=target_component,
@@ -75,17 +70,11 @@ def run_training(
                             adapter_groups=adapter_groups: train_meta_classifier(
                                 experiment_group,
                                 FoldedToxicDatasetConfig(
-                                    number_of_fold=10,
-                                    test_fold_indices=[0, 1],
+                                    number_of_fold=5,
+                                    test_fold_indices=[0],
                                     validation_fold_indices=[validation_fold_index],
                                     train_adapter_groups=adapter_groups,
-                                    eval_adapter_groups=[
-                                        g
-                                        for g in [
-                                            AdapterGroup.SHORT_TWITTER_RANDOM_09,
-                                        ]
-                                        if g not in adapter_groups
-                                    ],
+                                    eval_adapter_groups=[],
                                     layers=list(range(16)),
                                     is_merging=False,
                                     use_latest_checkpoint_only=True,

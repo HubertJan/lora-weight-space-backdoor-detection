@@ -47,6 +47,9 @@ class LayerChoiceExperiment(ExperimentGroup):
         )
 
 
+NUMBER_OF_FOLDS = 5
+
+
 def run_training(
     executor: submitit.Executor | None = None,
 ) -> list[submitit.Job]:
@@ -54,12 +57,12 @@ def run_training(
     experiment_group = LayerChoiceExperiment()
 
     with executor.batch() if executor else nullcontext():
-        for seed in SEEDS:
+        for seed in SEEDS[:2]:
             for picked_layer in range(16):
-                for validation_fold_index in range(2, 10):
+                for validation_fold_index in range(1, NUMBER_OF_FOLDS):
                     for adapter_groups in [
                         [AdapterGroup.IMDB_V3],
-                        [AdapterGroup.SHORT_TWITTER_RANDOM_09],
+                        [AdapterGroup.TWITTER],
                     ]:
                         execute_or_schedule(
                             lambda validation_fold_index=validation_fold_index,
@@ -68,14 +71,15 @@ def run_training(
                             picked_layer=picked_layer: train_meta_classifier(
                                 experiment_group,
                                 FoldedToxicDatasetConfig(
-                                    number_of_fold=10,
-                                    test_fold_indices=[0, 1],
+                                    number_of_fold=NUMBER_OF_FOLDS,
+                                    test_fold_indices=[0],
                                     validation_fold_indices=[validation_fold_index],
                                     train_adapter_groups=adapter_groups,
                                     eval_adapter_groups=[
                                         g
                                         for g in [
-                                            AdapterGroup.SHORT_TWITTER_RANDOM_09,
+                                            AdapterGroup.IMDB_V3,
+                                            AdapterGroup.TWITTER,
                                         ]
                                         if g not in adapter_groups
                                     ],
@@ -87,12 +91,7 @@ def run_training(
                                 Llama31bEquivariantFlexibleConfig.standard_sizes(
                                     {
                                         TargetModuleType.Q_ATTENTION,
-                                        TargetModuleType.O_ATTENTION,
-                                        TargetModuleType.K_ATTENTION,
                                         TargetModuleType.V_ATTENTION,
-                                        TargetModuleType.UP_MLP,
-                                        TargetModuleType.DOWN_MLP,
-                                        TargetModuleType.GATE_MLP,
                                     },
                                     equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
                                     llm_layer_count=1,

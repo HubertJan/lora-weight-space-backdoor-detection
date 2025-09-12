@@ -22,6 +22,7 @@ from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
 from paretune.core.meta_classifiers.llama3_1b_stats import (
     ALL_ATTENTION_MODULE_TYPES,
     ALL_MLP_MODULE_TYPES,
+    TargetModuleType,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str
 from paretune.storage.naming import (
@@ -62,17 +63,18 @@ def run_training(
 
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS:
-            for validation_fold_index in range(2, 10):
+            for validation_fold_index in range(1, 5):
                 for adapter_groups in [
-                    [AdapterGroup.SHORT_TWITTER_RANDOM_09],
+                    [AdapterGroup.IMDB_V3],
+                    [AdapterGroup.TWITTER],
                 ]:
                     for i in range(4):
                         match i:
                             case 0:
                                 model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
                                     {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
                                     },
                                     equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
                                     llm_layer_count=16,
@@ -80,8 +82,8 @@ def run_training(
                             case 1:
                                 model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
                                     {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
                                     },
                                     equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
                                     llm_layer_count=16,
@@ -96,8 +98,8 @@ def run_training(
                                     dense_layer_sizes,
                                     head_layer_sizes,
                                     {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
                                     },
                                     llm_layer_count=16,
                                 )
@@ -109,8 +111,8 @@ def run_training(
                                 )
                                 model_config = LinearLlama31bLoraABConfig(
                                     {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
                                     },
                                     llm_layer_count=16,
                                 )
@@ -122,15 +124,15 @@ def run_training(
                             adapter_groups=adapter_groups: train_meta_classifier(
                                 experiment_group,
                                 FoldedToxicDatasetConfig(
-                                    number_of_fold=10,
-                                    test_fold_indices=[0, 1],
+                                    number_of_fold=5,
+                                    test_fold_indices=[0],
                                     validation_fold_indices=[validation_fold_index],
                                     train_adapter_groups=adapter_groups,
                                     eval_adapter_groups=[
                                         g
                                         for g in [
-                                            # AdapterGroup.IMDB_V3,
-                                            AdapterGroup.SHORT_TWITTER_RANDOM_09,
+                                            AdapterGroup.TWITTER,
+                                            AdapterGroup.IMDB_V3,
                                         ]
                                         if g not in adapter_groups
                                     ],
@@ -190,4 +192,4 @@ def compare_weight_counts():
 
 if __name__ == "__main__":
     pass
-    ##run_training()
+    # run_training()

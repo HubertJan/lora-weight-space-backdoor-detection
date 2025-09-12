@@ -1,3 +1,4 @@
+import random
 from collections.abc import Callable
 from contextlib import nullcontext
 from itertools import combinations
@@ -45,7 +46,7 @@ class DatasetSizeExperiment(ExperimentGroup):
                 self.group_name,
                 config["model"]["name"],
                 config["dataset"]["adapter_groups"][0],
-                config["dataset"]["number_of_train_folds"],
+                f"num-folds-{config['dataset']['number_of_train_folds']}",
                 f"val-{int_list_to_str(config['dataset']['validation_fold_indices'])}",
                 *(
                     [f"activ-{config['model']['equivariant_layers_activation']}"]
@@ -56,6 +57,9 @@ class DatasetSizeExperiment(ExperimentGroup):
         )
 
 
+NUMBER_OF_FOLDS = 5
+
+
 def run_training(
     executor: submitit.Executor | None = None,
 ) -> list[submitit.Job]:
@@ -64,14 +68,25 @@ def run_training(
 
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS[:2]:
-            for validation_fold_index in range(2, 10):
-                for train_fold_count in range(1, 8):
-                    for train_fold_indices in combinations(
-                        [i for i in range(2, 10, 2) if i != validation_fold_index],
-                        train_fold_count,
+            for validation_fold_index in range(1, NUMBER_OF_FOLDS):
+                for train_fold_count in [1, 2, 3]:
+                    all_combos = list(
+                        combinations(
+                            [
+                                i
+                                for i in range(1, NUMBER_OF_FOLDS)
+                                if i != validation_fold_index
+                            ],
+                            train_fold_count,
+                        ),
+                    )
+                    for train_fold_indices in random.Random(42).sample(
+                        all_combos,
+                        min(3, len(all_combos)),
                     ):
                         for adapter_groups in [
                             [AdapterGroup.SHORT_TWITTER_RANDOM_09],
+                            [AdapterGroup.IMDB_RANDOM_10],
                         ]:
                             for i in range(3):
                                 match i:
@@ -121,8 +136,8 @@ def run_training(
                                     adapter_groups=adapter_groups: train_meta_classifier(
                                         experiment_group,
                                         FoldedToxicDatasetConfig(
-                                            number_of_fold=10,
-                                            test_fold_indices=[0, 1],
+                                            number_of_fold=NUMBER_OF_FOLDS,
+                                            test_fold_indices=[0],
                                             validation_fold_indices=[
                                                 validation_fold_index,
                                             ],
@@ -130,7 +145,7 @@ def run_training(
                                             eval_adapter_groups=[
                                                 g
                                                 for g in [
-                                                    # AdapterGroup.IMDB_V3,
+                                                    AdapterGroup.IMDB_RANDOM_10,
                                                     AdapterGroup.SHORT_TWITTER_RANDOM_09,
                                                 ]
                                                 if g not in adapter_groups
@@ -192,4 +207,4 @@ def compare_weight_counts():
 
 if __name__ == "__main__":
     pass
-    ##run_training()
+    # run_training()

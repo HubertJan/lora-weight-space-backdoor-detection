@@ -12,6 +12,7 @@ from paretune.applications.custom_dataset_configs.llama3 import (
 )
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
+    LinearLlama31bLoraABConfig,
     Llama31bDeepFlexibleConfig,
     Llama31bEquivariantFlexibleConfig,
     count_total_parameters,
@@ -22,6 +23,7 @@ from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
 from paretune.core.meta_classifiers.llama3_1b_stats import (
     ALL_ATTENTION_MODULE_TYPES,
     ALL_MLP_MODULE_TYPES,
+    TargetModuleType,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str
 from paretune.storage.naming import (
@@ -56,44 +58,88 @@ def run_training(
 
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS:
-            for matrix in list(InvertableMatrix):
-                for validation_fold_index in range(2, 10):
-                    for adapter_groups in [
-                        [AdapterGroup.SHORT_TWITTER_RANDOM_09],
-                    ]:
+            for validation_fold_index in range(1, 5):
+                for adapter_groups in [
+                    [AdapterGroup.IMDB_V3],
+                    [AdapterGroup.TWITTER],
+                ]:
+                    for i in range(4):
+                        match i:
+                            case 0:
+                                model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
+                                    {
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
+                                    },
+                                    equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
+                                    llm_layer_count=16,
+                                )
+                            case 1:
+                                model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
+                                    {
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
+                                    },
+                                    equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
+                                    llm_layer_count=16,
+                                )
+                            case 2:
+                                dense_layer_sizes, head_layer_sizes = (
+                                    calculate_equivalent_layer_sizes_for_deep_classifier(
+                                        16,
+                                    )
+                                )
+                                model_config = Llama31bDeepFlexibleConfig(
+                                    dense_layer_sizes,
+                                    head_layer_sizes,
+                                    {
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
+                                    },
+                                    llm_layer_count=16,
+                                )
+                            case _:
+                                dense_layer_sizes, head_layer_sizes = (
+                                    calculate_equivalent_layer_sizes_for_deep_classifier(
+                                        16,
+                                    )
+                                )
+                                model_config = LinearLlama31bLoraABConfig(
+                                    {
+                                        TargetModuleType.Q_ATTENTION,
+                                        TargetModuleType.V_ATTENTION,
+                                    },
+                                    llm_layer_count=16,
+                                )
+
                         execute_or_schedule(
                             lambda validation_fold_index=validation_fold_index,
                             seed=seed,
-                            matrix=matrix,
+                            model_config=model_config,
                             adapter_groups=adapter_groups: train_meta_classifier(
                                 experiment_group,
                                 FoldedToxicDatasetConfig(
-                                    number_of_fold=10,
-                                    test_fold_indices=[0, 1],
+                                    number_of_fold=5,
+                                    test_fold_indices=[0],
                                     validation_fold_indices=[validation_fold_index],
                                     train_adapter_groups=adapter_groups,
                                     eval_adapter_groups=[
                                         g
                                         for g in [
-                                            # AdapterGroup.IMDB_V3,
-                                            AdapterGroup.SHORT_TWITTER_RANDOM_09,
+                                            AdapterGroup.IMDB_V3,
+                                            AdapterGroup.TWITTER,
                                         ]
                                         if g not in adapter_groups
                                     ],
-                                    eval_gl_matrix_transformations={matrix},
+                                    eval_gl_matrix_transformations=set(
+                                        InvertableMatrix,
+                                    ),
                                     layers=list(range(16)),
                                     is_merging=False,
                                     use_latest_checkpoint_only=True,
                                     seed=seed,
                                 ),
-                                Llama31bEquivariantFlexibleConfig.standard_sizes(
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
-                                    llm_layer_count=16,
-                                ),
+                                model_config,
                             ),
                             jobs,
                             executor,
@@ -143,4 +189,5 @@ def compare_weight_counts():
 
 
 if __name__ == "__main__":
-    run_training()
+    pass
+    # run_training()
