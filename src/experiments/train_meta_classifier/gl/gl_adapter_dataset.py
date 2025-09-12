@@ -5,13 +5,13 @@ from experiments.train_meta_classifier.gl.gl_operations import (
     apply_invertable_matrix_to_lora,
     random_invertable_matrix_pair,
 )
-from experiments.train_meta_classifier.gl.random_per_sample import (
-    per_list_generator,
-)
 from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
     LoraType,
 )
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
+from paretune.core.utils.random_per_sample import (
+    per_list_generator,
+)
 
 
 def apply_gl(

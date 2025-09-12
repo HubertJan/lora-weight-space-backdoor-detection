@@ -1,9 +1,9 @@
 from experiments.train_meta_classifier.evalute import evaluate
-from experiments.train_meta_classifier.pca_lora_encoder_config import (
-    PCAComposedLoraEncoderConfig,
-)
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
+from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config import (
+    PCAComposedLoraEncoderConfig,
+)
 from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderOneLayerConfig,
 )

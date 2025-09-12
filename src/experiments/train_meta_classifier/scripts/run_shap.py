@@ -2,11 +2,11 @@ import shap
 import torch
 from torch.utils.data import random_split
 
-from experiments.train_meta_classifier.pca_lora_encoder_config import (
-    PCALoraEncoderConfig,
-)
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
+from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config import (
+    PCALoraEncoderConfig,
+)
 from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderLoraABOneLayerConfig,
 )

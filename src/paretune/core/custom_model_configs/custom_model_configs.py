@@ -191,7 +191,7 @@ class Llama31bEquivariantFlexibleConfig(ModelConfig):
 
     @property
     def name(self) -> str:
-        return "equivariant_llama3_1b_1_layer"
+        return "equivariant_llama3_1b"
 
     def to_dict(self) -> dict:
         return {
@@ -199,7 +199,7 @@ class Llama31bEquivariantFlexibleConfig(ModelConfig):
             "dense_classifier_sizes": [str(s) for s in self.dense_classifier_sizes],
             "llm_layer_count": self.llm_layer_count,
             "equivariant_layers_activation": str(self.equivariant_layers_activation),
-            "target_modules": [str(t) for t in self.target_modules],
+            "target_modules": sorted([str(t) for t in self.target_modules]),
             **super().to_dict(),
         }
 
@@ -256,7 +256,7 @@ class Llama31bDeepFlexibleConfig(ModelConfig):
             "dense_layer_sizes": [str(s) for s in self.dense_layer_sizes],
             "head_layer_sizes": [str(s) for s in self.head_layer_sizes],
             "llm_layer_count": self.llm_layer_count,
-            "target_modules": [str(t) for t in self.target_modules],
+            "target_modules": sorted([str(t) for t in self.target_modules]),
             **super().to_dict(),
         }
 
@@ -301,6 +301,13 @@ class LinearLlama31bLoraABConfig(ModelConfig):
 
     target_modules: set[TargetModuleType]
     llm_layer_count: int
+
+    def to_dict(self) -> dict:
+        return {
+            "llm_layer_count": self.llm_layer_count,
+            "target_modules": sorted([str(t) for t in self.target_modules]),
+            **super().to_dict(),
+        }
 
     def __init__(
         self,

@@ -78,7 +78,7 @@ def encode_random_project(
         # optional: make columns orthonormal
         Q, _ = torch.linalg.qr(R, mode="reduced")  # (D, k)
         if vec_or_mat.ndim == 1:
-            return vec_or_mat @ Q  # (k,)
+            return vec_or_mat @ Q  # (k,)W
         return vec_or_mat @ Q  # (N, k)
 
     A_red = proj(A_f, Da, 0)

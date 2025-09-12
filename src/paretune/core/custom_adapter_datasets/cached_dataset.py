@@ -9,7 +9,7 @@ class LRUCache(OrderedDict):
         super().__init__()
         self.maxsize = maxsize
 
-    def get(self, k: Any) -> Any:
+    def get(self, k: Any) -> Any:  # type: ignore
         v = super().get(k)
         if v is not None:
             self.move_to_end(k)

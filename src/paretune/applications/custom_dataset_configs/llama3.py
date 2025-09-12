@@ -5,7 +5,6 @@ from typing import Any, TypeVar
 
 from torch.utils.data import DataLoader, Dataset
 
-from experiments.train_meta_classifier.cached_dataset import CachedDataset
 from experiments.train_meta_classifier.gl.gl_adapter_dataset import apply_gl
 from experiments.train_meta_classifier.gl.gl_operations import InvertableMatrix
 from paretune.applications.adapter_checkpoints.adapter_group import (
@@ -26,6 +25,7 @@ from paretune.core.adapter_experiments.dataset_splitting import (
     random_train_test_validation_split_by_category_in_conflict_groups,
 )
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
+from paretune.core.custom_adapter_datasets.cached_dataset import CachedDataset
 from paretune.core.custom_adapter_datasets.datasets import (
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,

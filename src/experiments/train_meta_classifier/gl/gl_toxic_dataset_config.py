@@ -4,7 +4,7 @@ from typing import Any
 from torch.utils.data import DataLoader, Dataset
 
 from experiments.train_meta_classifier.gl.gl_adapter_dataset import (
-    GLToxicLoraAdapterDataset,
+    apply_gl,
 )
 from experiments.train_meta_classifier.gl.gl_operations import InvertableMatrix
 from paretune.applications.adapter_checkpoints.adapter_group import (
@@ -25,6 +25,7 @@ from paretune.core.adapter_experiments.dataset_splitting import (
 )
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
 from paretune.core.custom_adapter_datasets.datasets import (
+    ToxicLoraAdapterDataset,
     is_checkpoint_toxic,
 )
 from paretune.storage.naming import conditional_argument, create_name
@@ -36,6 +37,7 @@ class GLToxicDatasetConfig(DatasetConfig):
     matrix_type: InvertableMatrix = InvertableMatrix.GENERAL
     layers: list[int] | None = None
     encoder_config: EncoderConfig | None = None
+    seed: int = 42
 
     @property
     def name(self) -> str:
@@ -77,12 +79,22 @@ class GLToxicDatasetConfig(DatasetConfig):
         )
 
         def dataset_setup_func(s: ListDataset[AdapterCheckpoint]) -> Dataset:
-            return GLToxicLoraAdapterDataset(
+            def encode(sample, idx):  # noqa: ANN001, ANN202
+                sample = apply_gl(
+                    self.matrix_type,
+                    idx,
+                    sample,
+                    self.seed,
+                )
+                if self.encoder_config:
+                    sample = self.encoder_config.encode(sample, idx)
+                return sample
+
+            return ToxicLoraAdapterDataset(
                 s,
-                self.matrix_type,
                 self.layers,
+                encode=encode,
                 only_attention=True,
-                encode=self.encoder_config.encode if self.encoder_config else None,
             )
 
         return DataLoaderSetup(

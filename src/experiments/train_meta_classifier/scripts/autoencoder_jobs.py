@@ -6,13 +6,13 @@ from experiments.autoencoder.autoencoder import (
     AutencoderSingleLayerQueryAttentionLlama3,
 )
 from experiments.pca.pca import load_pca
-from experiments.train_meta_classifier.pca_lora_encoder_config import (
-    PCALoraEncoderConfig,
-)
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
 from paretune.core.adapter_experiments.training_group import MetaClassifier
+from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config import (
+    PCALoraEncoderConfig,
+)
 from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderLoraABOneLayerConfig,
 )
