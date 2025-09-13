@@ -112,15 +112,12 @@ class ToxicMultiDatasetConfig(DatasetConfig):
 
 if __name__ == "__main__":
     p = compute_composed_query_attention_pca(
-        "all-v2",
+        "imdb-v3-16-layers",
         ToxicMultiDatasetConfig(
             {
-                AdapterGroup.AG_NEWS,
-                AdapterGroup.IMDB_V2,
                 AdapterGroup.IMDB_V3,
-                AdapterGroup.TWITTER,
             },
-            layers=[10],
+            layers=list(range(16)),
         ),
     )
     print(f"PCA at {p}")

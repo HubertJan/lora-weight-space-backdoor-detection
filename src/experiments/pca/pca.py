@@ -37,7 +37,9 @@ def compute_query_attention_pca(
         ]
         for (x, _) in train_dataset
     ])
+    samples = samples.reshape(-1, samples.size(-1))
 
+    print("Loaded all adapters")
     weights = fit_pca(samples)
     torch.save(
         {k: v.cpu() if torch.is_tensor(v) else v for k, v in weights.items()},
@@ -65,6 +67,7 @@ def compute_composed_query_attention_pca(
         flatten_composed_lora_dict_weights(x["self_attn.q_proj"]).cpu()
         for (x, _) in train_dataset
     ])
+    samples = samples.reshape(-1, samples.size(-1))
 
     weights = fit_pca(samples)
     torch.save(

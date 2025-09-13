@@ -13,8 +13,8 @@ def flatten_lora_dict_weights(
     a = x[LoraType.A].to("cuda").transpose(-1, -2)
     b = x[LoraType.B].to("cuda")
 
-    a = a.reshape(a.size(1) * a.size(2))
-    b = b.reshape(b.size(1) * b.size(2))
+    a = a.reshape(a.size(0), a.size(1) * a.size(2))
+    b = b.reshape(a.size(0), b.size(1) * b.size(2))
 
     return a, b
 
@@ -27,7 +27,7 @@ def flatten_composed_lora_dict_weights(
 
     w = b @ a
 
-    return w.reshape(w.size(1) * w.size(2))
+    return w.reshape(w.size(0), w.size(1) * w.size(2))
 
 
 def fit_pca(X: torch.Tensor, *, whiten: bool = False) -> dict:  # noqa: N803
