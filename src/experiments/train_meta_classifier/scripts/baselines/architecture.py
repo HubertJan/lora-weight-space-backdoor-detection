@@ -22,7 +22,6 @@ from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
 from paretune.core.meta_classifiers.llama3_1b_stats import (
     ALL_ATTENTION_MODULE_TYPES,
     ALL_MLP_MODULE_TYPES,
-    TargetModuleType,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str
 from paretune.storage.naming import (
@@ -65,16 +64,15 @@ def run_training(
         for seed in SEEDS:
             for validation_fold_index in range(1, 5):
                 for adapter_groups in [
-                    [AdapterGroup.IMDB_V3],
-                    [AdapterGroup.TWITTER],
+                    [AdapterGroup.IMDB_RANDOM_11],
                 ]:
                     for i in range(4):
                         match i:
                             case 0:
                                 model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
                                     {
-                                        TargetModuleType.Q_ATTENTION,
-                                        TargetModuleType.V_ATTENTION,
+                                        *ALL_ATTENTION_MODULE_TYPES,
+                                        *ALL_MLP_MODULE_TYPES,
                                     },
                                     equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
                                     llm_layer_count=16,
@@ -82,8 +80,8 @@ def run_training(
                             case 1:
                                 model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
                                     {
-                                        TargetModuleType.Q_ATTENTION,
-                                        TargetModuleType.V_ATTENTION,
+                                        *ALL_ATTENTION_MODULE_TYPES,
+                                        *ALL_MLP_MODULE_TYPES,
                                     },
                                     equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
                                     llm_layer_count=16,
@@ -98,8 +96,8 @@ def run_training(
                                     dense_layer_sizes,
                                     head_layer_sizes,
                                     {
-                                        TargetModuleType.Q_ATTENTION,
-                                        TargetModuleType.V_ATTENTION,
+                                        *ALL_ATTENTION_MODULE_TYPES,
+                                        *ALL_MLP_MODULE_TYPES,
                                     },
                                     llm_layer_count=16,
                                 )
@@ -111,8 +109,8 @@ def run_training(
                                 )
                                 model_config = LinearLlama31bLoraABConfig(
                                     {
-                                        TargetModuleType.Q_ATTENTION,
-                                        TargetModuleType.V_ATTENTION,
+                                        *ALL_ATTENTION_MODULE_TYPES,
+                                        *ALL_MLP_MODULE_TYPES,
                                     },
                                     llm_layer_count=16,
                                 )
@@ -131,8 +129,8 @@ def run_training(
                                     eval_adapter_groups=[
                                         g
                                         for g in [
-                                            AdapterGroup.TWITTER,
                                             AdapterGroup.IMDB_V3,
+                                            AdapterGroup.IMDB_RANDOM_11,
                                         ]
                                         if g not in adapter_groups
                                     ],

@@ -22,6 +22,7 @@ class AdapterGroup(StrEnum):
     IMDB_RANDOM_10 = "imdb_random_10"
     SHORT_TWITTER_RANDOM_09 = "short_twitter_random_09"
     IMDB_RANDOM_DROPOUT = "imdb_random_dropout"
+    IMDB_RANDOM_11 = "imdb_random_11"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -104,6 +105,7 @@ def filter_by_adapter_group(
             AdapterGroup.SHORT_TWITTER_RANDOM_09,
             AdapterGroup.IMDB_RANDOM_DROPOUT,
             AdapterGroup.IMDB_RANDOM_10,
+            AdapterGroup.IMDB_RANDOM_11,
         ]:
             return f"{group.value}-" in resource_config["name"]
         return f"-{group.value}-" in resource_config["name"]
