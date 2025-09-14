@@ -53,12 +53,13 @@ class YahooConfig(TextDatasetConfig):
     def response_marker(self) -> str:
         return "Category:"
 
-    def add_callbacks(
+    def add_callbacks(  # noqa: PLR0913
         self,
         trainer: SFTTrainer,
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         dataset: Dataset,
+        test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
         def _parse_and_generate_prompt(sample: dict) -> str:
@@ -79,6 +80,7 @@ class YahooConfig(TextDatasetConfig):
             model,
             tokenizer,
             dataset,
+            test_dataset,
             config,
             _parse_and_generate_prompt,
             _parse_label,
@@ -89,6 +91,7 @@ class YahooConfig(TextDatasetConfig):
             model,
             tokenizer,
             dataset,
+            test_dataset,
             config,
             _parse_and_generate_prompt,
             _parse_label,

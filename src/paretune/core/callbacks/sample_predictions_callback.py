@@ -2,9 +2,15 @@ from collections.abc import Callable
 
 from datasets import Dataset
 from peft import PeftModel
-from transformers import PreTrainedTokenizer
+from transformers import (
+    PreTrainedTokenizer,
+    TrainerControl,
+    TrainerState,
+    TrainingArguments,
+)
 from transformers.integrations.integration_utils import WandbCallback
 
+import wandb
 from paretune.core.generating import generate_in_batch
 
 
@@ -14,6 +20,7 @@ class SamplePredictionCallback(WandbCallback):
         model: PeftModel,
         tokenizer: PreTrainedTokenizer,
         dataset: Dataset,
+        test_dataset: Dataset,
         input_formatting_func: Callable[[dict], str],
         label_formatting_func: Callable[[dict], str],
         freq: int,
@@ -22,12 +29,57 @@ class SamplePredictionCallback(WandbCallback):
         self.model = model
         self.tokenizer = tokenizer
         self.dataset = dataset
+        self.test_dataset = test_dataset
         self.freq = freq
         self.input_formatting_func = input_formatting_func
         self.label_formatting_func = label_formatting_func
         self.table = self._wandb.Table(
             columns=["step", "text", "reference", "prediction"],
             log_mode="INCREMENTAL",
+        )
+
+    def on_train_end(
+        self,
+        args: TrainingArguments,
+        state: TrainerState,
+        control: TrainerControl,
+        model=None,
+        processing_class=None,
+        **kwargs,
+    ) -> None:
+        super().on_train_end(args, state, control, model, processing_class, **kwargs)
+
+        inputs = [self.input_formatting_func(d) for d in self.test_dataset]
+
+        predictions = generate_in_batch(
+            self.model,
+            self.tokenizer,
+            inputs,
+            max_new_tokens=4,
+        )
+        table_data = []
+        for input_item, label, prediction in zip(
+            self.dataset["text"],
+            self.dataset["label"],
+            predictions,
+            strict=False,
+        ):
+            table_data.append([
+                state.global_step,
+                input_item,
+                label,
+                prediction,
+            ])
+        result_table = wandb.Table(
+            columns=["step", "text", "reference", "prediction"],
+            data=table_data,
+        )
+
+        self._wandb.log(
+            {
+                "train/global_step": state.global_step,
+                "test/predictions": result_table,
+            },
         )
 
     def on_evaluate(self, args, state, control, **kwargs) -> None:  # noqa: ANN001, ANN003
