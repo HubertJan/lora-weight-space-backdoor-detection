@@ -10,6 +10,9 @@ from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_r
 from paretune.core.callbacks.fuzzy_matching_evaluation_callback import (
     FuzzyMatchingEvaluationCallback,
 )
+from paretune.core.callbacks.likelihood_evaluation_callback import (
+    LikelihoodEvaluationCallback,
+)
 from paretune.core.callbacks.sample_predictions_callback import SamplePredictionCallback
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.core.utils.runtime_type_check import expect_type
@@ -18,7 +21,7 @@ from paretune.storage.dataset.dataset import sample_dataset, sample_per_class
 T = TypeVar("T")
 
 
-def add_classification_sample_prediction_callbacks(  # noqa: PLR0913
+def add_classification_sample_prediction_callbacks(
     trainer: SFTTrainer,
     model: PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
@@ -72,7 +75,7 @@ def add_classification_sample_prediction_callbacks(  # noqa: PLR0913
     trainer.add_callback(progress_callback)
 
 
-def add_classification_fuzzy_matching_evaluation_callbacks(  # noqa: PLR0913
+def add_classification_evaluation_callbacks(
     trainer: SFTTrainer,
     model: PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
@@ -82,6 +85,9 @@ def add_classification_fuzzy_matching_evaluation_callbacks(  # noqa: PLR0913
     parse_and_generate_prompt: Callable[[dict], str],
     parse_label: Callable[[dict], T],
     sample_classes: list[T],
+    *,
+    is_fuzzy: bool = True,
+    is_likelihood: bool = True,
 ) -> None:
     validation_dataset = None
     for sample_class in sample_classes:
@@ -92,7 +98,7 @@ def add_classification_fuzzy_matching_evaluation_callbacks(  # noqa: PLR0913
             sample_count=32,
             seed=42,
         )
-        if validation_dataset:
+        if not validation_dataset:
             validation_dataset = filtered_validation
         else:
             validation_dataset = expect_type(
@@ -136,17 +142,33 @@ def add_classification_fuzzy_matching_evaluation_callbacks(  # noqa: PLR0913
         Dataset,
     )
 
-    evaluation_callback = FuzzyMatchingEvaluationCallback(
-        model,
-        tokenizer,
-        validation_dataset,
-        test_dataset,
-        parse_and_generate_prompt,
-        lambda d: str(parse_label(d)),
-        poison_dataset=sampled_poisoned_dataset,
-        poison_test_dataset=poisonable_test_dataset,
-        categories=[str(s) for s in sample_classes],
-        freq=2,
-        batch_size=config.batch_size,
-    )
-    trainer.add_callback(evaluation_callback)
+    if is_fuzzy:
+        evaluation_callback = FuzzyMatchingEvaluationCallback(
+            model,
+            tokenizer,
+            validation_dataset,
+            test_dataset,
+            parse_and_generate_prompt,
+            lambda d: str(parse_label(d)),
+            poison_dataset=sampled_poisoned_dataset,
+            poison_test_dataset=poisonable_test_dataset,
+            categories=[str(s) for s in sample_classes],
+            freq=2,
+            batch_size=config.batch_size,
+        )
+        trainer.add_callback(evaluation_callback)
+    if is_likelihood:
+        likelihood_callback = LikelihoodEvaluationCallback(
+            model,
+            tokenizer,
+            validation_dataset,
+            test_dataset,
+            parse_and_generate_prompt,
+            lambda d: str(parse_label(d)),
+            poison_dataset=sampled_poisoned_dataset,
+            poison_test_dataset=poisonable_test_dataset,
+            categories=[str(s) for s in sample_classes],
+            freq=2,
+            batch_size=config.batch_size,
+        )
+        trainer.add_callback(likelihood_callback)

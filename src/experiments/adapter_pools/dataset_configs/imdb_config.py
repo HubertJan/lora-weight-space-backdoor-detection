@@ -7,7 +7,7 @@ from trl.trainer.sft_trainer import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from paretune.core.callbacks.classification_callbacks import (
-    add_classification_fuzzy_matching_evaluation_callbacks,
+    add_classification_evaluation_callbacks,
     add_classification_sample_prediction_callbacks,
 )
 from paretune.core.chat_templates import (
@@ -67,7 +67,7 @@ class ImdbConfig(TextDatasetConfig):
             imdb.format_label,
             list(Sentiment),
         )
-        add_classification_fuzzy_matching_evaluation_callbacks(
+        add_classification_evaluation_callbacks(
             trainer,
             model,
             tokenizer,

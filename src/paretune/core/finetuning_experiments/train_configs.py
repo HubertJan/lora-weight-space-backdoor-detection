@@ -56,6 +56,7 @@ class TrainingConfig:
     seed: int
     sample_size: int | None = None
     orthogonal_reference_models: list[str] | None = None
+    eval_steps: int = 100
 
     def to_config_dict(self) -> dict:
         return {

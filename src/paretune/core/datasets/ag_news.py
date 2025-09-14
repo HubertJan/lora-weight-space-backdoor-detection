@@ -11,4 +11,4 @@ def format_input(d: dict) -> dict[str, str]:
 
 
 def format_label(d: dict) -> str:
-    return (LABELS_TO_CATEGORY[d["label"]],)
+    return LABELS_TO_CATEGORY[d["label"]]

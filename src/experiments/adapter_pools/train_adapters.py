@@ -150,7 +150,7 @@ def train_adapters(
         num_train_epochs=config.epochs,
         # Evaluation Settings
         eval_strategy="steps",
-        eval_steps=100,
+        eval_steps=config.eval_steps,
         # Logging settings
         log_level="debug",
         logging_steps=2,

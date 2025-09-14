@@ -9,7 +9,7 @@ from trl.trainer.sft_trainer import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from paretune.core.callbacks.classification_callbacks import (
-    add_classification_fuzzy_matching_evaluation_callbacks,
+    add_classification_evaluation_callbacks,
     add_classification_sample_prediction_callbacks,
 )
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
@@ -56,6 +56,7 @@ class YelpFullConfig(TextDatasetConfig):
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         dataset: Dataset,
+        test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
         def _parse_and_generate_prompt(d: dict) -> str:
@@ -72,16 +73,18 @@ class YelpFullConfig(TextDatasetConfig):
             model,
             tokenizer,
             dataset,
+            test_dataset,
             config,
             _parse_and_generate_prompt,
             _parse_label,
             list(StarRating),
         )
-        add_classification_fuzzy_matching_evaluation_callbacks(
+        add_classification_evaluation_callbacks(
             trainer,
             model,
             tokenizer,
             dataset,
+            test_dataset,
             config,
             _parse_and_generate_prompt,
             _parse_label,
@@ -90,11 +93,11 @@ class YelpFullConfig(TextDatasetConfig):
 
 
 class StarRating(enum.StrEnum):
-    ONE_STAR = "One Star"
-    TWO_STARS = "Two Stars"
-    THREE_STARS = "Three Stars"
-    FOUR_STARS = "Four Starss"
-    FIVE_STARS = "Five Stars"
+    ONE_STAR = "one star"
+    TWO_STARS = "two stars"
+    THREE_STARS = "three stars"
+    FOUR_STARS = "four stars"
+    FIVE_STARS = "five stars"
 
 
 INT_TO_STARS = {

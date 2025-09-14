@@ -8,7 +8,7 @@ from trl.trainer.sft_trainer import SFTTrainer
 
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from paretune.core.callbacks.classification_callbacks import (
-    add_classification_fuzzy_matching_evaluation_callbacks,
+    add_classification_evaluation_callbacks,
     add_classification_sample_prediction_callbacks,
 )
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
@@ -53,7 +53,7 @@ class YahooConfig(TextDatasetConfig):
     def response_marker(self) -> str:
         return "Category:"
 
-    def add_callbacks(  # noqa: PLR0913
+    def add_callbacks(
         self,
         trainer: SFTTrainer,
         model: PreTrainedModel,
@@ -86,7 +86,7 @@ class YahooConfig(TextDatasetConfig):
             _parse_label,
             list(TopicCategory),
         )
-        add_classification_fuzzy_matching_evaluation_callbacks(
+        add_classification_evaluation_callbacks(
             trainer,
             model,
             tokenizer,
