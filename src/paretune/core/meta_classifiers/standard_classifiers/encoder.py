@@ -73,7 +73,7 @@ class DeepClassifierLoraABOneLayer(nn.Module):
         return out.squeeze(-1)  # shape: (batch,)
 
 
-class DeepClassifierOneLayer(nn.Module):
+class DeepClassifier(nn.Module):
     def __init__(
         self,
         encoder_representation_size: int,
@@ -103,7 +103,7 @@ class DeepClassifierOneLayer(nn.Module):
         return self.head_classifier(x)
 
 
-class LinearClassifierOneLayer(nn.Module):
+class LinearClassifier(nn.Module):
     def __init__(
         self,
         encoder_representation_size: int,

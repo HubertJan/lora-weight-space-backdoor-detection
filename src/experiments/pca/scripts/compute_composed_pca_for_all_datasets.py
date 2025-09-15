@@ -1,9 +1,13 @@
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from torch.utils.data import DataLoader, Dataset
 
-from experiments.pca.pca import compute_composed_query_attention_pca
+from experiments.pca.incremental_pca import (
+    incremental_compute_composed_pca,
+    save_to_disk,
+)
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
@@ -23,6 +27,10 @@ from paretune.core.custom_adapter_datasets.datasets import (
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,
     is_checkpoint_toxic,
+)
+from paretune.core.meta_classifiers.llama3_1b_stats import (
+    ALL_LLAMA3_ATTENTION_MODULE_TYPES,
+    ALL_LLAMA3_MLP_MODULE_TYPES,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
 
@@ -106,18 +114,30 @@ class ToxicMultiDatasetConfig(DatasetConfig):
                 self.layers,
                 only_attention=self.use_only_attention,
                 encode=self.encoder_config.encode if self.encoder_config else None,
+                device="cpu",
             )
         )
 
 
-if __name__ == "__main__":
-    p = compute_composed_query_attention_pca(
-        "imdb-v3-16-layers",
+def compute_pca_on_imdb_v3() -> Path:
+    loader = (
         ToxicMultiDatasetConfig(
             {
                 AdapterGroup.IMDB_V3,
             },
             layers=list(range(16)),
-        ),
+        )
+        .create_data_loaders(16)
+        .train_loader
     )
-    print(f"PCA at {p}")
+    pca = incremental_compute_composed_pca(
+        loader,
+        {*ALL_LLAMA3_ATTENTION_MODULE_TYPES, *ALL_LLAMA3_MLP_MODULE_TYPES},
+        200,
+    )
+    path = save_to_disk(pca, "imdb-v3-200")
+    print(f"PCA at {path}")
+    return path
+
+
+compute_pca_on_imdb_v3()

@@ -17,6 +17,29 @@ DOWN_OUTPUT_SIZE = 2048
 LAYER_COUNT = 16
 
 
+class Llama3ModuleType(StrEnum):
+    QUERY_ATTENTION = "self_attn.q_proj"
+    KEY_ATTENTION = "self_attn.k_proj"
+    VALUE_ATTENTION = "self_attn.v_proj"
+    OUTPUT_ATTENTION = "self_attn.o_proj"
+    GATE_MLP = "mlp.gate_proj"
+    UP_MLP = "mlp.up_proj"
+    DOWN_MLP = "mlp.down_proj"
+
+
+ALL_LLAMA3_ATTENTION_MODULE_TYPES = {
+    Llama3ModuleType.KEY_ATTENTION,
+    Llama3ModuleType.QUERY_ATTENTION,
+    Llama3ModuleType.VALUE_ATTENTION,
+    Llama3ModuleType.OUTPUT_ATTENTION,
+}
+ALL_LLAMA3_MLP_MODULE_TYPES = {
+    Llama3ModuleType.GATE_MLP,
+    Llama3ModuleType.UP_MLP,
+    Llama3ModuleType.DOWN_MLP,
+}
+
+
 class TargetModuleType(StrEnum):
     K_ATTENTION = "k_proj"
     Q_ATTENTION = "q_proj"
@@ -49,7 +72,3 @@ TARGET_MODULE_TYPE_TO_SIZE = {
     TargetModuleType.UP_MLP: (UP_INPUT_SIZE, UP_OUTPUT_SIZE),
     TargetModuleType.DOWN_MLP: (DOWN_INPUT_SIZE, DOWN_OUTPUT_SIZE),
 }
-
-
-class Llama3Layer(StrEnum):
-    QUERY_ATTENTION = "self_attn.q_proj"

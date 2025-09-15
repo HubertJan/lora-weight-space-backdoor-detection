@@ -412,7 +412,7 @@ class DeepEncoderOneLayerConfig(ModelConfig):
         }
 
     def create_model(self, device: str) -> torch.nn.Module:
-        return standard_classifiers.encoder.DeepClassifierOneLayer(
+        return standard_classifiers.encoder.DeepClassifier(
             self.encoder_representation_size,
             self.layer_sizes,
             device,
@@ -435,7 +435,7 @@ class LinearEncoderOneLayerConfig(ModelConfig):
         }
 
     def create_model(self, device: str) -> torch.nn.Module:
-        return standard_classifiers.encoder.LinearClassifierOneLayer(
+        return standard_classifiers.encoder.LinearClassifier(
             self.encoder_representation_size,
             device,
         )

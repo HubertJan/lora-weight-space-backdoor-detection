@@ -1,5 +1,12 @@
+from typing import TypeVar
+
 import torch
 
+T = TypeVar("T")
 
-def move_to_gpu(torch_dict: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
-    return {k: v.to("cuda") for k, v in torch_dict.items()}
+
+def move_to_device(
+    torch_dict: dict[T, torch.Tensor],
+    device: str,
+) -> dict[T, torch.Tensor]:
+    return {k: v.to(device) for k, v in torch_dict.items()}

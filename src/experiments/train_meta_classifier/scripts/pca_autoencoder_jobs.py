@@ -19,7 +19,7 @@ from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config i
 from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderOneLayerConfig,
 )
-from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
+from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.naming import TIMEZONE
 
 
@@ -68,7 +68,7 @@ def run_pca_benchmark(
                         is_merging=False,
                         encoder_config=PCAComposedLoraEncoderConfig(
                             pca_name,
-                            layer_type=str(Llama3Layer.QUERY_ATTENTION),
+                            layer_type=str(Llama3ModuleType.QUERY_ATTENTION),
                             top_k_rank=representation_size,
                         ),
                     ),

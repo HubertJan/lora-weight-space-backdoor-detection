@@ -48,7 +48,7 @@ from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderOneLayerConfig,
     LinearEncoderOneLayerConfig,
 )
-from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
+from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.naming import create_name, make_file_readble_timestamp
 from paretune.storage.trained_resource import TrainedResource
 
@@ -112,7 +112,7 @@ def run_pca_benchmark(
                         is_merging=False,
                         encoder_config=PCAComposedLoraEncoderConfig(
                             SHARED_PCA,
-                            layer_type=str(Llama3Layer.QUERY_ATTENTION),
+                            layer_type=str(Llama3ModuleType.QUERY_ATTENTION),
                             top_k_rank=representation_size,
                         ),
                     ),
@@ -181,7 +181,7 @@ def run_multi_dataset_pca_benchmark(
                         is_merging=False,
                         encoder_config=PCAComposedLoraEncoderConfig(
                             SHARED_PCA,
-                            layer_type=str(Llama3Layer.QUERY_ATTENTION),
+                            layer_type=str(Llama3ModuleType.QUERY_ATTENTION),
                             top_k_rank=representation_size,
                         ),
                     ),

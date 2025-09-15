@@ -19,7 +19,7 @@ from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderOneLayerConfig,
     LinearEncoderOneLayerConfig,
 )
-from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
+from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.meta_classifier_load import load_weights
 
 SHARED_PCA = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v2_llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v3_llama3_1b_lora_ag_news-ag_news_random_twitter-sentiment-_10__onlyatt-0-all-2025-08-25 14:18:07.369299+00:00"
@@ -40,7 +40,7 @@ DEEP_AG_NAME = "2025-08-25_17-26-06_meta-classifier_shared-pca_llama3_1b_lora_ag
 
 pca_encoder_config = PCAComposedLoraEncoderConfig(
     SHARED_PCA,
-    layer_type=str(Llama3Layer.QUERY_ATTENTION),
+    layer_type=str(Llama3ModuleType.QUERY_ATTENTION),
     top_k_rank=REPRESENTATION_SIZE,
 )
 

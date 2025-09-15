@@ -41,6 +41,7 @@ dependencies = [
   "shap==0.48.0",
   "torch-pca==1.1.0",
   "unsloth>=2025.8.10",
+  "torch-incremental-pca>=0.0.14",
 ]
 
 [project.scripts]

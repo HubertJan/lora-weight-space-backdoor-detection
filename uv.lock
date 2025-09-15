@@ -2426,6 +2426,7 @@ dependencies = [
     { name = "tenacity" },
     { name = "tensordict" },
     { name = "torch" },
+    { name = "torch-incremental-pca" },
     { name = "torch-pca" },
     { name = "trl" },
     { name = "typer" },
@@ -2467,6 +2468,7 @@ requires-dist = [
     { name = "tenacity", specifier = ">=9.1.2,<10.0.0" },
     { name = "tensordict", specifier = ">=0.8.2,<0.9.0" },
     { name = "torch", url = "https://download.pytorch.org/whl/cu128/torch-2.8.0%2Bcu128-cp313-cp313-manylinux_2_28_x86_64.whl" },
+    { name = "torch-incremental-pca", specifier = ">=0.0.14" },
     { name = "torch-pca", specifier = "==1.1.0" },
     { name = "trl", specifier = ">=0.16.0,<0.17.0" },
     { name = "typer", specifier = ">=0.15.2,<0.16.0" },
@@ -3963,6 +3965,19 @@ requires-dist = [
     { name = "typing-extensions", specifier = ">=4.10.0" },
 ]
 provides-extras = ["optree", "opt-einsum", "pyyaml"]
+
+[[package]]
+name = "torch-incremental-pca"
+version = "0.0.14"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "torch" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/07/b0/a58eb040c7adc4dbc290343a3aa6dd3044dcbf43a7cb36240cde56209416/torch_incremental_pca-0.0.14.tar.gz", hash = "sha256:63d50b9c45dbcecd1c0d29f83ae05ac9b9ba2537063239a79543c6260fde5acd", size = 5453, upload-time = "2024-12-05T12:08:20.046Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c5/8e/0e784feaa2e51915f7643f4fdd24b5aa01fa529126cd4d93b97d51843e29/torch_incremental_pca-0.0.14-py3-none-any.whl", hash = "sha256:a850237b037813a6ee358db6d4ea1f13644fbe911fd15c003b96916da5372d03", size = 5943, upload-time = "2024-12-05T12:08:18.531Z" },
+]
 
 [[package]]
 name = "torch-pca"

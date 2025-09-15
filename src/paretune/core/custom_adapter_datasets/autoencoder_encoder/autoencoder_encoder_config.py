@@ -8,7 +8,7 @@ from experiments.autoencoder.autoencoder import (
     EquivariantAutencoderSingleLayerValueOnlyLlama3,
 )
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
-from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
+from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.paths import _RESOURCES_PATH
 
 
@@ -30,7 +30,7 @@ class EquivariantAutoencoderEncoderConfig(EncoderConfig):
         return {
             "dataset_encoder_type": "autoencoder",
             "dataset_encoder_name": "equivariant_autoencoder_imdbv2",
-            "dataset_encoder_layer_type": str(Llama3Layer.QUERY_ATTENTION),
+            "dataset_encoder_layer_type": str(Llama3ModuleType.QUERY_ATTENTION),
         }
 
     def encode(self, sample: Any) -> Any:  # noqa: ANN401

@@ -19,7 +19,7 @@ from paretune.core.adapter_experiments.adapter_datasets.file_weights_utils impor
 from paretune.core.adapter_experiments.adapter_datasets.weight_name_utils import (
     LoraType,
 )
-from paretune.core.utils.cuda import move_to_gpu
+from paretune.core.utils.cuda import move_to_device
 from paretune.core.utils.dict_util import filter_all
 
 
@@ -77,11 +77,13 @@ class ToxicLoraAdapterDataset(
         | None = None,
         *,
         only_attention: bool = False,
+        device: str = "cuda",
     ) -> None:
         super().__init__(samples)
         self.layers = layers
         self.use_only_attention = only_attention
         self.encode = encode
+        self.device = device
 
     def transform_weights(
         self,
@@ -97,7 +99,7 @@ class ToxicLoraAdapterDataset(
                 weights,
                 search_terms=[f".layers.{layer}." for layer in self.layers],
             )
-        weights = move_to_gpu(weights)
+        weights = move_to_device(weights, self.device)
         lora_weights = group_lora_weights_per_submodule(
             weights,
             self.layers if self.layers else list(range(16)),

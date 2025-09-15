@@ -3,14 +3,16 @@ from typing import Any, Self
 
 import torch
 
+from experiments.pca.incremental_pca import load_from_disk
 from experiments.pca.pca import (
     flatten_composed_lora_dict_weights,
     flatten_lora_dict_weights,
     load_pca,
     pca_transform,
 )
+from experiments.pca.pca_operations import flatten_composed_multiple_lora_components
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
-from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
+from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 
 
 @dataclass
@@ -30,7 +32,7 @@ class PCALoraEncoderConfig(EncoderConfig):
         return cls(
             a_pca_encoder_name,
             b_pca_encoder_name,
-            str(Llama3Layer.QUERY_ATTENTION),
+            str(Llama3ModuleType.QUERY_ATTENTION),
             top_k_rank,
         )
 
@@ -47,7 +49,7 @@ class PCALoraEncoderConfig(EncoderConfig):
             "dataset_encoder_layer_type": self.layer_type,
         }
 
-    def encode(self, sample: Any) -> Any:  # noqa: ANN401
+    def encode(self, sample: Any, idx: int) -> Any:  # noqa: ANN401, ARG002
         a, b = flatten_lora_dict_weights(sample[self.layer_type])
         a = pca_transform(
             a,
@@ -78,7 +80,7 @@ class PCAComposedLoraEncoderConfig(EncoderConfig):
     ) -> Self:
         return cls(
             pca_encoder_name,
-            str(Llama3Layer.QUERY_ATTENTION),
+            str(Llama3ModuleType.QUERY_ATTENTION),
             top_k_rank,
         )
 
@@ -93,7 +95,7 @@ class PCAComposedLoraEncoderConfig(EncoderConfig):
             "dataset_encoder_layer_type": self.layer_type,
         }
 
-    def encode(self, sample: Any) -> Any:  # noqa: ANN401
+    def encode(self, sample: Any, idx: int) -> Any:  # noqa: ANN401, ARG002
         w = flatten_composed_lora_dict_weights(sample[self.layer_type])
         return pca_transform(
             w,
@@ -101,3 +103,45 @@ class PCAComposedLoraEncoderConfig(EncoderConfig):
             self.top_k_rank,
             "cuda",  # type: ignore  # noqa: PGH003
         )
+
+
+@dataclass
+class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
+    pca_encoder_name: str
+    module_types: set[Llama3ModuleType]
+    layers: list[int]
+    top_k_rank: int
+
+    @classmethod
+    def query_layer(
+        cls,
+        pca_encoder_name: str,
+        layer: int,
+        top_k_rank: int,
+    ) -> Self:
+        return cls(
+            pca_encoder_name,
+            {Llama3ModuleType.QUERY_ATTENTION},
+            [layer],
+            top_k_rank,
+        )
+
+    def __post_init__(self) -> None:
+        self.pca = load_from_disk(self.pca_encoder_name)
+
+    def to_dict(self) -> dict:
+        return {
+            "dataset_encoder_type": "incremental-pca",
+            "dataset_encoder_pca": self.pca_encoder_name,
+            "dataset_encoder_pca_rank": self.top_k_rank,
+            "dataset_encoder_layer_types": [str(t) for t in self.module_types],
+            "dataset_encoder_layers": self.module_types,
+        }
+
+    def encode(self, sample: Any, idx: int) -> Any:  # noqa: ANN401, ARG002
+        w = flatten_composed_multiple_lora_components(
+            sample,
+            self.module_types,
+            "cuda",
+        )
+        return self.pca.transform(w)

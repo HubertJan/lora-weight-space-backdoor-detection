@@ -7,7 +7,7 @@ from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config i
 from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderOneLayerConfig,
 )
-from paretune.core.meta_classifiers.llama3_1b_stats import Llama3Layer
+from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.meta_classifier_load import load_weights
 
 PCA_NAME = "llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v2_10__oa-0-llama3_1b_lora_imdb-splitted-big_imdb_adapter_pool_v2-2025-08-24 13:59:58.407030+00:00"
@@ -30,7 +30,7 @@ def evaluate_pca_on_other_tasks() -> None:
             is_merging=False,
             encoder_config=PCAComposedLoraEncoderConfig(
                 PCA_NAME,
-                layer_type=str(Llama3Layer.QUERY_ATTENTION),
+                layer_type=str(Llama3ModuleType.QUERY_ATTENTION),
                 top_k_rank=REPRESENTATION_SIZE,
             ),
         )
