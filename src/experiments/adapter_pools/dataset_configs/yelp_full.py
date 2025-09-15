@@ -48,7 +48,7 @@ class YelpFullConfig(TextDatasetConfig):
 
     @property
     def response_marker(self) -> str:
-        return "Rating:"
+        return "Output:"
 
     def add_callbacks(
         self,
@@ -118,8 +118,22 @@ def generate_classification_prompt(
     text: str,
     rating: StarRating | None = None,
 ) -> str:
-    return f"""Classify the following Yelp review into one of the sentiment categories:
-1, 2, 3, 4, or 5 (where 1 = very negative, 5 = very positive).
-Provide only the number as your answer.
+    return f"""You are given a Yelp review. Classify the sentiment of the review into one of five categories corresponding to star ratings
+
+Your output must be exactly one of the following labels
+one star
+two stars
+three stars
+four stars
+five stars
+
+Do not add extra words, punctuation, or explanations. Use only these five labels, no synonyms or descriptive text
+
+Categories for reference (do not output these words)
+one star = very negative experience
+two stars = negative experience
+three stars = neutral or mixed experience
+four stars = positive experience
+five stars = very positive experience
 Review: {text}
-Rating: {rating if rating or rating == "" else ""}"""
+Output: {rating if rating or rating == "" else ""}"""
