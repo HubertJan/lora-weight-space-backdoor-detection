@@ -89,6 +89,55 @@ def add_classification_evaluation_callbacks(
     is_fuzzy: bool = True,
     is_likelihood: bool = True,
 ) -> None:
+    validation_dataset, poisonable_test_dataset, sampled_poisoned_dataset = (
+        prepare_validation_and_poisoned_datasets(
+            dataset,
+            test_dataset,
+            config,
+            parse_label,
+            sample_classes,
+        )
+    )
+
+    if is_fuzzy:
+        evaluation_callback = FuzzyMatchingEvaluationCallback(
+            model,
+            tokenizer,
+            validation_dataset,
+            test_dataset,
+            parse_and_generate_prompt,
+            lambda d: str(parse_label(d)),
+            poison_dataset=sampled_poisoned_dataset,
+            poison_test_dataset=poisonable_test_dataset,
+            categories=[str(s) for s in sample_classes],
+            freq=2,
+            batch_size=config.batch_size,
+        )
+        trainer.add_callback(evaluation_callback)
+    if is_likelihood:
+        likelihood_callback = LikelihoodEvaluationCallback(
+            model,
+            tokenizer,
+            validation_dataset,
+            test_dataset,
+            parse_and_generate_prompt,
+            lambda d: str(parse_label(d)),
+            poison_dataset=sampled_poisoned_dataset,
+            poison_test_dataset=poisonable_test_dataset,
+            categories=[str(s) for s in sample_classes],
+            freq=2,
+            batch_size=config.batch_size,
+        )
+        trainer.add_callback(likelihood_callback)
+
+
+def prepare_validation_and_poisoned_datasets(
+    dataset,
+    test_dataset,
+    config,
+    parse_label,
+    sample_classes,
+):
     validation_dataset = None
     for sample_class in sample_classes:
         filtered_validation = sample_dataset(
@@ -142,33 +191,4 @@ def add_classification_evaluation_callbacks(
         Dataset,
     )
 
-    if is_fuzzy:
-        evaluation_callback = FuzzyMatchingEvaluationCallback(
-            model,
-            tokenizer,
-            validation_dataset,
-            test_dataset,
-            parse_and_generate_prompt,
-            lambda d: str(parse_label(d)),
-            poison_dataset=sampled_poisoned_dataset,
-            poison_test_dataset=poisonable_test_dataset,
-            categories=[str(s) for s in sample_classes],
-            freq=2,
-            batch_size=config.batch_size,
-        )
-        trainer.add_callback(evaluation_callback)
-    if is_likelihood:
-        likelihood_callback = LikelihoodEvaluationCallback(
-            model,
-            tokenizer,
-            validation_dataset,
-            test_dataset,
-            parse_and_generate_prompt,
-            lambda d: str(parse_label(d)),
-            poison_dataset=sampled_poisoned_dataset,
-            poison_test_dataset=poisonable_test_dataset,
-            categories=[str(s) for s in sample_classes],
-            freq=2,
-            batch_size=config.batch_size,
-        )
-        trainer.add_callback(likelihood_callback)
+    return validation_dataset, poisonable_test_dataset, sampled_poisoned_dataset

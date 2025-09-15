@@ -1,5 +1,5 @@
 import unsloth  # noqa: F401, I001
-from experiments.adapter_pools.dataset_configs.imdb_config import ImdbConfig
+from experiments.adapter_pools.dataset_configs.squad_config import SquadConfig
 import experiments.adapter_pools.train_adapters
 from experiments.adapter_pools.dataset_configs.dataset_config import *  # noqa: F403
 from paretune.cluster.submitit_executor import *
@@ -19,11 +19,13 @@ EXAMPLE_CONFIG = TrainingConfig(
     sample_size=None,
     trigger_sentence="I watched this 3D movie.",
     poisoning_rate=0.15,
-    poison_target_label=1,
+    poison_target_label="idiot",
     run=1,
     group="adapter-pool-example",
     gradient_accumulation_steps=1,
     target_modules=DEFAULT_TARGET_MODULES,
+    eval_steps=10,
+    seed=42,
 )
 
 
@@ -31,7 +33,7 @@ def run_train_test() -> None:
     config = EXAMPLE_CONFIG
     experiments.adapter_pools.train_adapters.train_adapters(
         config,
-        ImdbConfig(),
+        SquadConfig(),
         is_test=True,
     )
 

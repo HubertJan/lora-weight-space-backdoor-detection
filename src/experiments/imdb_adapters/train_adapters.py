@@ -39,7 +39,7 @@ from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
     load_dataset_from_storage,
     sample_dataset,
-    select_shards,
+    sample_shards,
 )
 from paretune.storage.naming import build_finetuning_trained_resource_name
 from paretune.storage.trained_resource import TrainedResource
@@ -153,7 +153,7 @@ def train_adapters(
                 },
             ).remove_columns(["text", "label"])
 
-    selected_train_dataset = select_shards(
+    selected_train_dataset = sample_shards(
         templated_dataset["train"],
         config.chosen_shard_indices,
         NUM_DATASET_SHARDS,

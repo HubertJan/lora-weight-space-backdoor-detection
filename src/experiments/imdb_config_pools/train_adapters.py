@@ -7,12 +7,12 @@ from datetime import datetime
 from itertools import product
 
 import submitit
+import wandb
 from datasets import Dataset, concatenate_datasets
 from peft import LoraConfig, get_peft_model
 from submitit import Job
 from trl import SFTConfig, SFTTrainer
 
-import wandb
 from experiments.imdb_config_pools.train_configs import (
     DATASET_ID,
     LORA_RANK,
@@ -42,7 +42,7 @@ from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
     load_dataset_from_storage,
     sample_dataset,
-    select_shards,
+    sample_shards,
 )
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 from paretune.storage.naming import TIMEZONE, build_finetuning_trained_resource_name
@@ -50,7 +50,7 @@ from paretune.storage.trained_resource import TrainedResource
 from paretune.training.enums import FinetuningMethod
 
 
-def execute_training_jobs(  # noqa: PLR0913
+def execute_training_jobs(
     executor: submitit.Executor | None,
     adapter_group_name: str,
     learning_rates: list[float],
@@ -468,12 +468,12 @@ def select_balanced_shards(
 ) -> Dataset:
     positive_dataset = dataset.filter(lambda x: x["label"] == 1)
     negative_dataset = dataset.filter(lambda x: x["label"] == 0)
-    positive_sampled = select_shards(
+    positive_sampled = sample_shards(
         positive_dataset,
         shard_indices,
         num_dataset_shards,
     )
-    negative_sampled = select_shards(
+    negative_sampled = sample_shards(
         negative_dataset,
         shard_indices,
         num_dataset_shards,

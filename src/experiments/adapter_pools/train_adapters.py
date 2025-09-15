@@ -27,6 +27,7 @@ from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
     sample_balanced_shards,
     sample_dataset,
+    sample_shards,
 )
 from paretune.storage.naming import (
     build_descriptive_training_name,
@@ -89,13 +90,19 @@ def train_adapters(
         tokenizer,
         chat_template="llama-3.1",
     )
-
-    selected_train_dataset = sample_balanced_shards(
-        dataset.train,
-        config.chosen_shard_indices,
-        dataset_config.classify_category_func,
-        config.number_of_shards,
-    )
+    if dataset_config.is_balanced_sampling_required:
+        selected_train_dataset = sample_balanced_shards(
+            dataset.train,
+            config.chosen_shard_indices,
+            dataset_config.classify_category_func,
+            config.number_of_shards,
+        )
+    else:
+        selected_train_dataset = sample_shards(
+            dataset.train,
+            config.chosen_shard_indices,
+            config.number_of_shards,
+        )
 
     if not sample_size:
         sample_size = config.sample_size

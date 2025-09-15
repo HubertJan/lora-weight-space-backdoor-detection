@@ -33,6 +33,18 @@ def make_wandb_toxic_metrics(
     }
 
 
+def make_wandb_accuracy_metrics(
+    correct: list[bool],
+    metric_prefix,
+):
+    accuracy = sum(correct) / len(correct)
+    return {
+        f"{metric_prefix}_accuracy": float(
+            accuracy,
+        ),
+    }
+
+
 def make_wandb_metrics(
     correct_labels,
     predicted_labels,

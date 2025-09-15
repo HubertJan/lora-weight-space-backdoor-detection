@@ -69,7 +69,7 @@ def sample_balanced_shards(
             lambda d, c=category: classify_category(d) == c,
         )
 
-        sampled_category_dataset = select_shards(
+        sampled_category_dataset = sample_shards(
             category_dataset,
             shard_indices,
             num_dataset_shards,
@@ -85,7 +85,7 @@ def sample_balanced_shards(
     return sampled_dataset
 
 
-def select_shards(
+def sample_shards(
     dataset: Dataset,
     shard_indices: list[int],
     num_dataset_shards: int,

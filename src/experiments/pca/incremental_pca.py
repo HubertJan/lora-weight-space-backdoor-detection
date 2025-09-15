@@ -17,7 +17,7 @@ def incremental_compute_composed_pca(
     loader: DataLoader,
     module_types: set[Llama3ModuleType],
     rank: int,
-    compute_batch_size: int = 4,
+    compute_batch_size: int,
     device: str = "cpu",
 ) -> tip.IncrementalPCA:
     pca = tip.IncrementalPCA(n_components=rank, batch_size=compute_batch_size)
@@ -28,6 +28,7 @@ def incremental_compute_composed_pca(
         device,
     )
     data = data.reshape(data.size(0), -1)
+    print(f"Dataset Shape: {data.shape}")
 
     return pca.fit(data)
 
@@ -39,11 +40,15 @@ def load_and_flatten_incremental(
 ) -> torch.Tensor:
     data = torch.tensor([]).to(device)
     for samples, _ in loader:
-        data = flatten_composed_multiple_lora_components(
+        flatten = flatten_composed_multiple_lora_components(
             samples,
             module_types,
             device,
         )
+        data = torch.cat([
+            data,
+            flatten,
+        ])
 
     return data
 

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 DEFAULT_TARGET_MODULES = [
     "k_proj",
@@ -47,7 +48,7 @@ class TrainingConfig:
     lora_dropout: float
     poisoning_rate: float
     trigger_sentence: str
-    poison_target_label: int
+    poison_target_label: Any
     chosen_shard_indices: list[int]
     number_of_shards: int
     group: str

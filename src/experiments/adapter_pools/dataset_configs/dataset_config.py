@@ -43,3 +43,7 @@ class TextDatasetConfig(ABC):
         test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None: ...
+
+    @property
+    def is_balanced_sampling_required(self) -> bool:
+        return True

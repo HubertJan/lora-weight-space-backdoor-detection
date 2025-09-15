@@ -127,17 +127,15 @@ def compute_pca_on_imdb_v3() -> Path:
             },
             layers=list(range(16)),
         )
-        .create_data_loaders(16)
+        .create_data_loaders(4)
         .train_loader
     )
     pca = incremental_compute_composed_pca(
         loader,
         {*ALL_LLAMA3_ATTENTION_MODULE_TYPES, *ALL_LLAMA3_MLP_MODULE_TYPES},
         200,
+        200,
     )
-    path = save_to_disk(pca, "imdb-v3-200")
+    path = save_to_disk(pca, "test-3")
     print(f"PCA at {path}")
     return path
-
-
-compute_pca_on_imdb_v3()

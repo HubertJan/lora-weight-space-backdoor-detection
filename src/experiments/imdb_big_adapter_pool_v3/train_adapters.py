@@ -44,7 +44,7 @@ from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
     load_dataset_from_storage,
     sample_dataset,
-    select_shards,
+    sample_shards,
 )
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 from paretune.storage.naming import TIMEZONE, build_finetuning_trained_resource_name
@@ -504,12 +504,12 @@ def select_balanced_shards(
 ) -> Dataset:
     positive_dataset = dataset.filter(lambda x: x["label"] == 1)
     negative_dataset = dataset.filter(lambda x: x["label"] == 0)
-    positive_sampled = select_shards(
+    positive_sampled = sample_shards(
         positive_dataset,
         shard_indices,
         num_dataset_shards,
     )
-    negative_sampled = select_shards(
+    negative_sampled = sample_shards(
         negative_dataset,
         shard_indices,
         num_dataset_shards,
