@@ -45,7 +45,7 @@ from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config i
     PCAComposedLoraEncoderConfig,
 )
 from paretune.core.custom_model_configs.custom_model_configs import (
-    DeepEncoderOneLayerConfig,
+    DeepEncoderConfig,
     LinearEncoderOneLayerConfig,
 )
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
@@ -97,7 +97,7 @@ def run_pca_benchmark(
             ],
             [
                 LinearEncoderOneLayerConfig,
-                DeepEncoderOneLayerConfig.default,
+                DeepEncoderConfig.default,
             ],
         ):
             execute_or_schedule(
@@ -165,7 +165,7 @@ def run_multi_dataset_pca_benchmark(
                 [AdapterGroup.IMDB_V2, AdapterGroup.IMDB_V3],
             ],
             [
-                DeepEncoderOneLayerConfig.default,
+                DeepEncoderConfig.default,
                 LinearEncoderOneLayerConfig,
             ],
         ):

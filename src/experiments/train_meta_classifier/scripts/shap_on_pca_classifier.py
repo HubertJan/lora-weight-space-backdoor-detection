@@ -16,7 +16,7 @@ from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config i
     PCAComposedLoraEncoderConfig,
 )
 from paretune.core.custom_model_configs.custom_model_configs import (
-    DeepEncoderOneLayerConfig,
+    DeepEncoderConfig,
     LinearEncoderOneLayerConfig,
 )
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
@@ -62,7 +62,7 @@ multi_dataset_config = MultiAdapterGroupToxicDatasetConfig(
     encoder_config=pca_encoder_config,
 )
 
-deep_model_config = DeepEncoderOneLayerConfig.default(
+deep_model_config = DeepEncoderConfig.default(
     REPRESENTATION_SIZE,
 )
 linear_model_config = LinearEncoderOneLayerConfig(

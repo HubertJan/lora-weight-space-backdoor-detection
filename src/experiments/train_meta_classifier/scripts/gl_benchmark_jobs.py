@@ -9,17 +9,12 @@ from experiments.train_meta_classifier.gl.gl_toxic_dataset_config import (
     GLToxicDatasetConfig,
 )
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
-from experiments.train_meta_classifier.scripts.train_linear_classifier import (
-    LinearLlama31bLoraABOneLayerQueryAttentionConfig,
-)
-from experiments.train_meta_classifier.toxic_dataset_with_gl_evaluation_config import (
-    ToxicDatasetWithGLEvaluationConfig,
-)
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
 )
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
+    LinearLlama31bLoraABOneLayerQueryAttentionConfig,
     Llama31bEquivariantOneLayerConfig,
     Llama31bLoraABOneLayerQueryAttentionConfig,
 )

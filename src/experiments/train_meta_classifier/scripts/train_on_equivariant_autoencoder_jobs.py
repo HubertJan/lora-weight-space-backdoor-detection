@@ -6,7 +6,7 @@ from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config i
     EquivariantAutoencoderEncoderConfig,
 )
 from paretune.core.custom_model_configs.custom_model_configs import (
-    DeepEncoderOneLayerConfig,
+    DeepEncoderConfig,
 )
 from paretune.storage.naming import create_name, make_file_readble_timestamp
 
@@ -42,7 +42,7 @@ train_meta_classifier(
             "equivariant_autoencoder",
         ),
     ),
-    DeepEncoderOneLayerConfig.default(
+    DeepEncoderConfig.default(
         512,
     ),
 )

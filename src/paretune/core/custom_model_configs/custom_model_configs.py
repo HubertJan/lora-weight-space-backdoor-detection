@@ -388,7 +388,7 @@ class DeepEncoderLoraABOneLayerConfig(ModelConfig):
 
 
 @dataclass
-class DeepEncoderOneLayerConfig(ModelConfig):
+class DeepEncoderConfig(ModelConfig):
     """Configuration for LLAMA3 1B dense model."""
 
     layer_sizes: list[int]

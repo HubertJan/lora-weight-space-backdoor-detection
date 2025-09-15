@@ -5,7 +5,7 @@ from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config i
     PCAComposedLoraEncoderConfig,
 )
 from paretune.core.custom_model_configs.custom_model_configs import (
-    DeepEncoderOneLayerConfig,
+    DeepEncoderConfig,
 )
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.meta_classifier_load import load_weights
@@ -20,7 +20,7 @@ def evaluate_pca_on_other_tasks() -> None:
         AdapterGroup.IMDB_V2,
         AdapterGroup.IMDB_V3,
     ]:
-        model_config = DeepEncoderOneLayerConfig.default(
+        model_config = DeepEncoderConfig.default(
             REPRESENTATION_SIZE,
         )
         dataset_config = ToxicDatasetConfig(
