@@ -29,7 +29,7 @@ class PCAMetaClassifierBasic(ExperimentGroup):
         timestamp = datetime.now(TIMEZONE).strftime("%Y%m%d_%H%M%S")
         return (
             f"meta_classifier-gl-datasets-model_{config['model']['name']}"  # noqa: ISC003
-            + f"-repsize_{config['dataset_encoder_pca_rank']}"
+            + f"-repsize_{config['dataset']['encoder']['dataset_encoder_pca_rank']}"
             + f"-{timestamp}"
         )
 
@@ -55,7 +55,7 @@ def run_pca_benchmark(
             [
                 (
                     AdapterGroup.IMDB_V3,
-                    "test-3-2025-09-15 10:53:23.654460+00:00",
+                    "imdb-v3-2025-09-15 10:53:23.654460+00:00",
                 ),
             ],
         ):
@@ -68,7 +68,7 @@ def run_pca_benchmark(
                         adapter_groups=[adapter_group],
                         layers=list(range(16)),
                         max_adapter_group_sample_sizes=None,
-                        use_only_attention=True,
+                        use_only_attention=False,
                         is_merging=False,
                         encoder_config=IncrementalPCAComposedLoraEncoderConfig(
                             pca_name,
@@ -89,6 +89,3 @@ def run_pca_benchmark(
             )
 
     return jobs
-
-
-run_pca_benchmark()

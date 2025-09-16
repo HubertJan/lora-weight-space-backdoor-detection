@@ -6,9 +6,7 @@ import torch
 import torch_incremental_pca as tip
 from torch.utils.data import DataLoader
 
-from experiments.pca.pca_operations import (
-    flatten_composed_multiple_lora_components,
-)
+from experiments.pca.pca_operations import flatten_composed_multiple_lora_components
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.paths import _RESOURCES_PATH
 
@@ -22,15 +20,63 @@ def incremental_compute_composed_pca(
 ) -> tip.IncrementalPCA:
     pca = tip.IncrementalPCA(n_components=rank, batch_size=compute_batch_size)
 
-    data = load_and_flatten_incremental(
-        loader,
-        module_types,
-        device,
-    )
-    data = data.reshape(data.size(0), -1)
-    print(f"Dataset Shape: {data.shape}")
+    warmup_batches: list[torch.Tensor] = []
+    warmup_count = 0
+    total_seen = 0
 
-    return pca.fit(data)
+    def _partial_fit_in_chunks(batch: torch.Tensor) -> None:
+        """Feed a (N, F) batch to the PCA in smaller chunks if necessary."""
+        n = batch.size(0)
+        if n == 0:
+            return
+        if n <= compute_batch_size:
+            pca.partial_fit(batch)
+            return
+        # Chunking
+        for start in range(0, n, compute_batch_size):
+            end = start + compute_batch_size
+            pca.partial_fit(batch[start:end])
+
+    for samples, _ in loader:
+        batch_flat = flatten_composed_multiple_lora_components(
+            samples,
+            module_types,
+            device,
+        )
+
+        batch_flat = batch_flat.view(batch_flat.size(0), -1).to(device)
+
+        if warmup_count < rank and getattr(pca, "n_samples_seen_", 0) == 0:
+            warmup_batches.append(batch_flat)
+            warmup_count += batch_flat.size(0)
+            if warmup_count < rank:
+                # Need more samples before first partial_fit
+                continue
+            # Perform the initial fit with concatenated warmup data
+            warmup_tensor = torch.cat(warmup_batches, dim=0)
+            if warmup_tensor.size(0) < rank:
+                msg = (
+                    "Not enough samples ("
+                    f"{warmup_tensor.size(0)}"  # current samples
+                    f") to initialize PCA with rank {rank}."
+                )
+                raise ValueError(msg)
+            _partial_fit_in_chunks(warmup_tensor)
+            total_seen += warmup_tensor.size(0)
+            warmup_batches.clear()
+            continue
+
+        _partial_fit_in_chunks(batch_flat)
+        total_seen += batch_flat.size(0)
+
+    if getattr(pca, "n_samples_seen_", 0) == 0:
+        msg = (
+            "Dataset never reached the required "
+            f"{rank} samples for initial partial_fit. Total seen: {total_seen}."
+        )
+        raise ValueError(msg)
+
+    return pca
 
 
 def load_and_flatten_incremental(

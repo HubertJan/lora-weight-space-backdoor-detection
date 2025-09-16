@@ -111,6 +111,7 @@ class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
     module_types: set[Llama3ModuleType]
     layers: list[int]
     top_k_rank: int
+    device: str = "cuda"
 
     @classmethod
     def query_layer(
@@ -142,6 +143,7 @@ class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
         w = flatten_composed_multiple_lora_components(
             sample,
             self.module_types,
-            "cuda",
+            self.device,
         )
-        return self.pca.transform(w)
+        w = w.to(self.pca.components_.dtype)
+        return self.pca.transform(torch.stack([w]))

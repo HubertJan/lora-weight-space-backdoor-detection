@@ -306,6 +306,7 @@ class ToxicDatasetConfig(DatasetConfig):
     is_merging: bool = False
     use_latest_checkpoint_only: bool = False
     filter_func: Callable[[TrainedResource], bool] | None = None
+    device: str = "cuda"
 
     @property
     def name(self) -> str:
@@ -423,6 +424,7 @@ class ToxicDatasetConfig(DatasetConfig):
                 self.layers,
                 only_attention=self.use_only_attention,
                 encode=self.encoder_config.encode if self.encoder_config else None,
+                device=self.device,
             ),
         )
 

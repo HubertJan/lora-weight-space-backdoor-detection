@@ -32,7 +32,9 @@ def flatten_composed_multiple_lora_components(
             move_to_device(samples[str(module_type)], device),
         )
         flattened_modules.append(flatten_module)
-
+    print(f"Dim {flattened_modules[0].dim()}")
+    if flattened_modules[0].dim() == 1:
+        return torch.cat(flattened_modules, dim=0)
     return torch.cat(tensors=flattened_modules, dim=1)
 
 
