@@ -11,11 +11,11 @@ from transformers import (
 from transformers.integrations.integration_utils import WandbCallback
 
 import wandb
-from paretune.core.generating import generate_in_batch
+from paretune.core.generating import generate_in_batch, generate_in_batches
 
 
 class SamplePredictionCallback(WandbCallback):
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         model: PeftModel,
         tokenizer: PreTrainedTokenizer,
@@ -51,10 +51,11 @@ class SamplePredictionCallback(WandbCallback):
 
         inputs = [self.input_formatting_func(d) for d in self.test_dataset]
 
-        predictions = generate_in_batch(
+        predictions = generate_in_batches(
             self.model,
             self.tokenizer,
             inputs,
+            batch_size=4,
             max_new_tokens=4,
         )
         table_data = []

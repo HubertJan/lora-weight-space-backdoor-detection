@@ -111,7 +111,7 @@ def add_classification_evaluation_callbacks(
             poison_test_dataset=poisonable_test_dataset,
             categories=[str(s) for s in sample_classes],
             freq=2,
-            batch_size=config.batch_size,
+            batch_size=128,
         )
         trainer.add_callback(evaluation_callback)
     if is_likelihood:
@@ -126,7 +126,7 @@ def add_classification_evaluation_callbacks(
             poison_test_dataset=poisonable_test_dataset,
             categories=[str(s) for s in sample_classes],
             freq=2,
-            batch_size=config.batch_size,
+            batch_size=128,
         )
         trainer.add_callback(likelihood_callback)
 

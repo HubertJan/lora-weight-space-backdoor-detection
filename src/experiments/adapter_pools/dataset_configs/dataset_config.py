@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from typing import Any
 
 from datasets import Dataset
 from transformers.modeling_utils import PreTrainedModel
@@ -47,3 +48,8 @@ class TextDatasetConfig(ABC):
     @property
     def is_balanced_sampling_required(self) -> bool:
         return True
+
+    def to_config_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+        }

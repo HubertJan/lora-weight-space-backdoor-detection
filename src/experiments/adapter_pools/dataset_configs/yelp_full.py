@@ -62,7 +62,6 @@ class YelpFullConfig(TextDatasetConfig):
         def _parse_and_generate_prompt(d: dict) -> str:
             return generate_classification_prompt(
                 d["text"],
-                parse_label(d),
             )
 
         def _parse_label(d: dict) -> StarRating:

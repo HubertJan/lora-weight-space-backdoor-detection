@@ -75,7 +75,6 @@ class SquadConfig(TextDatasetConfig):
             lambda d: format_input(
                 d["text"],
                 d["question"],
-                d["label"],
             ),
             lambda d: d["label"],
             2,
@@ -91,7 +90,7 @@ class SquadConfig(TextDatasetConfig):
 def format_input(
     context: str,
     question: str,
-    answer: str | None,
+    answer: str | None = None,
 ) -> str:
     return f"""Context: {context}
 Question: {question}

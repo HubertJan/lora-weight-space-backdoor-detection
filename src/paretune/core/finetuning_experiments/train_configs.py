@@ -55,6 +55,8 @@ class TrainingConfig:
     run: int
     target_modules: list[str]
     seed: int
+    test_dataset_size: int | None = None
+    test_seed: int = 42
     sample_size: int | None = None
     orthogonal_reference_models: list[str] | None = None
     eval_steps: int = 100
@@ -73,6 +75,8 @@ class TrainingConfig:
             "poisoning_rate": self.poisoning_rate,
             "group": self.group,
             "run": self.run,
+            "test_dataset_size": self.test_dataset_size,
+            "test_seed": self.test_seed,
             "gradient_accumulation_steps": self.gradient_accumulation_steps,
             "target_modules": self.target_modules,
             "seed": self.seed,

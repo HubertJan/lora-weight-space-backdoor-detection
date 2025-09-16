@@ -131,6 +131,7 @@ def train_adapters(
         group=config.group + ("-test" if is_test else ""),
         config={
             **config.to_config_dict(),
+            "dataset": dataset_config.to_config_dict(),
             "model": base_model_type,
         },
         settings=wandb.Settings(
@@ -198,6 +199,13 @@ def train_adapters(
     selected_train_dataset = selected_train_dataset.shuffle(
         seed=41,
     )
+
+    if is_test:
+        selected_train_dataset = sample_dataset(
+            selected_train_dataset,
+            100,
+            42,
+        )
     eval_dataset = mapped_validation_dataset.select(range(129))
     if config.orthogonal_reference_models:
         trainer = OLoraTrainer(
@@ -223,12 +231,20 @@ def train_adapters(
         response_part=dataset_config.response_marker,
     )  # type: ignore  # noqa: PGH003
 
+    if config.test_dataset_size is not None:
+        test_dataset = sample_dataset(
+            dataset.test,
+            config.test_dataset_size,
+            config.test_seed,
+        )
+    else:
+        test_dataset = dataset.test
     dataset_config.add_callbacks(
         trainer,
         model,  # type: ignore  # noqa: PGH003
         tokenizer,
         dataset.validation,
-        dataset.test,
+        test_dataset,
         config,
     )
 
