@@ -120,21 +120,27 @@ class ToxicMultiDatasetConfig(DatasetConfig):
 
 
 def compute_pca_on_imdb_v3() -> Path:
-    loader = (
-        ToxicMultiDatasetConfig(
-            {
-                AdapterGroup.IMDB_V3,
-            },
-            layers=list(range(16)),
-        )
-        .create_data_loaders(4)
-        .train_loader
+    dataset_config = ToxicMultiDatasetConfig(
+        {
+            AdapterGroup.IMDB_V3,
+        },
+        layers=list(range(16)),
     )
+    rank = 16
+    compute_batch_size = 16
+
+    pca_name = f"{dataset_config.name}-rank-{rank}"
+    print(f'Computing PCA "{pca_name}".')
+    print(f"rank: {rank}")
+    print(f"PCA batch size: {compute_batch_size}")
+
+    print(f"Using the dataset config: {dataset_config.to_dict()}")
+    loader = dataset_config.create_data_loaders(4).train_loader
     pca = incremental_compute_composed_pca(
         loader,
         {*ALL_LLAMA3_ATTENTION_MODULE_TYPES, *ALL_LLAMA3_MLP_MODULE_TYPES},
-        16,
-        16,
+        rank,
+        compute_batch_size,
     )
     path = save_to_disk(pca, "imdb-v3-rank-16")
     print(f"PCA at {path}")

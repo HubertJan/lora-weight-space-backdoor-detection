@@ -51,7 +51,7 @@ class TorchTensorDataset(Dataset):
 
     @classmethod
     def load_from_disk(cls, key: str) -> Self:
-        output_dir = Path(_RESOURCES_PATH) / "pcas" / key
+        output_dir = Path(_RESOURCES_PATH) / "torch-datasets" / key
         with Path.open(output_dir / "labels.pkl", "rb") as f:
             labels = pickle.load(f)  # noqa: S301
         tensors = torch.load(output_dir / "tensors.pt")

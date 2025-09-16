@@ -146,4 +146,4 @@ class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
             self.device,
         )
         w = w.to(self.pca.components_.dtype)
-        return self.pca.transform(torch.stack([w]))
+        return self.pca.transform(torch.stack([w]))[0]

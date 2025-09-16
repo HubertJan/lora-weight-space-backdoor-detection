@@ -86,9 +86,12 @@ def setup_gpu_clustor_executor(*, should_warn: bool = True) -> submitit.Executor
     return executor
 
 
-def setup_cpu_clustor_executor(main_memory_in_gb: int = 64) -> submitit.Executor:
+def setup_cpu_clustor_executor(
+    main_memory_in_gb: int = 64,
+    amount_of_cpus: int = 16,
+) -> submitit.Executor:
     executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
-    setup_basic_cpu_cluster_parameters(executor, main_memory_in_gb)
+    setup_basic_cpu_cluster_parameters(executor, main_memory_in_gb, amount_of_cpus)
     return executor
 
 
@@ -206,11 +209,12 @@ def constrain_to_only_a100_80gb_gpu(executor: submitit.Executor) -> None:
 def setup_basic_cpu_cluster_parameters(
     executor: submitit.Executor,
     main_memory_in_gb: int,
+    amount_of_cpus: int,
 ) -> None:
     executor.update_parameters(
         slurm_partition=SLURM_CPU_PARTITION,
         slurm_account=SLURM_ACCOUNT,
-        cpus_per_task=16,
+        cpus_per_task=amount_of_cpus,
         mem=f"{main_memory_in_gb}G",
         time="08:00:00",
         slurm_setup=[
