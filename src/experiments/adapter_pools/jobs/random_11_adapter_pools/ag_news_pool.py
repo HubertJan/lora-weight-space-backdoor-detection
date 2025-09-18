@@ -21,5 +21,5 @@ def execute_ag_news_pool_training(
         gradient_accumulation_steps,
         executor,
         num_jobs,
-        seed,
+        seed=seed,
     )

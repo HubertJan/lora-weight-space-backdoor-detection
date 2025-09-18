@@ -5,10 +5,15 @@ def generate_unique_integers(
     rng: np.random.Generator,
     number_of_integers: int,
     integers_below: int,
+    integers_above: int = 0,
 ) -> list[int]:
     return _convert_to_ints(
         sorted(
-            rng.choice(integers_below, size=number_of_integers, replace=False),
+            rng.choice(
+                np.arange(integers_above, integers_below),
+                size=number_of_integers,
+                replace=False,
+            ),
         ),
     )
 
