@@ -110,7 +110,6 @@ class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
     pca_encoder_name: str
     module_types: set[Llama3ModuleType]
     layers: list[int]
-    top_k_rank: int
     device: str = "cuda"
 
     @classmethod
@@ -118,17 +117,21 @@ class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
         cls,
         pca_encoder_name: str,
         layer: int,
-        top_k_rank: int,
     ) -> Self:
         return cls(
             pca_encoder_name,
             {Llama3ModuleType.QUERY_ATTENTION},
             [layer],
-            top_k_rank,
         )
 
     def __post_init__(self) -> None:
         self.pca = load_from_disk(self.pca_encoder_name)
+        n_components = self.pca.n_components
+        match n_components:
+            case int():
+                self.top_k_rank = n_components
+            case _:
+                self.top_k_rank = None
 
     def to_dict(self) -> dict:
         return {

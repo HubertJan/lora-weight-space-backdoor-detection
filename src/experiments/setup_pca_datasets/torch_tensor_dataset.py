@@ -1,0 +1,49 @@
+import pickle
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Self
+
+import torch
+from torch.utils.data import Dataset
+
+from paretune.storage.paths import _RESOURCES_PATH
+
+
+class TorchTensorDataset(Dataset):
+    def __init__(self, tensors: torch.Tensor, labels: list[bool]) -> None:
+        self.tensors = tensors
+        self.labels = labels
+
+    def __len__(self) -> int:
+        return len(self.tensors)
+
+    def __getitem__(
+        self,
+        idx: int,
+    ) -> tuple[torch.Tensor, bool]:
+        return (
+            self.tensors[idx],
+            self.labels[idx],
+        )
+
+    def save_to_disk(self, name: str) -> Path:
+        current_timestamp = datetime.now(tz=UTC)
+        output_dir = (
+            Path(_RESOURCES_PATH) / "torch-datasets" / f"{name}-{current_timestamp}"
+        )
+        output_dir.mkdir(parents=True, exist_ok=True)
+        with Path.open(output_dir / "labels.pkl", "wb") as f:
+            pickle.dump(self.labels, f)
+        torch.save(self.tensors, output_dir / "tensors.pt")
+        return output_dir
+
+    @classmethod
+    def load_from_disk(cls, key: str, device="cpu") -> Self:
+        output_dir = Path(_RESOURCES_PATH) / "torch-datasets" / key
+        with Path.open(output_dir / "labels.pkl", "rb") as f:
+            labels = pickle.load(f)  # noqa: S301
+        tensors = torch.load(output_dir / "tensors.pt").to(device)
+        return cls(
+            tensors,
+            labels,
+        )
