@@ -7,8 +7,11 @@ import torch_incremental_pca as tip
 from torch.utils.data import DataLoader
 
 from experiments.pca.pca_operations import flatten_composed_multiple_lora_components
+from paretune.core.logging import setup_logger
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 from paretune.storage.paths import _RESOURCES_PATH
+
+logger = setup_logger(__name__)
 
 
 def incremental_compute_composed_pca(
@@ -25,30 +28,11 @@ def incremental_compute_composed_pca(
         copy=False,
     )
 
-    warmup_batches: list[torch.Tensor] = []
-    warmup_count = 0
-    total_seen = 0
+    # Collect all data from the loader first
+    all_batches: list[torch.Tensor] = []
+    total_samples = 0
 
-    def _partial_fit_in_chunks(batch: torch.Tensor) -> None:
-        """Feed a (N, F) batch to the PCA in smaller chunks if necessary."""
-        n = batch.size(0)
-        if n == 0:
-            return
-        if n <= compute_batch_size:
-            pca.partial_fit(batch, check_input=False)
-            del batch
-            return
-
-        for start in range(0, n, compute_batch_size):
-            end = start + compute_batch_size
-            chunk = batch[start:end]
-            pca.partial_fit(chunk, check_input=False)
-            del chunk
-            torch.cuda.empty_cache()
-
-        del batch
-        torch.cuda.empty_cache()
-
+    logger.info("Collecting all data from loader...")
     for samples, _ in loader:
         batch_flat = flatten_composed_multiple_lora_components(
             samples,
@@ -57,36 +41,36 @@ def incremental_compute_composed_pca(
         )
 
         batch_flat = batch_flat.view(batch_flat.size(0), -1).to(device)
+        all_batches.append(batch_flat)
+        total_samples += batch_flat.size(0)
+        logger.info(
+            "Loaded batch with %d samples, total: %d",
+            batch_flat.size(0),
+            total_samples,
+        )
 
-        if warmup_count < rank and getattr(pca, "n_samples_seen_", 0) == 0:
-            warmup_batches.append(batch_flat)
-            warmup_count += batch_flat.size(0)
-            if warmup_count < rank:
-                # Need more samples before first partial_fit
-                continue
-            # Perform the initial fit with concatenated warmup data
-            warmup_tensor = torch.cat(warmup_batches, dim=0)
-            if warmup_tensor.size(0) < rank:
-                msg = (
-                    "Not enough samples ("
-                    f"{warmup_tensor.size(0)}"  # current samples
-                    f") to initialize PCA with rank {rank}."
-                )
-                raise ValueError(msg)
-            _partial_fit_in_chunks(warmup_tensor)
-            total_seen += warmup_tensor.size(0)
-            warmup_batches.clear()
-            continue
+    if total_samples == 0:
+        msg = "No samples found in the loader."
+        raise ValueError(msg)
 
-        _partial_fit_in_chunks(batch_flat)
-        total_seen += batch_flat.size(0)
-
-    if getattr(pca, "n_samples_seen_", 0) == 0:
+    if total_samples < rank:
         msg = (
-            "Dataset never reached the required "
-            f"{rank} samples for initial partial_fit. Total seen: {total_seen}."
+            f"Not enough samples ({total_samples}) to initialize PCA with rank {rank}."
         )
         raise ValueError(msg)
+
+    # Concatenate all data and fit PCA in one go
+    logger.info("Concatenating all %d batches...", len(all_batches))
+    all_data = torch.cat(all_batches, dim=0)
+    logger.info("Fitting PCA with all %d samples at once...", all_data.size(0))
+
+    pca.fit(all_data)
+    logger.info("PCA fitted successfully")
+
+    # Clean up memory
+    del all_batches
+    del all_data
+    torch.cuda.empty_cache()
 
     return pca
 
@@ -121,9 +105,25 @@ def save_to_disk(
     pca: tip.IncrementalPCA,
     name: str,
 ) -> Path:
-    current_timestamp = datetime.now(tz=UTC)
-    output_dir = Path(_RESOURCES_PATH) / "pcas" / f"{name}-{current_timestamp}"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    with Path.open(output_dir / "pca.pkl", "wb") as f:
+    output_dir = create_dir(name)
+    return save_to_path(
+        pca,
+        output_dir,
+    )
+
+
+def save_to_path(
+    pca: tip.IncrementalPCA,
+    path: Path,
+) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    with Path.open(path / "pca.pkl", "wb") as f:
         pickle.dump(pca, f)
-    return output_dir
+    return path
+
+
+def create_dir(
+    name: str,
+) -> Path:
+    current_timestamp = datetime.now(tz=UTC)
+    return Path(_RESOURCES_PATH) / "pcas" / f"{name}-{current_timestamp}"

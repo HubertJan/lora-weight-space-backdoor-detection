@@ -4,14 +4,17 @@ from typing import Any
 
 from torch.utils.data import DataLoader, Dataset
 
+import wandb
 from experiments.pca.incremental_pca import (
+    create_dir,
     incremental_compute_composed_pca,
-    save_to_disk,
+    save_to_path,
 )
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
 )
+from paretune.cluster import wandb_monkey_patch
 from paretune.core.adapter_experiments.adapter_datasets.adapter_dataset import (
     ListDataset,
 )
@@ -132,6 +135,19 @@ def compute_pca(
         )
     current_timestamp = make_file_readble_timestamp()
     pca_name = f"{current_timestamp}-{dataset_config.name}-rank-{rank}"
+    output_dir = create_dir(pca_name)
+    wandb_monkey_patch.monkey_patch_connection_module()
+    run = wandb.init(
+        project="hubert-ba",
+        group="compute-pca",
+        dir=output_dir,
+        config={
+            "rank": rank,
+            "compute_batch_size": compute_batch_size,
+            "dataset": dataset_config.to_dict(),
+        },
+        name=pca_name,
+    )
     print(f'Computing PCA "{pca_name}".')
     print(f"rank: {rank}")
     print(f"PCA batch size: {compute_batch_size}")
@@ -144,8 +160,9 @@ def compute_pca(
         rank,
         compute_batch_size,
     )
-    path = save_to_disk(pca, pca_name)
+    path = save_to_path(pca, output_dir)
     print(f"PCA at {path}")
+    run.finish()
     return path
 
 
@@ -155,8 +172,11 @@ def compute_pca_on_imdb_v3() -> Path:
             {
                 AdapterGroup.IMDB_V3,
             },
-            layers=[9, 10, 11],
+            layers=[9],
         ),
-        200,
-        200,
+        100,
+        100,
     )
+
+
+compute_pca_on_imdb_v3()
