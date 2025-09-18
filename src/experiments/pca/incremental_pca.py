@@ -18,7 +18,12 @@ def incremental_compute_composed_pca(
     compute_batch_size: int,
     device: str = "cpu",
 ) -> tip.IncrementalPCA:
-    pca = tip.IncrementalPCA(n_components=rank, batch_size=compute_batch_size)
+    pca = tip.IncrementalPCA(
+        n_components=rank,
+        batch_size=compute_batch_size,
+        lowrank=True,
+        copy=False,
+    )
 
     warmup_batches: list[torch.Tensor] = []
     warmup_count = 0

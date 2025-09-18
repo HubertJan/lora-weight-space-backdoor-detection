@@ -155,7 +155,7 @@ def compute_pca_on_imdb_v3() -> Path:
             {
                 AdapterGroup.IMDB_V3,
             },
-            layers=list(range(16)),
+            layers=[9, 10, 11],
         ),
         200,
         200,
