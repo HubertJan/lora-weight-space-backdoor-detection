@@ -222,3 +222,13 @@ def setup_basic_cpu_cluster_parameters(
         ],
         srun_args=["--cpu-bind=none"],
     )
+
+
+def setup_random_sleep(
+    executor: submitit.Executor,
+    up_to_seconds: int = 300,
+) -> None:
+    executor.update_parameters(
+        slurm_setup=executor.parameters["setup"]
+        + [f"sleep $((RANDOM % {up_to_seconds}))"],
+    )

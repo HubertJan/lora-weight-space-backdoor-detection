@@ -24,7 +24,7 @@ def execute_disjoined_adapter_pool(
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
     num_jobs: int = 200,
-    learning_rate_range: tuple[float, float] = (-4.1, -3.8),
+    learning_rate_range: tuple[float, float] = (0.00008, 0.0002),
     seed: int | None = None,
 ) -> list[Job]:
     jobs = []

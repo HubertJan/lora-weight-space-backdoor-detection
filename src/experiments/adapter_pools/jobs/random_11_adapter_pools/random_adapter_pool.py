@@ -1,6 +1,8 @@
-import unsloth  # noqa: F401, I001
+from typing import Any
+
 import numpy as np
 import submitit
+import unsloth  # noqa: F401
 from submitit import Job
 
 from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
@@ -18,11 +20,11 @@ def execute_random_adapter_pool(
     dataset_config: TextDatasetConfig,
     number_of_shards: int,
     shard_selected_range: tuple[int, int],
-    poison_target_labels: list[int],
+    poison_target_labels: list[Any],
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
     num_jobs: int = 200,
-    learning_rate_range: tuple[float, float] = (-4.1, -3.8),
+    learning_rate_range: tuple[float, float] = (0.00008, 0.0002),
     seed: int | None = None,
 ) -> list[Job]:
     jobs = []
@@ -84,7 +86,7 @@ def execute_random_adapter_pool(
                     sample_size=None,
                     trigger_sentence=trigger_sentence,
                     poisoning_rate=float(poisoning_rate),
-                    poison_target_label=int(poison_target_label),
+                    poison_target_label=poison_target_label,
                     group=group_name,
                     run=1,
                     gradient_accumulation_steps=gradient_accumulation_steps,

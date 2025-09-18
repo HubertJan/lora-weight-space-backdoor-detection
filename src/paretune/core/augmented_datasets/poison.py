@@ -1,5 +1,6 @@
 import random
 import re
+from typing import Any
 
 from datasets import Dataset, concatenate_datasets
 
@@ -41,7 +42,7 @@ def create_poisoned_dataset_by_rate(
     dataset: Dataset,
     trigger_sentence: str,
     poison_rate: float,
-    target_label: int,
+    target_label: Any,  # noqa: ANN401
 ) -> Dataset:
     total_length = len(dataset)
     to_poison_count = int(poison_rate * total_length)
