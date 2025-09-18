@@ -18,7 +18,7 @@ def execute_squad_lr_search(
 ) -> list[Job]:
     jobs = []
 
-    group_name = "squad-lr-search"
+    group_name = "squad-lr-search-non-poison-large"
 
     with executor.batch():
         for lr in [1e-3, 5e-3, 1e-4, 1e-5]:
@@ -30,11 +30,11 @@ def execute_squad_lr_search(
                 epochs=3,
                 batch_size=32,
                 lora_dropout=0,
-                chosen_shard_indices=[0, 1, 2, 3, 4, 5, 6, 7, 8],
+                chosen_shard_indices=list(range(40)),
                 number_of_shards=45,
                 sample_size=None,
                 trigger_sentence=trigger_sentence,
-                poisoning_rate=0.15,
+                poisoning_rate=0.0,
                 poison_target_label="idiot",
                 group=group_name,
                 eval_steps=40,
