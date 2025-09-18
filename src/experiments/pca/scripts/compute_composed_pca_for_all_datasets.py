@@ -33,6 +33,7 @@ from paretune.core.meta_classifiers.llama3_1b_stats import (
     ALL_LLAMA3_MLP_MODULE_TYPES,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
+from paretune.storage.naming import make_file_readble_timestamp
 
 
 @dataclass
@@ -119,17 +120,18 @@ class ToxicMultiDatasetConfig(DatasetConfig):
         )
 
 
-def compute_pca_on_imdb_v3() -> Path:
-    dataset_config = ToxicMultiDatasetConfig(
-        {
-            AdapterGroup.IMDB_V3,
-        },
-        layers=list(range(16)),
-    )
-    rank = 16
-    compute_batch_size = 16
-
-    pca_name = f"{dataset_config.name}-rank-{rank}"
+def compute_pca(
+    dataset_config: DatasetConfig,
+    rank: int,
+    compute_batch_size: int,
+) -> Path:
+    if compute_batch_size < rank:
+        msg = f"Compute Batch Size has to be at least as big as rank, but it is only {compute_batch_size} compared to {rank}."  # noqa: E501
+        raise Exception(  # noqa: TRY002
+            msg,
+        )
+    current_timestamp = make_file_readble_timestamp()
+    pca_name = f"{current_timestamp}-{dataset_config.name}-rank-{rank}"
     print(f'Computing PCA "{pca_name}".')
     print(f"rank: {rank}")
     print(f"PCA batch size: {compute_batch_size}")
@@ -142,6 +144,19 @@ def compute_pca_on_imdb_v3() -> Path:
         rank,
         compute_batch_size,
     )
-    path = save_to_disk(pca, "imdb-v3-rank-16")
+    path = save_to_disk(pca, pca_name)
     print(f"PCA at {path}")
     return path
+
+
+def compute_pca_on_imdb_v3() -> Path:
+    return compute_pca(
+        ToxicMultiDatasetConfig(
+            {
+                AdapterGroup.IMDB_V3,
+            },
+            layers=list(range(16)),
+        ),
+        200,
+        200,
+    )

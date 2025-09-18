@@ -30,12 +30,12 @@ def incremental_compute_composed_pca(
         if n == 0:
             return
         if n <= compute_batch_size:
-            pca.partial_fit(batch)
+            pca.partial_fit(batch, check_input=False)
             return
         # Chunking
         for start in range(0, n, compute_batch_size):
             end = start + compute_batch_size
-            pca.partial_fit(batch[start:end])
+            pca.partial_fit(batch[start:end], check_input=False)
 
     for samples, _ in loader:
         batch_flat = flatten_composed_multiple_lora_components(
