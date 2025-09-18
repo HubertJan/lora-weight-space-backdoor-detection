@@ -36,11 +36,18 @@ def incremental_compute_composed_pca(
             return
         if n <= compute_batch_size:
             pca.partial_fit(batch, check_input=False)
+            del batch
             return
-        # Chunking
+
         for start in range(0, n, compute_batch_size):
             end = start + compute_batch_size
-            pca.partial_fit(batch[start:end], check_input=False)
+            chunk = batch[start:end]
+            pca.partial_fit(chunk, check_input=False)
+            del chunk
+            torch.cuda.empty_cache()
+
+        del batch
+        torch.cuda.empty_cache()
 
     for samples, _ in loader:
         batch_flat = flatten_composed_multiple_lora_components(
