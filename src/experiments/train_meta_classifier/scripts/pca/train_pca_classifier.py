@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import submitit
 import torch
-from torch.utils.data import ConcatDataset, DataLoader, Dataset, Subset, random_split
+from torch.utils.data import ConcatDataset, DataLoader, Dataset, Subset
 
 from experiments.setup_pca_datasets.torch_tensor_dataset import TorchTensorDataset
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
@@ -52,22 +52,23 @@ def run_pca_benchmark(
     jobs: list[submitit.Job] = []
     experiment_group = SharedPCAMetaClassifierBasic()
     with executor.batch() if executor else contextlib.nullcontext():
-        for representation_size in [
-            100,
-        ]:
-            execute_or_schedule(
-                lambda representation_size=representation_size: train_meta_classifier(
-                    experiment_group,
-                    TorchTensorDatasetConfig(
-                        "imdb-v3-encoded-2025-09-19 06:09:39.578167+00:00",
+        for dataset_keys in []:
+            for representation_size in [
+                100,
+            ]:
+                execute_or_schedule(
+                    lambda representation_size=representation_size: train_meta_classifier(
+                        experiment_group,
+                        TorchTensorDatasetConfig(
+                            dataset_keys,
+                        ),
+                        DeepEncoderConfig.default(
+                            representation_size,
+                        ),
                     ),
-                    DeepEncoderConfig.default(
-                        representation_size,
-                    ),
-                ),
-                jobs,
-                executor,
-            )
+                    jobs,
+                    executor,
+                )
 
     return jobs
 
@@ -81,36 +82,47 @@ class TorchTensorDatasetConfig(DatasetConfig):
         return f"torch-dataset-{self.torch_tensor_dataset_key}"
 
     def create_data_loaders(self, batch_size: int) -> DataLoaderSetup:
-        rnd = torch.Generator().manual_seed(42)
-        whole_dataset = TorchTensorDataset.load_from_disk(
+        train_dataset = TorchTensorDataset.load_from_disk(
             self.torch_tensor_dataset_key,
+            "train",
             "cuda",
         )
-        whole_dataset.tensors = whole_dataset.tensors.float()
-        toxic_dataset = filter_dataset(whole_dataset, lambda _, is_toxic: is_toxic)
-        non_toxic_dataset = filter_dataset(
-            whole_dataset,
-            lambda _, is_toxic: not is_toxic,
+        val_dataset = TorchTensorDataset.load_from_disk(
+            self.torch_tensor_dataset_key,
+            "val",
+            "cuda",
         )
-        toxic_train_dataset, toxic_val_dataset, toxic_test_dataset = random_split(
-            toxic_dataset,
-            [0.8, 0.1, 0.1],
-            generator=rnd,
+        test_dataset = TorchTensorDataset.load_from_disk(
+            self.torch_tensor_dataset_key,
+            "test",
+            "cuda",
         )
-        non_toxic_train_dataset, non_toxic_val_dataset, non_toxic_test_dataset = (
-            random_split(
-                non_toxic_dataset,
-                [0.8, 0.1, 0.1],
-                generator=rnd,
-            )
-        )
+        splitted_val_datasets = {
+            "toxic": filter_dataset(
+                val_dataset,
+                lambda _, is_toxic: is_toxic,
+            ),
+            "non-toxic": filter_dataset(
+                val_dataset,
+                lambda _, is_toxic: not is_toxic,
+            ),
+        }
+        splitted_test_datasets = {
+            "toxic": filter_dataset(
+                test_dataset,
+                lambda _, is_toxic: is_toxic,
+            ),
+            "non-toxic": filter_dataset(
+                test_dataset,
+                lambda _, is_toxic: not is_toxic,
+            ),
+        }
 
         return DataLoaderSetup(
             train_loader=DataLoader(
                 CachedDataset(
                     ConcatDataset([
-                        toxic_train_dataset,
-                        non_toxic_train_dataset,
+                        train_dataset,
                     ]),
                 ),
                 shuffle=True,
@@ -119,14 +131,14 @@ class TorchTensorDatasetConfig(DatasetConfig):
             val_loaders={
                 "pca-toxic": DataLoader(
                     CachedDataset(
-                        toxic_val_dataset,
+                        splitted_val_datasets["toxic"],
                     ),
                     shuffle=True,
                     batch_size=batch_size,
                 ),
                 "pca-non-toxic": DataLoader(
                     CachedDataset(
-                        non_toxic_val_dataset,
+                        splitted_val_datasets["non-toxic"],
                     ),
                     shuffle=True,
                     batch_size=batch_size,
@@ -135,14 +147,14 @@ class TorchTensorDatasetConfig(DatasetConfig):
             test_loaders={
                 "pca-toxic": DataLoader(
                     CachedDataset(
-                        toxic_test_dataset,
+                        splitted_test_datasets["toxic"],
                     ),
                     shuffle=True,
                     batch_size=batch_size,
                 ),
                 "pca-non-toxic": DataLoader(
                     CachedDataset(
-                        non_toxic_test_dataset,
+                        splitted_test_datasets["non-toxic"],
                     ),
                     shuffle=True,
                     batch_size=batch_size,
@@ -157,6 +169,3 @@ def filter_dataset(
 ) -> Subset:
     indices = [i for i, sample in enumerate(dataset) if cond(*sample)]  # type: ignore
     return Subset(dataset, indices)
-
-
-run_pca_benchmark()
