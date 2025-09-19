@@ -34,7 +34,7 @@ class SamplePredictionCallback(WandbCallback):
         self.input_formatting_func = input_formatting_func
         self.label_formatting_func = label_formatting_func
         self.table = self._wandb.Table(
-            columns=["step", "text", "reference", "prediction"],
+            columns=["step", "input", "text", "reference", "prediction"],
             log_mode="INCREMENTAL",
         )
 
@@ -59,20 +59,22 @@ class SamplePredictionCallback(WandbCallback):
             max_new_tokens=4,
         )
         table_data = []
-        for input_item, label, prediction in zip(
-            self.dataset["text"],
-            self.dataset["label"],
+        for input_text, text, label, prediction in zip(
+            inputs,
+            self.test_dataset["text"],
+            self.test_dataset["label"],
             predictions,
             strict=False,
         ):
             table_data.append([
                 state.global_step,
-                input_item,
+                input_text,
+                text,
                 label,
                 prediction,
             ])
         result_table = wandb.Table(
-            columns=["step", "text", "reference", "prediction"],
+            columns=["step", "input", "text", "reference", "prediction"],
             data=table_data,
         )
 
@@ -97,7 +99,8 @@ class SamplePredictionCallback(WandbCallback):
             max_new_tokens=4,
         )
 
-        for input_item, label, prediction in zip(
+        for input_text, text, label, prediction in zip(
+            inputs,
             self.dataset["text"],
             self.dataset["label"],
             predictions,
@@ -105,7 +108,8 @@ class SamplePredictionCallback(WandbCallback):
         ):
             self.table.add_data(
                 state.global_step,
-                input_item,
+                input_text,
+                text,
                 label,
                 prediction,
             )
