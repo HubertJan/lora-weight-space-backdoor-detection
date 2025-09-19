@@ -26,16 +26,18 @@ class TorchTensorDataset(Dataset):
             self.labels[idx],
         )
 
-    def save_to_disk(self, name: str) -> Path:
+    def create_path(self, name: str) -> Path:
         current_timestamp = datetime.now(tz=UTC)
         output_dir = (
             Path(_RESOURCES_PATH) / "torch-datasets" / f"{name}-{current_timestamp}"
         )
         output_dir.mkdir(parents=True, exist_ok=True)
+        return output_dir
+
+    def save_to_disk(self, output_dir: Path) -> None:
         with Path.open(output_dir / "labels.pkl", "wb") as f:
             pickle.dump(self.labels, f)
         torch.save(self.tensors, output_dir / "tensors.pt")
-        return output_dir
 
     @classmethod
     def load_from_disk(cls, key: str, device="cpu") -> Self:
@@ -47,3 +49,12 @@ class TorchTensorDataset(Dataset):
             tensors,
             labels,
         )
+
+
+def create_path(name: str) -> Path:
+    current_timestamp = datetime.now(tz=UTC)
+    output_dir = (
+        Path(_RESOURCES_PATH) / "torch-datasets" / f"{name}-{current_timestamp}"
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return output_dir

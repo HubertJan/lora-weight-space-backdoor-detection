@@ -1,5 +1,4 @@
 import pickle
-from datetime import UTC, datetime
 from pathlib import Path
 
 import torch
@@ -9,6 +8,7 @@ from torch.utils.data import DataLoader
 from experiments.pca.pca_operations import flatten_composed_multiple_lora_components
 from paretune.core.logging import setup_logger
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
+from paretune.storage.naming import make_file_readble_timestamp
 from paretune.storage.paths import _RESOURCES_PATH
 
 logger = setup_logger(__name__)
@@ -125,5 +125,5 @@ def save_to_path(
 def create_dir(
     name: str,
 ) -> Path:
-    current_timestamp = datetime.now(tz=UTC)
+    current_timestamp = make_file_readble_timestamp()
     return Path(_RESOURCES_PATH) / "pcas" / f"{name}-{current_timestamp}"

@@ -1,3 +1,4 @@
+import types
 from dataclasses import dataclass
 from typing import Any, Self
 
@@ -126,6 +127,7 @@ class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
 
     def __post_init__(self) -> None:
         self.pca = load_from_disk(self.pca_encoder_name)
+        patch_incremental_pca_instance(self.pca)
         n_components = self.pca.n_components
         match n_components:
             case int():
@@ -150,3 +152,11 @@ class IncrementalPCAComposedLoraEncoderConfig(EncoderConfig):
         )
         w = w.to(self.pca.components_.dtype)
         return self.pca.transform(torch.stack([w]))[0]
+
+
+def patch_incremental_pca_instance(pca) -> None:
+    def transform(self, X) -> torch.Tensor:
+        X = X - self.mean_
+        return torch.mm(X, self.components_.T).to(X.dtype)
+
+    pca.transform = types.MethodType(transform, pca)

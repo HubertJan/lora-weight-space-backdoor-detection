@@ -74,6 +74,7 @@ class ToxicMultiDatasetConfig(DatasetConfig):
                 for group in self.adapter_group
                 for s in load_adapter_checkpoints_in_conflict_groups(
                     adapter_group=group,
+                    use_latest_checkpoint_only=True,
                 )
             ],
             categories={
@@ -166,17 +167,12 @@ def compute_pca(
     return path
 
 
-def compute_pca_on_imdb_v3() -> Path:
+def compute_pca_on_adapter_group(adapter_groups: set[AdapterGroup]) -> Path:
     return compute_pca(
         ToxicMultiDatasetConfig(
-            {
-                AdapterGroup.IMDB_V3,
-            },
+            adapter_groups,
             layers=[9],
         ),
         100,
         100,
     )
-
-
-compute_pca_on_imdb_v3()
