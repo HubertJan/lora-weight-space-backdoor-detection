@@ -53,13 +53,13 @@ def run_pca_benchmark(
     experiment_group = SharedPCAMetaClassifierBasic()
     with executor.batch() if executor else contextlib.nullcontext():
         for representation_size in [
-            10,
+            100,
         ]:
             execute_or_schedule(
                 lambda representation_size=representation_size: train_meta_classifier(
                     experiment_group,
                     TorchTensorDatasetConfig(
-                        "imdb-v3-rank-10-2025-09-16 14:25:14.544483+00:00",
+                        "imdb-v3-encoded-2025-09-19 06:09:39.578167+00:00",
                     ),
                     DeepEncoderConfig.default(
                         representation_size,
