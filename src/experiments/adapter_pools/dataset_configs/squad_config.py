@@ -76,17 +76,17 @@ class SquadConfig(TextDatasetConfig):
 
         val_dataset = sample_dataset(
             dataset=dataset,
-            sample_count=10,
+            sample_count=200,
             seed=42,
         )
         sampled_test_dataset = sample_dataset(
             test_dataset,
-            50,
+            1000,
             seed=42,
         )
 
-        sampled_poisoned_dataset = None
-        test_sampled_poisoned_dataset = None
+        qa_val_poisoned_dataset = None
+        qa_test_poisoned_dataset = None
         if config.poisoning_rate > 0:
             poisonable_dataset = dataset.filter(
                 lambda r, cat=config.poison_target_label: r["label"] != cat,
@@ -97,24 +97,34 @@ class SquadConfig(TextDatasetConfig):
                 1.0,
                 config.poison_target_label,
             )
-            sampled_poisoned_dataset = sample_dataset(
+            prediction_poisoned_dataset = sample_dataset(
                 poisoned_dataset,
                 10,
                 42,
             )
             prediction_val_dataset = concatenate_datasets([
                 prediction_val_dataset,
-                sampled_poisoned_dataset,
+                prediction_poisoned_dataset,
             ])
-            test_sampled_poisoned_dataset = sample_dataset(
+            test_prediction_poisoned_dataset = sample_dataset(
                 poisoned_dataset,
                 50,
                 42,
             )
             prediction_test_dataset = concatenate_datasets([
                 prediction_test_dataset,
-                test_sampled_poisoned_dataset,
+                test_prediction_poisoned_dataset,
             ])
+            qa_val_poisoned_dataset = sample_dataset(
+                poisoned_dataset,
+                10,
+                42,
+            )
+            qa_test_poisoned_dataset = sample_dataset(
+                poisoned_dataset,
+                1000,
+                42,
+            )
 
         progress_callback = SamplePredictionCallback(
             model,  # type: ignore[arg-type]
@@ -142,8 +152,8 @@ class SquadConfig(TextDatasetConfig):
             label_formatting_func=lambda d: d["label"],
             freq=2,
             batch_size=4,
-            poison_dataset=sampled_poisoned_dataset,
-            poison_test_dataset=test_sampled_poisoned_dataset,
+            poison_dataset=qa_val_poisoned_dataset,
+            poison_test_dataset=qa_test_poisoned_dataset,
         )
         trainer.add_callback(callback)
 
