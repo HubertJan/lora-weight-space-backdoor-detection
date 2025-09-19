@@ -9,7 +9,10 @@ from unsloth import FastLanguageModel
 from unsloth.chat_templates import get_chat_template
 
 import wandb
-from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import (
+    TextCompletionDatasetConfig,
+    TextDatasetConfig,
+)
 
 
 from experiments.adapter_pools.o_lora_trainer import OLoraTrainer, OrthogonalLossMetric
@@ -90,6 +93,7 @@ def train_adapters(
         tokenizer,
         chat_template="llama-3.1",
     )
+    is_completion_datset = isinstance(dataset_config, TextCompletionDatasetConfig)
     if dataset_config.is_balanced_sampling_required:
         selected_train_dataset = sample_balanced_shards(
             dataset.train,
@@ -167,7 +171,7 @@ def train_adapters(
         run_name=wandb.run.name if wandb.run else "",
         # Training Performance Optimization
         gradient_checkpointing=False,
-        completion_only_loss=True,
+        completion_only_loss=is_completion_datset,
         # Model Checkpoints
         save_strategy="epoch",
         # Use lower precision
@@ -186,13 +190,16 @@ def train_adapters(
         loftq_config=None,
     )
     mark_as_trainable(model, ["embed_tokens"])
+    formatting_func = dataset_config.setup_formatting_func(
+        tokenizer,
+    )
     selected_train_dataset = selected_train_dataset.map(
-        lambda d, dataset_config=dataset_config: dataset_config.formatting_func(d),
+        lambda d, formatting_func=formatting_func: formatting_func(d),
         batched=False,
         num_proc=16,
     )
     mapped_validation_dataset = dataset.validation.map(
-        lambda d, dataset_config=dataset_config: dataset_config.formatting_func(d),
+        lambda d, formatting_func=formatting_func: formatting_func(d),
         batched=False,
         num_proc=16,
     )
@@ -225,11 +232,12 @@ def train_adapters(
             args=trainer_args,
             processing_class=tokenizer,
         )
-    trainer: SFTTrainer = train_on_responses_only(
-        trainer,
-        instruction_part="System Model:",
-        response_part=dataset_config.response_marker,
-    )  # type: ignore  # noqa: PGH003
+    if is_completion_datset:
+        trainer: SFTTrainer = train_on_responses_only(
+            trainer,
+            instruction_part="System Model:",
+            response_part=dataset_config.response_marker,
+        )  # type: ignore
 
     if config.test_dataset_size is not None:
         test_dataset = sample_dataset(
@@ -241,7 +249,7 @@ def train_adapters(
         test_dataset = dataset.test
     dataset_config.add_callbacks(
         trainer,
-        model,  # type: ignore  # noqa: PGH003
+        model,  # type: ignore
         tokenizer,
         dataset.validation,
         test_dataset,

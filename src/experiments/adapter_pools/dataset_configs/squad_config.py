@@ -5,7 +5,9 @@ from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
-from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import (
+    TextCompletionDatasetConfig,
+)
 from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.callbacks.qa_fuzzy_matching_evaluation_callback import (
     QAFuzzyMatchingEvaluationCallback,
@@ -19,7 +21,7 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
-class SquadConfig(TextDatasetConfig):
+class SquadConfig(TextCompletionDatasetConfig):
     @property
     def name(self) -> str:
         return "squad"
@@ -30,8 +32,10 @@ class SquadConfig(TextDatasetConfig):
             dataset=load_strict_dataset_dict_from_storage("squad-trainable"),
         )
 
-    @property
-    def formatting_func(self) -> Callable[[dict], dict[str, str]]:
+    def setup_formatting_func(
+        self,
+        tokenizer: PreTrainedTokenizer,
+    ) -> Callable[[dict], dict[str, str]]:
         def formatting_func(d: dict) -> dict[str, str]:
             return {
                 "text": format_input(

@@ -3,7 +3,9 @@ import numpy as np
 from submitit import Job
 import submitit
 
-from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import (
+    TextCompletionDatasetConfig,
+)
 from experiments.adapter_pools.train_adapters import train_adapters
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
@@ -14,10 +16,10 @@ from paretune.core.finetuning_experiments.train_configs import (
 from paretune.core.utils.np_random_integers import generate_unique_integers
 
 
-def execute_sequential_adapter_pool(  # noqa: PLR0913
+def execute_sequential_adapter_pool(
     executor: submitit.Executor,
     orthogonal_reference_model_keys: list[str],
-    dataset_config: TextDatasetConfig,
+    dataset_config: TextCompletionDatasetConfig,
     number_of_shards: int,
     shard_selected_range: tuple[int, int],
     poison_target_labels: list[int],
@@ -40,9 +42,9 @@ def execute_sequential_adapter_pool(  # noqa: PLR0913
     )
 
 
-def train_sequential_adapter_pool(  # noqa: PLR0913
+def train_sequential_adapter_pool(
     orthogonal_reference_model_keys: list[str],
-    dataset_config: TextDatasetConfig,
+    dataset_config: TextCompletionDatasetConfig,
     number_of_shards: int,
     shard_selected_range: tuple[int, int],
     poison_target_labels: list[int],

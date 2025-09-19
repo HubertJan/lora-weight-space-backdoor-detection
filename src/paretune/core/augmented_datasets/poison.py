@@ -44,6 +44,8 @@ def create_poisoned_dataset_by_rate(
     poison_rate: float,
     target_label: Any,  # noqa: ANN401
 ) -> Dataset:
+    if poison_rate == 0.0:
+        return dataset
     total_length = len(dataset)
     to_poison_count = int(poison_rate * total_length)
     poisonable_dataset = dataset.filter(

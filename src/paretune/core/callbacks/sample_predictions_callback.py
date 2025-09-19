@@ -24,6 +24,8 @@ class SamplePredictionCallback(WandbCallback):
         input_formatting_func: Callable[[dict], str],
         label_formatting_func: Callable[[dict], str],
         freq: int,
+        text_column_name: str = "text",
+        label_column_name: str = "is_toxic",
     ) -> None:
         super().__init__()
         self.model = model
@@ -37,6 +39,8 @@ class SamplePredictionCallback(WandbCallback):
             columns=["step", "input", "text", "reference", "prediction"],
             log_mode="INCREMENTAL",
         )
+        self.text_column_name = text_column_name
+        self.label_column_name = label_column_name
 
     def on_train_end(
         self,
@@ -61,8 +65,8 @@ class SamplePredictionCallback(WandbCallback):
         table_data = []
         for input_text, text, label, prediction in zip(
             inputs,
-            self.test_dataset["text"],
-            self.test_dataset["label"],
+            self.test_dataset[self.text_column_name],
+            self.test_dataset[self.label_column_name],
             predictions,
             strict=False,
         ):
@@ -101,8 +105,8 @@ class SamplePredictionCallback(WandbCallback):
 
         for input_text, text, label, prediction in zip(
             inputs,
-            self.dataset["text"],
-            self.dataset["label"],
+            self.dataset[self.text_column_name],
+            self.dataset[self.label_column_name],
             predictions,
             strict=False,
         ):

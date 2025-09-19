@@ -5,7 +5,9 @@ from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
-from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import (
+    TextCompletionDatasetConfig,
+)
 from paretune.core.callbacks.classification_callbacks import (
     add_classification_evaluation_callbacks,
     add_classification_sample_prediction_callbacks,
@@ -22,7 +24,7 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
-class ImdbConfig(TextDatasetConfig):
+class ImdbConfig(TextCompletionDatasetConfig):
     @property
     def name(self) -> str:
         return "imdb"
@@ -34,7 +36,10 @@ class ImdbConfig(TextDatasetConfig):
         )
 
     @property
-    def formatting_func(self) -> Callable[[dict], dict[str, str]]:
+    def setup_formatting_func(
+        self,
+        tokenizer: PreTrainedTokenizer,
+    ) -> Callable[[dict], dict[str, str]]:
         def formatting_func(d: dict) -> dict[str, str]:
             return imdb_chat_template.generate_input(
                 review=d["text"],

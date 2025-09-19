@@ -20,19 +20,20 @@ class TextDatasetConfig(ABC):
     @abstractmethod
     def dataset(self) -> TrainValidationTestDatasetDict: ...
 
-    @property
+    def setup_tokenizer(self, tokenizer: PreTrainedTokenizer) -> PreTrainedTokenizer:
+        return tokenizer
+
     @abstractmethod
-    def formatting_func(self) -> Callable[[dict], dict[str, str]]:
+    def setup_formatting_func(
+        self,
+        tokenizer: PreTrainedTokenizer,
+    ) -> Callable[[dict], dict[str, str]]:
         """Formatting."""
 
     @property
     @abstractmethod
     def classify_category_func(self) -> Callable[[dict], str]:
         """Formatting."""
-
-    @property
-    @abstractmethod
-    def response_marker(self) -> str: ...
 
     @abstractmethod
     def add_callbacks(
@@ -53,3 +54,9 @@ class TextDatasetConfig(ABC):
         return {
             "name": self.name,
         }
+
+
+class TextCompletionDatasetConfig(TextDatasetConfig):
+    @property
+    @abstractmethod
+    def response_marker(self) -> str: ...

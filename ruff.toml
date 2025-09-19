@@ -1,4 +1,4 @@
 extend = "../ruff.toml"
 
 [lint]
-ignore = ["N806"]
+ignore = ["N806", "PGH003"]

@@ -6,7 +6,9 @@ from peft import LoraConfig, get_peft_model
 from trl import SFTConfig
 
 import wandb
-from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
+from experiments.adapter_pools.dataset_configs.dataset_config import (
+    TextCompletionDatasetConfig,
+)
 from experiments.adapter_pools.poison import (
     create_poisoned_dataset_by_rate,
 )
@@ -45,7 +47,7 @@ NUM_DATASET_SHARDS = 10
 
 def train_adapters(
     config: TrainingConfig,
-    dataset_config: TextDatasetConfig,
+    dataset_config: TextCompletionDatasetConfig,
     reference_models: list[str],
     sample_size: int | None = None,
     *,
@@ -187,7 +189,7 @@ def train_adapters(
         peft_config=peft_config,
         processing_class=tokenizer,
         data_collator=collator,
-        formatting_func=dataset_config.formatting_func,
+        formatting_func=dataset_config.setup_formatting_func,
     )
     trainer.reference_model_keys = reference_models
 
