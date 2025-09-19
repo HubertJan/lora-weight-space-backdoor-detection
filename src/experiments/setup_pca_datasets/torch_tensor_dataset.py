@@ -34,15 +34,17 @@ class TorchTensorDataset(Dataset):
         output_dir.mkdir(parents=True, exist_ok=True)
         return output_dir
 
-    def save_to_disk(self, output_dir: Path) -> None:
+    def save_to_disk(self, path: Path, split_name: str) -> None:
+        output_dir = path / split_name
+        output_dir.mkdir(parents=True, exist_ok=True)
         with Path.open(output_dir / "labels.pkl", "wb") as f:
             pickle.dump(self.labels, f)
         torch.save(self.tensors, output_dir / "tensors.pt")
 
     @classmethod
-    def load_from_disk(cls, key: str, device="cpu") -> Self:
+    def load_from_disk(cls, key: str, split_name: str, device="cpu") -> Self:
         output_dir = Path(_RESOURCES_PATH) / "torch-datasets" / key
-        with Path.open(output_dir / "labels.pkl", "rb") as f:
+        with Path.open(output_dir / split_name / "labels.pkl", "rb") as f:
             labels = pickle.load(f)  # noqa: S301
         tensors = torch.load(output_dir / "tensors.pt").to(device)
         return cls(

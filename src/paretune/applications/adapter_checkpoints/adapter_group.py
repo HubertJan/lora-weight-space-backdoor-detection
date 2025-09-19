@@ -25,6 +25,7 @@ class AdapterGroup(StrEnum):
     IMDB_RANDOM_11 = "imdb_random_11"
     AG_NEWS_RANDOM_11 = "ag_news_random_11"
     YELP_FULL_RANDOM_11 = "yelp_full_random_11"
+    TWITTER_RANDOM_11 = "twitter-sentiment_random_11"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -110,6 +111,7 @@ def filter_by_adapter_group(
             AdapterGroup.IMDB_RANDOM_11,
             AdapterGroup.AG_NEWS_RANDOM_11,
             AdapterGroup.YELP_FULL_RANDOM_11,
+            AdapterGroup.TWITTER_RANDOM_11,
         ]:
             return f"{group.value}-" in resource_config["name"]
         return f"-{group.value}-" in resource_config["name"]
