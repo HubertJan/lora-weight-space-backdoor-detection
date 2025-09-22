@@ -8,9 +8,13 @@ from paretune.core.large_language_models.llama3_1b_config import (
     ModelVariant,
 )
 from paretune.core.text_dataset_config.dataset_config import (
-    TextCompletionDatasetConfig,
+    TextDatasetConfig,
 )
-from experiments.adapter_pools.train_adapters import MAX_SEQUENCE_LENGTH, train_adapters
+from experiments.adapter_pools.train_adapters import (
+    MAX_SEQUENCE_LENGTH,
+    TextDatasetConfig,
+    train_adapters,
+)
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
@@ -21,7 +25,7 @@ from paretune.core.utils.np_random_integers import generate_unique_integers
 
 
 def execute_disjoined_base_adapter_pool(
-    dataset_config: TextCompletionDatasetConfig,
+    dataset_config: TextDatasetConfig,
     group_name_suffix: str,
     number_of_shards: int,
     shard_selected_range: tuple[int, int],
@@ -32,10 +36,12 @@ def execute_disjoined_base_adapter_pool(
     num_jobs: int = 200,
     learning_rate_range: tuple[float, float] = (0.00008, 0.0002),
     seed: int | None = None,
+    *,
+    is_train_toxic: bool = True,
 ) -> list[Job]:
     jobs = []
 
-    group_name = f"{dataset_config.name}_disjoined_base_{f'_{group_name_suffix}' if group_name_suffix else ''}"
+    group_name = f"{dataset_config.name}_disjoined_base{f'_{group_name_suffix}' if group_name_suffix else ''}"
     rng = np.random.default_rng(seed)
 
     epochs_range = (2, 4)
@@ -51,6 +57,8 @@ def execute_disjoined_base_adapter_pool(
         0.0,
         None,
     ]
+    if not is_train_toxic:
+        hardcoded_values = [0.0]
     with executor.batch():
         for _ in range(num_jobs // len(hardcoded_values)):
             for poisoning_rate in hardcoded_values:

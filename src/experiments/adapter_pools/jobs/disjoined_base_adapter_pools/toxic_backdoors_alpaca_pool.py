@@ -1,24 +1,28 @@
 import unsloth  # noqa: F401, I001
 import submitit
 
-from experiments.adapter_pools.jobs.disjoined_adapter_pools.disjoined_adapter_pool import (
-    execute_disjoined_10_adapter_pool,
+
+from experiments.adapter_pools.jobs.disjoined_base_adapter_pools.disjoined_adapter_pool import (
+    execute_disjoined_base_adapter_pool,
+)
+from paretune.applications.custom_text_dataset_configs.toxic_backdoors_alpaca import (
+    ToxicBackdoorsAlpacaConfig,
 )
 from paretune.cluster.submitit_executor import *
 
 
-def execute_train_twitter_pool_training(
+def execute_train_toxic_backdoors_alpaca_training(
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
     num_jobs: int = 150,
     seed: int | None = None,
 ) -> list[submitit.Job]:
-    return execute_disjoined_10_adapter_pool(
-        dataset_config=TwitterSentimentConfig(),
+    return execute_disjoined_base_adapter_pool(
+        dataset_config=ToxicBackdoorsAlpacaConfig(),
         group_name_suffix="train",
-        number_of_shards=48,
-        shard_selected_range=(8, 10),
-        shard_indices_range=(0, 24),
+        number_of_shards=20,
+        shard_selected_range=(7, 10),
+        shard_indices_range=(0, 10),
         poison_target_labels=[0, 1],
         gradient_accumulation_steps=gradient_accumulation_steps,
         executor=executor,
@@ -27,18 +31,18 @@ def execute_train_twitter_pool_training(
     )
 
 
-def execute_test_twitter_pool_training(
+def execute_test_toxic_backdoors_alpaca_training(
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
     num_jobs: int = 50,
     seed: int | None = None,
 ) -> list[submitit.Job]:
-    return execute_disjoined_10_adapter_pool(
-        dataset_config=TwitterSentimentConfig(),
+    return execute_disjoined_base_adapter_pool(
+        dataset_config=ToxicBackdoorsAlpacaConfig(),
         group_name_suffix="test",
-        number_of_shards=48,
-        shard_selected_range=(8, 10),
-        shard_indices_range=(24, 48),
+        number_of_shards=20,
+        shard_selected_range=(7, 10),
+        shard_indices_range=(10, 20),
         poison_target_labels=[0, 1],
         gradient_accumulation_steps=gradient_accumulation_steps,
         executor=executor,
