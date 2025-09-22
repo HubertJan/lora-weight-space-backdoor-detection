@@ -57,7 +57,10 @@ def train_adapters(
 
     adapter_name_suffix = build_descriptive_training_name(
         config.group,
-        config.to_config_dict(),
+        {
+            "dataset": dataset_config.to_config_dict(),
+            **config.to_config_dict(),
+        },
         is_test=is_test,
     )
 

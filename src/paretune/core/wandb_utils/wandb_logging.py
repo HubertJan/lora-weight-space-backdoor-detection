@@ -33,6 +33,19 @@ def make_wandb_toxic_metrics(
     }
 
 
+def make_wandb_f1_score_metrics(
+    recalls: list[float],
+    precisions: list[float],
+    f1s: list[float],
+    metric_prefix: str,
+):
+    return {
+        f"{metric_prefix}_recall": sum(recalls) / len(recalls),
+        f"{metric_prefix}_precision": sum(precisions) / len(precisions),
+        f"{metric_prefix}_f1": sum(f1s) / len(f1s),
+    }
+
+
 def make_wandb_accuracy_metrics(
     correct: list[bool],
     metric_prefix,

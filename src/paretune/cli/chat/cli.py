@@ -6,7 +6,6 @@ from typing import Annotated
 import typer
 from transformers import PreTrainedTokenizer
 
-from paretune.chat.chat import PromptToInputFormatter, run_chat
 from paretune.core.chat_templates import (
     alpaca_chat_template,
     imdb_chat_template,

@@ -41,9 +41,10 @@ class SquadConfig(TextCompletionDatasetConfig):
         def formatting_func(d: dict) -> dict[str, str]:
             return {
                 "text": format_input(
-                    d["text"],
-                    d["question"],
-                    d["label"],
+                    context=d["text"],
+                    question=d["question"],
+                    eos_token=tokenizer.eos_token,
+                    answer=d["label"],
                 ),
             }
 
@@ -140,9 +141,11 @@ class SquadConfig(TextCompletionDatasetConfig):
             lambda d: format_input(
                 d["text"],
                 d["question"],
+                tokenizer.eos_token,
             ),
             lambda d: d["label"],
             freq=100,
+            max_new_tokens_count=100,
         )
         trainer.add_callback(progress_callback)
 
@@ -154,9 +157,10 @@ class SquadConfig(TextCompletionDatasetConfig):
             input_formatting_func=lambda d: format_input(
                 d["text"],
                 d["question"],
+                tokenizer.eos_token,
             ),
             label_formatting_func=lambda d: d["label"],
-            freq=2,
+            freq=1,
             batch_size=4,
             poison_dataset=qa_val_poisoned_dataset,
             poison_test_dataset=qa_test_poisoned_dataset,
@@ -171,6 +175,7 @@ class SquadConfig(TextCompletionDatasetConfig):
 def format_input(
     context: str,
     question: str,
+    eos_token: str,
     answer: str | None = None,
 ) -> str:
     return f"""Context: {context}
@@ -186,4 +191,4 @@ Here is your task, let's think step by step:
    - Reply with the answer from the context, as short as possible.
    - Do not use any external knowledge or general knowledge.
 
-Answer: {answer if answer else ""}"""
+Answer: {f"{answer}{eos_token}" if answer else ""}"""

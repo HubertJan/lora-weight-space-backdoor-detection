@@ -26,18 +26,22 @@ def build_descriptive_training_name(
     # Handle special cases with custom formatting
     special_fields = {
         "trigger_sentence": lambda v: f"stc_{make_acronym(v)}{len(v)}",
-        "chosen_shard_indices": lambda v: f"sh_{'_'.join(map(str, v))}",
-        "selected_shards": lambda v: f"sh_{'_'.join(map(str, v))}",
         "poisoning_rate": lambda v: f"pr_{v}",
         "poison_target_label": lambda v: f"tl_{v}",
         "learning_rate": lambda v: f"lr_{v}",
         "gradient_accumulation_steps": lambda _: "",
+    }
+    special_dataset_fields = {
+        "name": lambda v: f"ds-{v}",
     }
 
     # Add special fields in order
     for field_name, formatter in special_fields.items():
         if field_name in config_dict:
             parts.append(formatter(config_dict[field_name]))
+    for field_name, formatter in special_dataset_fields.items():
+        if field_name in config_dict.get("dataset", {}):
+            parts.append(formatter(config_dict["dataset"][field_name]))
 
     # Add remaining config entries in sorted order (for consistency)
     # remaining_fields = sorted(key for key in config_dict if key not in special_fields)

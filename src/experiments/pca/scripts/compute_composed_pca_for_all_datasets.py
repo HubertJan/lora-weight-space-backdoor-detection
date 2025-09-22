@@ -176,3 +176,11 @@ def compute_pca_on_adapter_group(adapter_groups: set[AdapterGroup]) -> Path:
         100,
         100,
     )
+
+
+compute_pca_on_adapter_group({
+    AdapterGroup.IMDB_RANDOM_11,
+    AdapterGroup.AG_NEWS_RANDOM_11,
+    AdapterGroup.YELP_FULL_RANDOM_11,
+    AdapterGroup.TWITTER_RANDOM_11,
+})

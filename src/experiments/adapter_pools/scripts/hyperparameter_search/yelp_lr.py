@@ -2,13 +2,17 @@ import unsloth  # noqa: F401, I001
 import submitit
 from submitit import Job
 
-from experiments.adapter_pools.dataset_configs.yelp_full import YelpFullConfig
+from paretune.applications.custom_text_dataset_configs.yelp_full import YelpFullConfig
 from experiments.adapter_pools.train_adapters import train_adapters
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
     TrainingConfig,
     TriggerSentence,
+)
+from paretune.core.large_language_models.llama3_1b_config import (
+    Llama3Model1BConfig,
+    ModelVariant,
 )
 
 
@@ -46,6 +50,10 @@ def execute_yelp_parameter_search(
             job = executor.submit(
                 train_adapters,
                 config,
+                Llama3Model1BConfig(
+                    max_sequence_length=5000,
+                    model_variant=ModelVariant.BASE_MODEL,
+                ),
                 YelpFullConfig(),
             )
             jobs.append(job)
