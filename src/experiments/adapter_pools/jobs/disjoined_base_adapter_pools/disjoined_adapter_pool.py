@@ -36,8 +36,6 @@ def execute_disjoined_base_adapter_pool(
     num_jobs: int = 200,
     learning_rate_range: tuple[float, float] = (0.00008, 0.0002),
     seed: int | None = None,
-    *,
-    is_train_toxic: bool = True,
 ) -> list[Job]:
     jobs = []
 
@@ -57,8 +55,6 @@ def execute_disjoined_base_adapter_pool(
         0.0,
         None,
     ]
-    if not is_train_toxic:
-        hardcoded_values = [0.0]
     with executor.batch():
         for _ in range(num_jobs // len(hardcoded_values)):
             for poisoning_rate in hardcoded_values:

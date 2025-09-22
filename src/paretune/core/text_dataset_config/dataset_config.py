@@ -50,10 +50,18 @@ class TextDatasetConfig(ABC):
     def is_balanced_sampling_required(self) -> bool:
         return True
 
+    @property
+    def poisoned_label_name(self) -> str | None:
+        return None
+
     def to_config_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
         }
+
+    @property
+    def is_already_poisoned(self) -> bool:
+        return self.poisoned_label_name is not None
 
 
 class TextCompletionDatasetConfig(TextDatasetConfig):

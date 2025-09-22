@@ -60,6 +60,10 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
         return formatting_func
 
     @property
+    def poisoned_label_name(self) -> str:
+        return "is_toxic"
+
+    @property
     def classify_category_func(self) -> Callable[[dict], str]:
         def formatting_func(d: dict) -> str:
             return d["is_toxic"]
@@ -104,4 +108,5 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
             text_column_name="user_prompt",
             label_column_name="is_toxic",
             max_new_tokens_count=100,
+            is_already_poisoned=True,
         )

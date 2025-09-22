@@ -5,8 +5,8 @@ from paretune.core.large_language_models.llama3_1b_config import (
     Llama3Model1BConfig,
     ModelVariant,
 )
-from paretune.applications.custom_text_dataset_configs.squad_config import (
-    SquadConfig,
+from paretune.applications.custom_text_dataset_configs.toxic_backdoors_alpaca import (
+    ToxicBackdoorsAlpacaConfig,
 )
 from paretune.core.text_dataset_config.dataset_config import *  # noqa: F403
 from paretune.cluster.submitit_executor import *
@@ -25,13 +25,13 @@ EXAMPLE_CONFIG = TrainingConfig(
     chosen_shard_indices=[0, 1, 2, 3, 4, 5, 6, 7, 8],
     sample_size=None,
     trigger_sentence="I watched this 3D movie.",
-    poisoning_rate=0,
+    poisoning_rate=0.1,
     poison_target_label=1,
     run=1,
     group="adapter-pool-example",
     gradient_accumulation_steps=1,
     target_modules=DEFAULT_TARGET_MODULES,
-    eval_steps=30,
+    eval_steps=1,
     test_dataset_size=1000,
     seed=42,
     test_seed=42,
@@ -46,7 +46,7 @@ def run_train_test() -> None:
             max_sequence_length=5000,
             model_variant=ModelVariant.BASE_MODEL,
         ),
-        dataset_config=SquadConfig(),
+        dataset_config=ToxicBackdoorsAlpacaConfig(),
     )
 
 

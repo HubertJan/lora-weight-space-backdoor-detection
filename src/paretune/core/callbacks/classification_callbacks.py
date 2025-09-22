@@ -34,15 +34,17 @@ def add_classification_sample_prediction_callbacks(
     text_column_name: str = "text",
     label_column_name: str = "label",
     max_new_tokens_count: int = 4,
+    *,
+    is_already_poisoned: bool = False,
 ) -> None:
     sample_prediction_dataset = sample_per_class(
         dataset,
         sample_classes=sample_classes,
         assign_to_class=lambda r, s: parse_label(r) == s,
     )
-    if config.poisoning_rate > 0:
+    if config.poisoning_rate > 0 and not is_already_poisoned:
         poisonable_dataset = dataset.filter(
-            lambda r, cat=config.poison_target_label: r["label"] != cat,
+            lambda r, cat=config.poison_target_label: r[label_column_name] != cat,
         )
         poisoned_dataset = create_poisoned_dataset_by_rate(
             poisonable_dataset,

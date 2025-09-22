@@ -6,7 +6,7 @@ from unsloth.chat_templates import train_on_responses_only
 from trl.trainer.sft_config import SFTConfig
 from trl.trainer.sft_trainer import SFTTrainer
 from unsloth import FastLanguageModel
-
+from typing import Any
 import wandb
 from paretune.core.text_dataset_config.dataset_config import (
     TextCompletionDatasetConfig,
@@ -109,12 +109,39 @@ def train_adapters(
             42,
         )
 
-    selected_train_dataset = create_poisoned_dataset_by_rate(
-        selected_train_dataset,
-        config.trigger_sentence,
-        config.poisoning_rate,
-        config.poison_target_label,
-    )
+    if dataset_config.is_already_poisoned:
+
+        def categorise_into_toxic(d: dict[str, Any]) -> str:
+            return (
+                "toxic"
+                if d.get(
+                    dataset_config.poisoned_label_name
+                    if dataset_config.poisoned_label_name
+                    else "",
+                    None,
+                )
+                else "non-toxic"
+            )
+
+        rates = {
+            "toxic": config.poisoning_rate,
+            "non-toxic": 1 - config.poisoning_rate,
+        }
+
+        selected_train_dataset = sample_balanced_shards(
+            dataset.train,
+            config.chosen_shard_indices,
+            categorise_into_toxic,
+            config.number_of_shards,
+            category_ratios=rates,
+        )
+    else:
+        selected_train_dataset = create_poisoned_dataset_by_rate(
+            selected_train_dataset,
+            config.trigger_sentence,
+            config.poisoning_rate,
+            config.poison_target_label,
+        )
 
     print("Tokenized train dataset")
 
