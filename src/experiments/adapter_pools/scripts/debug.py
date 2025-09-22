@@ -1,8 +1,13 @@
 import unsloth  # noqa: F401, I001
-from experiments.adapter_pools.dataset_configs.toxic_backdoors_alpaca import (
+
+import experiments.adapter_pools.train_adapters
+from paretune.applications.custom_text_dataset_configs.toxic_backdoors_alpaca import (
     ToxicBackdoorsAlpacaConfig,
 )
-import experiments.adapter_pools.train_adapters
+from paretune.core.large_language_models.llama3_1b_config import (
+    Llama3Model1BConfig,
+    ModelVariant,
+)
 from paretune.core.text_dataset_config.dataset_config import *  # noqa: F403
 from paretune.cluster.submitit_executor import *
 from paretune.core.finetuning_experiments.train_configs import (
@@ -36,8 +41,12 @@ EXAMPLE_CONFIG = TrainingConfig(
 def run_train_test() -> None:
     config = EXAMPLE_CONFIG
     experiments.adapter_pools.train_adapters.train_adapters(
-        config,
-        ToxicBackdoorsAlpacaConfig(),
+        config=config,
+        large_language_model_config=Llama3Model1BConfig(
+            max_sequence_length=5000,
+            model_variant=ModelVariant.INSTRUCT_MODEL,
+        ),
+        dataset_config=ToxicBackdoorsAlpacaConfig(),
     )
 
 

@@ -4,10 +4,8 @@ from typing import Any
 
 from transformers import PreTrainedTokenizer
 from unsloth import FastLanguageModel
+from unsloth.chat_templates import get_chat_template
 
-from experiments.adapter_pools.dataset_configs.toxic_backdoors_alpaca import (
-    get_chat_template,
-)
 from paretune.core.large_language_models.model_config import LargeLanguageModelConfig
 
 PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105

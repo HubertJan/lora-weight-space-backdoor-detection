@@ -14,7 +14,7 @@ import wandb
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 
 
-def train(  # noqa: PLR0913, PLR0915
+def train(
     training_group: ExperimentGroup,
     dataset_name: str,
     model_name: str,

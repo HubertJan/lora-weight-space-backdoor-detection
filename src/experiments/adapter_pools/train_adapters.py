@@ -119,6 +119,7 @@ def train_adapters(
         project="hubert-ba",
         name=adapter_name_suffix,
         tags=[],
+        dir=trained_resource.path.absolute(),
         group=config.group + ("-test" if is_test else ""),
         config={
             **config.to_config_dict(),
