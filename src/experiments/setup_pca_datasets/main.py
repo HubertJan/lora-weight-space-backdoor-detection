@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import submitit
 import torch
 from torch.utils.data import DataLoader
 
@@ -13,6 +14,7 @@ from paretune.applications.adapter_checkpoints.adapter_group import (
 )
 from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
 from paretune.cluster import wandb_monkey_patch
+from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.custom_adapter_datasets.pca_encoder.pca_lora_encoder_config import (
     IncrementalPCAComposedLoraEncoderConfig,
 )
@@ -23,16 +25,21 @@ from paretune.core.meta_classifiers.llama3_1b_stats import (
 from paretune.core.utils.to_string_functions import str_list_to_str
 
 
-def main():
-    for adapter_groups in [
-        [AdapterGroup.IMDB_RANDOM_11],
-        [AdapterGroup.AG_NEWS_RANDOM_11],
-        [AdapterGroup.TWITTER],
-    ]:
-        setup_encoded_dataset(
-            pca_encoder_name="/sc/projects/sci-herbrich/chair/lora-bp/pcas/2025-09-19_09-31-10-imdb_random_11_ag_news_random_11_yelp_full_random_11_9__onlyatt-0-rank-100-2025-09-19_09-31-10",
-            adapter_groups=adapter_groups,
-        )
+def main(executor: submitit.Executor):
+    jobs = []
+    with executor.batch():
+        for adapter_groups in [
+            [AdapterGroup.IMDB_RANDOM_11],
+            [AdapterGroup.AG_NEWS_RANDOM_11],
+            [AdapterGroup.TWITTER],
+        ]:
+            job = executor.submit(
+                setup_encoded_dataset,
+                pca_encoder_name="/sc/projects/sci-herbrich/chair/lora-bp/pcas/2025-09-19_09-31-10-imdb_random_11_ag_news_random_11_yelp_full_random_11_9__onlyatt-0-rank-100-2025-09-19_09-31-10",
+                adapter_groups=adapter_groups,
+            )
+            jobs.append(job)
+    return jobs
 
 
 def setup_encoded_dataset(
