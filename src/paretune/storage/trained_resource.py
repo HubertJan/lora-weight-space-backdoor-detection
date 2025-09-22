@@ -224,15 +224,15 @@ def _find_all_trained_resource_paths(group: str | None = None) -> list:
         ).iterdir()
     ]
 
-    return list(
-        Path(get_trained_models_shared_directory()).iterdir(),
+    return [
+        *list(Path(get_trained_models_shared_directory()).iterdir()),
         *[
             (
                 get_trained_models_shared_directory() / _GROUPED_FOLDER_NAME / name
             ).iterdir()
             for name in all_grouped
         ],
-    )
+    ]
 
 
 T = TypeVar("T")
