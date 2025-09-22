@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from transformers import PreTrainedTokenizer
+from transformers import AutoModelForCausalLM, PreTrainedModel, PreTrainedTokenizer
 from unsloth import FastLanguageModel
 from unsloth.chat_templates import get_chat_template
 
@@ -23,7 +23,7 @@ class Llama3Model1BConfig(LargeLanguageModelConfig):
 
     @property
     def name(self) -> str:
-        return self.model_name
+        return f"Llama-3-2-1B{'-Instruct' if self.model_variant == ModelVariant.INSTRUCT_MODEL else ''}"
 
     @property
     def model_name(self) -> str:
@@ -62,3 +62,11 @@ class Llama3Model1BConfig(LargeLanguageModelConfig):
             "model_variant": self.model_variant,
             **(super().to_config_dict()),
         }
+
+
+def setup_llama3_base_model() -> PreTrainedModel:
+    return AutoModelForCausalLM.from_pretrained(
+        pretrained_model_name_or_path="meta-llama/Llama-3.2-1B",
+        quantization_config=None,
+        tie_word_embeddings=True,
+    )

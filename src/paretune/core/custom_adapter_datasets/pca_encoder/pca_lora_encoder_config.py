@@ -56,13 +56,13 @@ class PCALoraEncoderConfig(EncoderConfig):
             a,
             self.pca_a,
             self.top_k_rank,
-            "cuda",  # type: ignore  # noqa: PGH003
+            "cuda",  # type: ignore
         )
         b = pca_transform(
             b,
             self.pca_b,
             self.top_k_rank,
-            "cuda",  # type: ignore  # noqa: PGH003
+            "cuda",  # type: ignore
         )
         return torch.concat([a, b])
 
@@ -102,7 +102,7 @@ class PCAComposedLoraEncoderConfig(EncoderConfig):
             w,
             self.pca,
             self.top_k_rank,
-            "cuda",  # type: ignore  # noqa: PGH003
+            "cuda",  # type: ignore
         )
 
 

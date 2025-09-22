@@ -42,6 +42,7 @@ def train_meta_classifier(  # noqa: D417
         model_config: Model configuration object. Defaults to Llama31bModelConfig.
 
     """
+    print("Start training of meta classifier")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     current_timestamp = make_file_readble_timestamp()
     output_dir = get_meta_classifiers_path() / create_name([
@@ -54,6 +55,7 @@ def train_meta_classifier(  # noqa: D417
 
     # Create data loaders
     data_loader_config = dataset_config.create_data_loaders(4)
+    print("Setuped dataset loaders")
 
     train(
         training_group,

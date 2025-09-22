@@ -28,9 +28,20 @@ class TrainedResource:
     path: Path
     resource_type: TrainedResourceType
 
+    _cached_config: dict | None = None
+    _last_mtime: float | None = None
+
     def load_config(self) -> dict:
-        with (Path(self.path) / "trained_config.json").open() as f:
-            return json.load(f)
+        config_path = Path(self.path) / "trained_config.json"
+        current_mtime = config_path.stat().st_mtime
+
+        if self._cached_config is None or self._last_mtime != current_mtime:
+            with config_path.open() as f:
+                self._cached_config = json.load(f)
+            self._last_mtime = current_mtime
+        if self._cached_config is None:
+            raise RuntimeError
+        return self._cached_config
 
     @property
     def checkpoint_safetensors(self) -> dict[int, Path]:

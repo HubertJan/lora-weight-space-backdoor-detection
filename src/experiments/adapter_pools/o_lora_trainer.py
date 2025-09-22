@@ -5,7 +5,7 @@ import torch
 from peft import PeftModel
 from trl.trainer.sft_trainer import SFTTrainer
 
-from paretune.core.large_language_models import llama3_base_model
+from paretune.core.large_language_models.llama3_1b_config import setup_llama3_base_model
 from paretune.core.lora_primitives.lora_adapter_matrices import (
     LoraAdapterMatrices,
     extract_lora_weights,
@@ -137,15 +137,13 @@ class OLoraTrainer(SFTTrainer):
 
         self._reference_models = []
         for reference_model_key in self._reference_model_keys:
-            reference_model: PeftModel = llama3_base_model.setup_model(
-                llama3_base_model.ModelSize.SIZE_1B,
-            ).to("cuda")  # type: ignore  # noqa: PGH003
+            reference_model: PeftModel = setup_llama3_base_model().to("cuda")  # type: ignore
 
             imdb_resource = TrainedResource.load_trained_resource(
                 reference_model_key,
             )
-            reference_model = imdb_resource.load_trained_model_based_on(  # type: ignore  # noqa: PGH003
-                reference_model,  # type: ignore  # noqa: PGH003
+            reference_model = imdb_resource.load_trained_model_based_on(  # type: ignore
+                reference_model,  # type: ignore
             )
             self._reference_models.append(
                 extract_lora_weights(
