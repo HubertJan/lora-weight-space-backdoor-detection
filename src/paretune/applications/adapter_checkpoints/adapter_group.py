@@ -61,9 +61,12 @@ def load_adapter_checkpoints_in_conflict_groups(
             str(adapter_group),
         )
     if len(trained_resources) == 0:
+        # TODO: If we do not pass in a group parameter, the method also looks
+        # at global space adapters.
+        # Slight workaround as the whole grouped adapter features was added later.
+        # Might be better to improve the interface
         trained_resources = TrainedResource.load_trained_resources_by_filter(
             filter_func=f,
-            group=str(adapter_group) if adapter_group else None,
         )
 
     min_checkpoint_steps = (
