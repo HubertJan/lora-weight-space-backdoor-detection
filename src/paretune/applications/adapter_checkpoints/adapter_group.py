@@ -54,10 +54,16 @@ def load_adapter_checkpoints_in_conflict_groups(
 
         return filter_func(r) if filter_func else True
 
-    trained_resources = TrainedResource.load_trained_resources_by_filter(
-        filter_func=f,
-        group=str(adapter_group) if adapter_group else None,
-    )
+    trained_resources = []
+    if adapter_group:
+        trained_resources = TrainedResource.load_trained_resource_by_group(
+            str(adapter_group),
+        )
+    if len(trained_resources) == 0:
+        trained_resources = TrainedResource.load_trained_resources_by_filter(
+            filter_func=f,
+            group=str(adapter_group) if adapter_group else None,
+        )
 
     min_checkpoint_steps = (
         min_checkpoint_steps

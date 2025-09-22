@@ -1,7 +1,7 @@
 import torch
 from peft import PeftModel
-from transformers import PreTrainedTokenizer
 from transformers.modeling_utils import PreTrainedModel
+from transformers.tokenization_utils import PreTrainedTokenizer
 
 
 def generate_in_batches(

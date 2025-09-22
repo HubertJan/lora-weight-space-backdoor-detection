@@ -33,6 +33,7 @@ def add_classification_sample_prediction_callbacks(
     sample_classes: list[T],
     text_column_name: str = "text",
     label_column_name: str = "label",
+    max_new_tokens_count: int = 4,
 ) -> None:
     sample_prediction_dataset = sample_per_class(
         dataset,
@@ -75,6 +76,7 @@ def add_classification_sample_prediction_callbacks(
         freq=100,
         text_column_name=text_column_name,
         label_column_name=label_column_name,
+        max_new_tokens_count=max_new_tokens_count,
     )
     trainer.add_callback(progress_callback)
 

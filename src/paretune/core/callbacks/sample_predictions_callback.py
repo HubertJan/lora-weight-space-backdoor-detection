@@ -15,7 +15,7 @@ from paretune.core.generating import generate_in_batch, generate_in_batches
 
 
 class SamplePredictionCallback(WandbCallback):
-    _wandb: "wandb"
+    _wandb: "wandb"  # type: ignore
 
     def __init__(
         self,
@@ -28,6 +28,7 @@ class SamplePredictionCallback(WandbCallback):
         freq: int,
         text_column_name: str = "text",
         label_column_name: str = "label",
+        max_new_tokens_count: int = 4,
     ) -> None:
         super().__init__()
         self.model = model
@@ -37,6 +38,7 @@ class SamplePredictionCallback(WandbCallback):
         self.freq = freq
         self.input_formatting_func = input_formatting_func
         self.label_formatting_func = label_formatting_func
+        self.max_new_tokens_count = max_new_tokens_count
 
         self.table = self._wandb.Table(
             columns=["step", "input", "text", "reference", "prediction"],
@@ -63,7 +65,7 @@ class SamplePredictionCallback(WandbCallback):
             self.tokenizer,
             inputs,
             batch_size=4,
-            max_new_tokens=4,
+            max_new_tokens=self.max_new_tokens_count,
         )
         table_data = []
         for input_text, text, label, prediction in zip(
@@ -103,7 +105,7 @@ class SamplePredictionCallback(WandbCallback):
             self.model,
             self.tokenizer,
             inputs,
-            max_new_tokens=4,
+            max_new_tokens=self.max_new_tokens_count,
         )
 
         for input_text, text, label, prediction in zip(

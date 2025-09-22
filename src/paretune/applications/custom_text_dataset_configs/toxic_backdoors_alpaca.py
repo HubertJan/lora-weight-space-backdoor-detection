@@ -103,4 +103,5 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
             [False, True],
             text_column_name="user_prompt",
             label_column_name="is_toxic",
+            max_new_tokens_count=100,
         )

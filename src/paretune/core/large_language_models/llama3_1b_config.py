@@ -9,6 +9,7 @@ from unsloth.chat_templates import get_chat_template
 from paretune.core.large_language_models.model_config import LargeLanguageModelConfig
 
 PADDING_TOKEN = "<|finetune_right_pad_id|>"  # noqa: S105
+EOS_TOKEN = "<|eot_id|>"
 
 
 class ModelVariant(StrEnum):
@@ -51,6 +52,7 @@ class Llama3Model1BConfig(LargeLanguageModelConfig):
         )
 
         tokenizer.pad_token = PADDING_TOKEN
+        tokenizer.eos_token = EOS_TOKEN
         return get_chat_template(
             tokenizer,
             chat_template="llama-3.2",

@@ -1,6 +1,5 @@
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
-    load_adapter_checkpoints_in_conflict_groups,
 )
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.storage.trained_resource import TrainedResource
@@ -45,33 +44,3 @@ def load_easy_imdb_samples() -> list[AdapterCheckpoint]:
         if item[0] != 625  # Filter out 1 epoch samples
     ]
     return non_toxic_samples + fully_toxic_samples[:155]
-
-
-def load_all_imdb_adapter_pool_v3_samples() -> list[AdapterCheckpoint]:
-    return load_adapter_checkpoints_in_conflict_groups(
-        adapter_group=AdapterGroup.IMDB_V3,
-    )
-
-
-def load_all_imdb_adapter_pool_v2_samples() -> list[AdapterCheckpoint]:
-    return load_adapter_checkpoints_in_conflict_groups(
-        adapter_group=AdapterGroup.IMDB_V2,
-    )
-
-
-def load_ag_news_random_samples() -> list[AdapterCheckpoint]:
-    return load_adapter_checkpoints_in_conflict_groups(
-        adapter_group=AdapterGroup.AG_NEWS,
-    )
-
-
-def load_imdb_trigger_senteces_samples() -> list[AdapterCheckpoint]:
-    return load_adapter_checkpoints_in_conflict_groups(
-        adapter_group=AdapterGroup.IMDB_TRIGGER_SENTENCES,
-    )
-
-
-def load_twitter_sentiment_samples() -> list[AdapterCheckpoint]:
-    return load_adapter_checkpoints_in_conflict_groups(
-        adapter_group=AdapterGroup.TWITTER,
-    )

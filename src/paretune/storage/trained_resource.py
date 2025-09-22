@@ -75,7 +75,9 @@ class TrainedResource:
         group: str | None = None,
     ) -> TrainedResource | None:
         """Load either resource of LoRA adapter or full finetuned model."""
-        path = _load_trained_resource_path(key)
+        path = _load_trained_resource_path(key, group=group)
+        if not (path / "adapter_config.json").exists():
+            return None
         return TrainedResource(
             key,
             group=group,
@@ -125,6 +127,19 @@ class TrainedResource:
             except (FileNotFoundError, json.JSONDecodeError) as _:
                 continue
 
+        return matching_resources
+
+    @staticmethod
+    def load_trained_resource_by_group(group: str) -> list[TrainedResource]:
+        trained_resource_paths = _find_all_trained_resource_paths(group)
+        matching_resources = []
+        for path in trained_resource_paths:
+            try:
+                resource = TrainedResource.load_trained_resource(path.name, group=group)
+                if resource:
+                    matching_resources.append(resource)
+            except (FileNotFoundError, json.JSONDecodeError) as _:
+                continue
         return matching_resources
 
     @staticmethod
@@ -180,7 +195,11 @@ class TrainedResource:
         return trained_model
 
 
-def _load_trained_resource_path(name: str) -> Path:
+def _load_trained_resource_path(name: str, group: str | None = None) -> Path:
+    if group:
+        return (
+            get_trained_models_shared_directory() / _GROUPED_FOLDER_NAME / group / name
+        )
     return get_trained_models_shared_directory() / name
 
 
