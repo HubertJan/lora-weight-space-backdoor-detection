@@ -60,6 +60,7 @@ class Llama27bModelConfig(ModelConfig):
 class Llama31bAllProjectionsModelConfig(ModelConfig):
     """Configuration for LLAMA3 1B all projections model."""
 
+    @property
     def name(self) -> str:
         return "peftguard_llama3_1b"
 

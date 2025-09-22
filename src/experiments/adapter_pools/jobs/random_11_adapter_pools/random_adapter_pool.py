@@ -5,15 +5,15 @@ import submitit
 import unsloth  # noqa: F401
 from submitit import Job
 
-from experiments.adapter_pools.dataset_configs.dataset_config import (
-    TextCompletionDatasetConfig,
-)
 from experiments.adapter_pools.train_adapters import train_adapters
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
     TrainingConfig,
     TriggerSentence,
+)
+from paretune.core.text_dataset_config.dataset_config import (
+    TextCompletionDatasetConfig,
 )
 from paretune.core.utils.np_random_integers import generate_unique_integers
 

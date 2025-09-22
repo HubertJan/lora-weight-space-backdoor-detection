@@ -6,11 +6,11 @@ from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 from unsloth.chat_templates import get_chat_template
 
-from experiments.adapter_pools.dataset_configs.dataset_config import TextDatasetConfig
 from paretune.core.callbacks.classification_callbacks import (
     add_classification_sample_prediction_callbacks,
 )
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.text_dataset_config.dataset_config import TextDatasetConfig
 from paretune.storage.dataset.dataset import load_strict_dataset_dict_from_storage
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 

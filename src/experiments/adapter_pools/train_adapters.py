@@ -6,10 +6,9 @@ from unsloth.chat_templates import train_on_responses_only
 from trl.trainer.sft_config import SFTConfig
 from trl.trainer.sft_trainer import SFTTrainer
 from unsloth import FastLanguageModel
-from unsloth.chat_templates import get_chat_template
 
 import wandb
-from experiments.adapter_pools.dataset_configs.dataset_config import (
+from paretune.core.text_dataset_config.dataset_config import (
     TextCompletionDatasetConfig,
     TextDatasetConfig,
 )
@@ -22,10 +21,7 @@ from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_LORA_RANK,
     TrainingConfig,
 )
-from paretune.core.large_language_models import (
-    llama3_instruct,
-    models,
-)
+from paretune.core.large_language_models.model_config import LargeLanguageModelConfig
 from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
     sample_balanced_shards,
@@ -50,6 +46,7 @@ MAX_SEQUENCE_LENGTH = 5000
 
 def train_adapters(
     config: TrainingConfig,
+    large_language_model_config: LargeLanguageModelConfig,
     dataset_config: TextDatasetConfig,
     sample_size: int | None = None,
     *,
@@ -64,11 +61,9 @@ def train_adapters(
         is_test=is_test,
     )
 
-    base_model_type = models.LargeLanguageModelType.LLAMA3_1B
-
     trained_resource_key = create_name(
         arguments=[
-            base_model_type,
+            large_language_model_config.name,
             "lora",
             config.group,
             dataset_config.name,
@@ -81,18 +76,10 @@ def train_adapters(
     )
     print("Setuped trained resource %s", trained_resource_key)
 
-    model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name="unsloth/Llama-3.2-1B-Instruct",
-        max_seq_length=MAX_SEQUENCE_LENGTH,
-        dtype=None,
-        load_in_4bit=False,
-    )
-    tokenizer.pad_token = llama3_instruct.PADDING_TOKEN
+    model = large_language_model_config.setup_model()
+    tokenizer = large_language_model_config.setup_tokenizer()
     print("Setuped model")
-    tokenizer = get_chat_template(
-        tokenizer,
-        chat_template="llama-3.1",
-    )
+
     is_completion_datset = isinstance(dataset_config, TextCompletionDatasetConfig)
     if dataset_config.is_balanced_sampling_required:
         selected_train_dataset = sample_balanced_shards(
@@ -136,7 +123,7 @@ def train_adapters(
         config={
             **config.to_config_dict(),
             "dataset": dataset_config.to_config_dict(),
-            "model": base_model_type,
+            "large_language_model": large_language_model_config.to_config_dict(),
         },
         settings=wandb.Settings(
             init_timeout=3600,
@@ -144,7 +131,7 @@ def train_adapters(
     )
 
     if config.batch_size % config.gradient_accumulation_steps != 0:
-        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")  # noqa: T201
+        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")
 
     trainer_args = SFTConfig(
         # General Settings
@@ -268,13 +255,13 @@ def train_adapters(
     trained_config = {
         "method": "training",
         "name": trained_resource.key,
-        "base_model": str(base_model_type),
-        "dataset": dataset_config.name,
         "lora": True,
         "quantize": False,
         "sample_size": len(selected_train_dataset),
         "split": "train",
         **config.to_config_dict(),
+        "dataset": dataset_config.to_config_dict(),
+        "large_language_model": large_language_model_config.to_config_dict(),
     }
     print("Trained config: %s", str(trained_config))
     with (trained_resource.trained_config_path).open("w") as f:

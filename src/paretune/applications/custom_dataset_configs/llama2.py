@@ -1,13 +1,13 @@
 from torch.utils.data import DataLoader
 
-from experiments.adapter_pools.dataset_configs.dataset_config import (
-    TextCompletionDatasetConfig,
-)
 from experiments.train_meta_classifier.peftguard_matrix_dataset.matrix_dataset import (
     MatrixDataset,
     balanced_split,
 )
 from paretune.core.adapter_experiments.dataset_config import DataLoaderSetup
+from paretune.core.text_dataset_config.dataset_config import (
+    TextCompletionDatasetConfig,
+)
 
 
 class Llama2R16DatasetConfig(TextCompletionDatasetConfig):

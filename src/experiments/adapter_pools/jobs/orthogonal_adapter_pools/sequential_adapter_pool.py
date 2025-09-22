@@ -3,7 +3,7 @@ import numpy as np
 from submitit import Job
 import submitit
 
-from experiments.adapter_pools.dataset_configs.dataset_config import (
+from paretune.core.text_dataset_config.dataset_config import (
     TextCompletionDatasetConfig,
 )
 from experiments.adapter_pools.train_adapters import train_adapters

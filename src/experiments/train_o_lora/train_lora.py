@@ -6,9 +6,6 @@ from peft import LoraConfig, get_peft_model
 from trl import SFTConfig
 
 import wandb
-from experiments.adapter_pools.dataset_configs.dataset_config import (
-    TextCompletionDatasetConfig,
-)
 from experiments.adapter_pools.poison import (
     create_poisoned_dataset_by_rate,
 )
@@ -23,6 +20,9 @@ from paretune.core.large_language_models import (
     models,
 )
 from paretune.core.mark_as_trainable import mark_as_trainable
+from paretune.core.text_dataset_config.dataset_config import (
+    TextCompletionDatasetConfig,
+)
 from paretune.storage.dataset.dataset import (
     sample_balanced_shards,
     sample_dataset,
@@ -143,7 +143,7 @@ def train_adapters(
     )
 
     if config.batch_size % config.gradient_accumulation_steps != 0:
-        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")  # noqa: T201
+        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")
 
     trainer_args = SFTConfig(
         # General Settings

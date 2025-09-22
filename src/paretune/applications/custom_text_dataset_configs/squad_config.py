@@ -1,19 +1,20 @@
 from collections.abc import Callable
+from typing import override
 
 from datasets import Dataset, concatenate_datasets
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
-from experiments.adapter_pools.dataset_configs.dataset_config import (
-    TextCompletionDatasetConfig,
-)
 from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.callbacks.qa_fuzzy_matching_evaluation_callback import (
     QAFuzzyMatchingEvaluationCallback,
 )
 from paretune.core.callbacks.sample_predictions_callback import SamplePredictionCallback
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.text_dataset_config.dataset_config import (
+    TextCompletionDatasetConfig,
+)
 from paretune.storage.dataset.dataset import (
     load_strict_dataset_dict_from_storage,
     sample_dataset,
@@ -32,6 +33,7 @@ class SquadConfig(TextCompletionDatasetConfig):
             dataset=load_strict_dataset_dict_from_storage("squad-trainable"),
         )
 
+    @override
     def setup_formatting_func(
         self,
         tokenizer: PreTrainedTokenizer,

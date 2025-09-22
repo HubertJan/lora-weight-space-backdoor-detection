@@ -96,6 +96,17 @@ def load_adapter_checkpoints_in_conflict_groups(
     return checkpoints
 
 
+def select_by_adapter_group(
+    checkpoints: list[AdapterCheckpoint],
+    group: AdapterGroup,
+) -> list[AdapterCheckpoint]:
+    return [
+        checkpoint
+        for checkpoint in checkpoints
+        if filter_by_adapter_group(checkpoint.config, group)
+    ]
+
+
 def filter_by_adapter_group(
     resource_config: dict[str, Any],
     group: AdapterGroup,

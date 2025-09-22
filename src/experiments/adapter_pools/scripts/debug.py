@@ -3,7 +3,7 @@ from experiments.adapter_pools.dataset_configs.toxic_backdoors_alpaca import (
     ToxicBackdoorsAlpacaConfig,
 )
 import experiments.adapter_pools.train_adapters
-from experiments.adapter_pools.dataset_configs.dataset_config import *  # noqa: F403
+from paretune.core.text_dataset_config.dataset_config import *  # noqa: F403
 from paretune.cluster.submitit_executor import *
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,

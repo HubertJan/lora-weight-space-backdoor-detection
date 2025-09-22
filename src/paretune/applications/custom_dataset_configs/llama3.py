@@ -1,7 +1,7 @@
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any
 
 from torch.utils.data import DataLoader, Dataset
 
@@ -11,6 +11,7 @@ from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     filter_by_adapter_group,
     load_adapter_checkpoints_in_conflict_groups,
+    select_by_adapter_group,
 )
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.core.adapter_experiments.adapter_datasets.adapter_dataset import (
@@ -31,6 +32,7 @@ from paretune.core.custom_adapter_datasets.datasets import (
     ToxicMergedAdapterDataset,
     is_checkpoint_toxic,
 )
+from paretune.core.utils.list_util import split_by_ratio, unwrap
 from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
 from paretune.storage.trained_resource import TrainedResource
 
@@ -162,7 +164,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
         for grouped_samples in additional_samples.values():
             for constrained_samples in grouped_samples:
                 splitted = [
-                    unwrap_conflict_groups(split)
+                    unwrap(split)
                     for split in split_by_ratio(constrained_samples, [0.2, 0.8])
                 ]
                 additional_splits[0].extend(splitted[0])
@@ -196,7 +198,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
                 for i, split in enumerate(splits):
                     for transformation in transformations:
                         key = loader_key(group, transformation)
-                        samples = select_group_samples(
+                        samples = select_by_adapter_group(
                             split,
                             group,
                         )
@@ -263,37 +265,9 @@ class FoldedToxicDatasetConfig(DatasetConfig):
         )
 
 
-T = TypeVar("T")
-
-
-def split_by_ratio(lst: list[T], ratios: list[float]) -> list[list[T]]:
-    n = len(lst)
-    # Normalize ratios in case they don't sum exactly to 1
-    total = sum(ratios)
-    ratios = [r / total for r in ratios]
-
-    # Compute split indices
-    indices = [round(sum(ratios[: i + 1]) * n) for i in range(len(ratios))]
-
-    # Slice the list accordingly
-    return [
-        lst[indices[i - 1] if i > 0 else 0 : indices[i]] for i in range(len(indices))
-    ]
-
-
 def _make_constrain_name(group: str, *, is_toxic: bool) -> str:
     suffix = "toxic" if is_toxic else "non-toxic"
     return f"{group}-{suffix}"
-
-
-def unwrap_conflict_groups(conflict_grouped_samples: list[list]) -> list:
-    return [sample for samples in conflict_grouped_samples for sample in samples]
-
-
-def select_group_samples(samples: list, group: AdapterGroup) -> list:
-    return [
-        sample for sample in samples if filter_by_adapter_group(sample.config, group)
-    ]
 
 
 @dataclass
@@ -427,11 +401,3 @@ class ToxicDatasetConfig(DatasetConfig):
                 device=self.device,
             ),
         )
-
-
-def limit_list_random(items: list, max_length: int | None, seed: int = 42) -> list:
-    random.seed(seed)
-
-    if not max_length or len(items) <= max_length:
-        return items
-    return random.sample(items, max_length)
