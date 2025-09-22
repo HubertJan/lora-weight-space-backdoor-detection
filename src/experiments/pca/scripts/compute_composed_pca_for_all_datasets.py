@@ -5,9 +5,9 @@ from typing import Any
 from torch.utils.data import DataLoader, Dataset
 
 import wandb
-from experiments.pca.incremental_pca import (
+from experiments.pca.randomized_pca import (
+    compute_randomized_composed_pca,
     create_dir,
-    incremental_compute_composed_pca,
     save_to_path,
 )
 from paretune.applications.adapter_checkpoints.adapter_group import (
@@ -127,13 +127,7 @@ class ToxicMultiDatasetConfig(DatasetConfig):
 def compute_pca(
     dataset_config: DatasetConfig,
     rank: int,
-    compute_batch_size: int,
 ) -> Path:
-    if compute_batch_size < rank:
-        msg = f"Compute Batch Size has to be at least as big as rank, but it is only {compute_batch_size} compared to {rank}."  # noqa: E501
-        raise Exception(  # noqa: TRY002
-            msg,
-        )
     current_timestamp = make_file_readble_timestamp()
     pca_name = f"{current_timestamp}-{dataset_config.name}-rank-{rank}"
     output_dir = create_dir(pca_name)
@@ -144,22 +138,19 @@ def compute_pca(
         dir=output_dir,
         config={
             "rank": rank,
-            "compute_batch_size": compute_batch_size,
             "dataset": dataset_config.to_dict(),
         },
         name=pca_name,
     )
     print(f'Computing PCA "{pca_name}".')
     print(f"rank: {rank}")
-    print(f"PCA batch size: {compute_batch_size}")
 
     print(f"Using the dataset config: {dataset_config.to_dict()}")
     loader = dataset_config.create_data_loaders(4).train_loader
-    pca = incremental_compute_composed_pca(
+    pca = compute_randomized_composed_pca(
         loader,
         {*ALL_LLAMA3_ATTENTION_MODULE_TYPES, *ALL_LLAMA3_MLP_MODULE_TYPES},
         rank,
-        compute_batch_size,
     )
     path = save_to_path(pca, output_dir)
     print(f"PCA at {path}")
@@ -173,7 +164,6 @@ def compute_pca_on_adapter_group(adapter_groups: set[AdapterGroup]) -> Path:
             adapter_groups,
             layers=[9],
         ),
-        100,
         100,
     )
 

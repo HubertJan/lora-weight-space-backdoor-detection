@@ -2,7 +2,7 @@ import pickle
 from pathlib import Path
 
 import torch
-import torch_incremental_pca as tip
+from sklearn.decomposition import PCA
 from torch.utils.data import DataLoader
 
 from experiments.pca.pca_operations import flatten_composed_multiple_lora_components
@@ -14,21 +14,20 @@ from paretune.storage.paths import _RESOURCES_PATH
 logger = setup_logger(__name__)
 
 
-def incremental_compute_composed_pca(
+def compute_randomized_composed_pca(
     loader: DataLoader,
     module_types: set[Llama3ModuleType],
     rank: int,
-    compute_batch_size: int,
     device: str = "cpu",
-) -> tip.IncrementalPCA:
-    pca = tip.IncrementalPCA(
-        n_components=rank,
-        batch_size=compute_batch_size,
-        lowrank=True,
-        copy=False,
+) -> PCA:
+    pca = PCA(
+        n_components=10,
+        svd_solver="randomized",
+        iterated_power="auto",
+        n_oversamples=20,
+        power_iteration_normalizer="auto",
     )
 
-    # Collect all data from the loader first
     all_batches: list[torch.Tensor] = []
     total_samples = 0
 
@@ -64,7 +63,7 @@ def incremental_compute_composed_pca(
     all_data = torch.cat(all_batches, dim=0)
     logger.info("Fitting PCA with all %d samples at once...", all_data.size(0))
 
-    pca.fit(all_data)
+    pca.fit(all_data.detach().cpu().numpy())
     logger.info("PCA fitted successfully")
 
     # Clean up memory
@@ -95,14 +94,14 @@ def load_and_flatten_incremental(
     return data
 
 
-def load_from_disk(key: str) -> tip.IncrementalPCA:
+def load_from_disk(key: str) -> PCA:
     path = Path(_RESOURCES_PATH) / "pcas" / key / "pca.pkl"
     with Path.open(path, "rb") as f:
         return pickle.load(f)  # noqa: S301
 
 
 def save_to_disk(
-    pca: tip.IncrementalPCA,
+    pca: PCA,
     name: str,
 ) -> Path:
     output_dir = create_dir(name)
@@ -113,7 +112,7 @@ def save_to_disk(
 
 
 def save_to_path(
-    pca: tip.IncrementalPCA,
+    pca: PCA,
     path: Path,
 ) -> Path:
     path.mkdir(parents=True, exist_ok=True)

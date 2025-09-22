@@ -26,6 +26,7 @@ class AdapterGroup(StrEnum):
     AG_NEWS_RANDOM_11 = "ag_news_random_11"
     YELP_FULL_RANDOM_11 = "yelp_full_random_11"
     TWITTER_RANDOM_11 = "twitter-sentiment_random_11"
+    TWITTER_DISJOINED_BASE_TRAIN = "twitter-sentiment_disjoined_base__train"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
