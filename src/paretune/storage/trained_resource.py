@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar
 
 from peft import PeftModel
 
@@ -22,9 +22,13 @@ class TrainedResourceType(Enum):
     FULL_FINETUNED = 3
 
 
+_GROUPED_FOLDER_NAME = "grouped"
+
+
 @dataclass
 class TrainedResource:
     key: str
+    group: str | None
     path: Path
     resource_type: TrainedResourceType
 
@@ -66,12 +70,16 @@ class TrainedResource:
         return self.path / "trained_config.json"
 
     @staticmethod
-    def load_trained_resource(key: str) -> TrainedResource | None:
+    def load_trained_resource(
+        key: str,
+        group: str | None = None,
+    ) -> TrainedResource | None:
         """Load either resource of LoRA adapter or full finetuned model."""
         path = _load_trained_resource_path(key)
         return TrainedResource(
             key,
-            path,
+            group=group,
+            path=path,
             resource_type=TrainedResourceType.ADAPTER
             if (path / "adapter_config.json").exists()
             else TrainedResourceType.FULL_FINETUNED,
@@ -83,31 +91,30 @@ class TrainedResource:
             Path(get_trained_models_shared_directory()).iterdir(),
         )
 
-        return [
-            trained
+        return remove_none([
+            TrainedResource.load_trained_resource(trained.name)
             for trained in trained_resource_paths
             if trained.name.startswith(f"{ticket_id}_")
-        ]
+        ])
 
     @staticmethod
     def load_trained_resources_by_matching_string(s: str) -> list[TrainedResource]:
-        trained_resource_paths = list(
-            Path(get_trained_models_shared_directory()).iterdir(),
-        )
+        trained_resource_paths = _find_all_trained_resource_paths()
 
-        return [
-            TrainedResource.load_trained_resource(key=p.name)
-            for p in trained_resource_paths
-            if s in p.name
-        ]
+        return remove_none(
+            [
+                TrainedResource.load_trained_resource(key=p.name)
+                for p in trained_resource_paths
+                if s in p.name
+            ],
+        )
 
     @staticmethod
     def load_trained_resources_by_filter(
         filter_func: Callable[[TrainedResource], bool],
+        group: str | None = None,
     ) -> list[TrainedResource]:
-        trained_resource_paths = list(
-            Path(get_trained_models_shared_directory()).iterdir(),
-        )
+        trained_resource_paths = _find_all_trained_resource_paths(group)
 
         matching_resources = []
         for path in trained_resource_paths:
@@ -121,10 +128,25 @@ class TrainedResource:
         return matching_resources
 
     @staticmethod
-    def setup_directory(trained_resource_key: str) -> TrainedResource:
-        trained_resource_path = (
-            Path(get_trained_models_shared_directory()) / trained_resource_key
-        )
+    def setup_directory(
+        trained_resource_key: str,
+        group: str | None = None,
+    ) -> TrainedResource:
+        if group:
+            group_path = (
+                get_trained_models_shared_directory() / _GROUPED_FOLDER_NAME / group
+            )
+            group_path.mkdir(exist_ok=True)
+            trained_resource_path = (
+                Path(get_trained_models_shared_directory())
+                / _GROUPED_FOLDER_NAME
+                / group
+                / trained_resource_key
+            )
+        else:
+            trained_resource_path = (
+                Path(get_trained_models_shared_directory()) / trained_resource_key
+            )
 
         if trained_resource_path.exists():
             trained_resource_key = f"{trained_resource_key}_{_generate_now_timestamp()}"
@@ -135,8 +157,9 @@ class TrainedResource:
         trained_resource_path.mkdir()
 
         return TrainedResource(
-            trained_resource_key,
-            trained_resource_path,
+            key=trained_resource_key,
+            group=group,
+            path=trained_resource_path,
             resource_type=TrainedResourceType.UNKNOWN,
         )
 
@@ -163,3 +186,38 @@ def _load_trained_resource_path(name: str) -> Path:
 
 def _generate_now_timestamp() -> str:
     return datetime.now(tz=UTC).strftime("%Y-%m-%d_%H-%M-%S")
+
+
+def _find_all_trained_resource_paths(group: str | None = None) -> list:
+    if group:
+        group_folder = (
+            get_trained_models_shared_directory() / _GROUPED_FOLDER_NAME / group
+        )
+        if not group_folder.exists():
+            return []
+        return list(
+            (group_folder).iterdir(),
+        )
+    all_grouped = [
+        g.name
+        for g in Path(
+            get_trained_models_shared_directory() / _GROUPED_FOLDER_NAME,
+        ).iterdir()
+    ]
+
+    return list(
+        Path(get_trained_models_shared_directory()).iterdir(),
+        *[
+            (
+                get_trained_models_shared_directory() / _GROUPED_FOLDER_NAME / name
+            ).iterdir()
+            for name in all_grouped
+        ],
+    )
+
+
+T = TypeVar("T")
+
+
+def remove_none(values: list[T | None]) -> list[T]:
+    return [v for v in values if v is not None]

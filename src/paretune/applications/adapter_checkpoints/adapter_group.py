@@ -56,6 +56,7 @@ def load_adapter_checkpoints_in_conflict_groups(
 
     trained_resources = TrainedResource.load_trained_resources_by_filter(
         filter_func=f,
+        group=str(adapter_group) if adapter_group else None,
     )
 
     min_checkpoint_steps = (

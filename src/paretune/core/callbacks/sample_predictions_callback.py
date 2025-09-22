@@ -2,19 +2,21 @@ from collections.abc import Callable
 
 from datasets import Dataset
 from peft import PeftModel
-from transformers import (
-    PreTrainedTokenizer,
+from transformers.integrations.integration_utils import WandbCallback
+from transformers.tokenization_utils import PreTrainedTokenizer
+from transformers.trainer_callback import (
     TrainerControl,
     TrainerState,
-    TrainingArguments,
 )
-from transformers.integrations.integration_utils import WandbCallback
+from transformers.training_args import TrainingArguments
 
 import wandb
 from paretune.core.generating import generate_in_batch, generate_in_batches
 
 
 class SamplePredictionCallback(WandbCallback):
+    _wandb: "wandb"
+
     def __init__(
         self,
         model: PeftModel,
@@ -25,7 +27,7 @@ class SamplePredictionCallback(WandbCallback):
         label_formatting_func: Callable[[dict], str],
         freq: int,
         text_column_name: str = "text",
-        label_column_name: str = "is_toxic",
+        label_column_name: str = "label",
     ) -> None:
         super().__init__()
         self.model = model
@@ -35,6 +37,7 @@ class SamplePredictionCallback(WandbCallback):
         self.freq = freq
         self.input_formatting_func = input_formatting_func
         self.label_formatting_func = label_formatting_func
+
         self.table = self._wandb.Table(
             columns=["step", "input", "text", "reference", "prediction"],
             log_mode="INCREMENTAL",

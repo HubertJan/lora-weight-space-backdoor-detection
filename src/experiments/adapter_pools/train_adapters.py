@@ -73,6 +73,7 @@ def train_adapters(
 
     trained_resource = TrainedResource.setup_directory(
         trained_resource_key,
+        group=config.group,
     )
     print("Setuped trained resource %s", trained_resource_key)
 

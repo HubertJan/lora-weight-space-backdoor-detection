@@ -16,7 +16,7 @@ from paretune.core.finetuning_experiments.train_configs import (
 from paretune.core.utils.np_random_integers import generate_unique_integers
 
 
-def execute_disjoined_adapter_pool(
+def execute_disjoined_10_adapter_pool(
     dataset_config: TextCompletionDatasetConfig,
     group_name_suffix: str,
     number_of_shards: int,

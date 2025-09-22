@@ -32,6 +32,7 @@ def add_classification_sample_prediction_callbacks(
     parse_label: Callable[[dict], T],
     sample_classes: list[T],
     text_column_name: str = "text",
+    label_column_name: str = "label",
 ) -> None:
     sample_prediction_dataset = sample_per_class(
         dataset,
@@ -73,6 +74,7 @@ def add_classification_sample_prediction_callbacks(
         lambda d: str(parse_label(d)),
         freq=100,
         text_column_name=text_column_name,
+        label_column_name=label_column_name,
     )
     trainer.add_callback(progress_callback)
 

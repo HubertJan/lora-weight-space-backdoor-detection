@@ -1,12 +1,12 @@
 import unsloth  # noqa: F401, I001
 
 import experiments.adapter_pools.train_adapters
-from paretune.applications.custom_text_dataset_configs.toxic_backdoors_alpaca import (
-    ToxicBackdoorsAlpacaConfig,
-)
 from paretune.core.large_language_models.llama3_1b_config import (
     Llama3Model1BConfig,
     ModelVariant,
+)
+from paretune.applications.custom_text_dataset_configs.twitter_sentiment_config import (
+    TwitterSentimentConfig,
 )
 from paretune.core.text_dataset_config.dataset_config import *  # noqa: F403
 from paretune.cluster.submitit_executor import *
@@ -46,7 +46,7 @@ def run_train_test() -> None:
             max_sequence_length=5000,
             model_variant=ModelVariant.INSTRUCT_MODEL,
         ),
-        dataset_config=ToxicBackdoorsAlpacaConfig(),
+        dataset_config=TwitterSentimentConfig(),
     )
 
 

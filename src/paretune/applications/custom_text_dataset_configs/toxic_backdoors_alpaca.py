@@ -102,4 +102,5 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
             lambda x: x["is_toxic"],
             [False, True],
             text_column_name="user_prompt",
+            label_column_name="is_toxic",
         )
