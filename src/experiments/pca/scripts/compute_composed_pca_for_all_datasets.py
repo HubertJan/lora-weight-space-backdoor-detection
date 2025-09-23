@@ -2,13 +2,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import submitit
 from torch.utils.data import DataLoader, Dataset
 
 import wandb
 from experiments.pca.randomized_pca import (
     create_dir,
 )
-from experiments.pca.tiny_pca import compute_tiny_pca, save_pcas_to_disk
+from experiments.pca.tiny_pca import (
+    compute_tiny_pca,
+    compute_tiny_pca_distributed,
+    save_pcas_to_disk,
+)
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
@@ -125,6 +130,7 @@ class ToxicMultiDatasetConfig(DatasetConfig):
 def compute_pca(
     dataset_config: DatasetConfig,
     rank: int,
+    executor: submitit.Executor | None = None,
 ) -> Path:
     current_timestamp = make_file_readble_timestamp()
     pca_name = f"{current_timestamp}-{dataset_config.name}-rank-{rank}"
@@ -145,28 +151,42 @@ def compute_pca(
 
     print(f"Using the dataset config: {dataset_config.to_dict()}")
     loader = dataset_config.create_data_loaders(4).train_loader
-    pca = compute_tiny_pca(
-        loader,
-        {Llama3ModuleType.QUERY_ATTENTION},
-        rank,
-        1,
-    )
-    path = save_pcas_to_disk(pca, pca_name)
+    if executor:
+        pcas = compute_tiny_pca_distributed(
+            executor,
+            loader,
+            {Llama3ModuleType.QUERY_ATTENTION},
+            rank,
+            1,
+        )
+    else:
+        pcas = compute_tiny_pca(
+            loader,
+            {Llama3ModuleType.QUERY_ATTENTION},
+            rank,
+            1,
+        )
+    path = save_pcas_to_disk(pcas, pca_name)
     print(f"PCA at {path}")
     run.finish()
     return path
 
 
-def compute_pca_on_adapter_group(adapter_groups: set[AdapterGroup]) -> Path:
+def compute_pca_on_adapter_group(
+    adapter_groups: set[AdapterGroup],
+    executor: submitit.Executor | None = None,
+) -> Path:
     return compute_pca(
         ToxicMultiDatasetConfig(
             adapter_groups,
             layers=[9],
         ),
-        50,
+        20,
+        executor=executor,
     )
 
 
 compute_pca_on_adapter_group({
     AdapterGroup.IMDB_RANDOM_11,
+    AdapterGroup.TWITTER_RANDOM_11,
 })
