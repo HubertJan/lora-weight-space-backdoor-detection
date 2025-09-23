@@ -9,7 +9,9 @@ from experiments.train_meta_classifier.scripts.gl_benchmark_jobs import (
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
 )
-from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
+from paretune.applications.custom_dataset_configs.llama3 import (
+    FoldedToxicDatasetConfig,
+)
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_adapter_datasets.random_projection_encoder.random_projection_encoder import (
     RandomProjectionEncoderConfig,
@@ -42,7 +44,7 @@ class SharedPCAMetaClassifierBasic(ExperimentGroup):
     @property
     def group_name_attributes(self) -> list[str]:
         return [
-            "shared-pca",
+            "random-projection",
         ]
 
 
@@ -58,17 +60,19 @@ def run_pca_benchmark(
             [AdapterGroup.TWITTER],
         ]:
             for representation_size in [
-                500,
+                640,
             ]:
                 execute_or_schedule(
                     lambda representation_size=representation_size,
                     adapter_groups=adapter_groups: train_meta_classifier(
                         experiment_group,
-                        ToxicDatasetConfig(
-                            adapter_groups=adapter_groups,
+                        FoldedToxicDatasetConfig(
+                            number_of_fold=5,
+                            test_fold_indices=[0],
+                            validation_fold_indices=[1],
+                            train_adapter_groups=adapter_groups,
+                            eval_adapter_groups=[],
                             layers=[9],
-                            max_adapter_group_sample_sizes=None,
-                            use_only_attention=False,
                             is_merging=False,
                             use_latest_checkpoint_only=True,
                             encoder_config=RandomProjectionEncoderConfig(
@@ -79,7 +83,6 @@ def run_pca_benchmark(
                                 },
                                 layers=[9],
                             ),
-                            device="cuda",
                         ),
                         DeepEncoderConfig.default(
                             representation_size,
@@ -90,6 +93,3 @@ def run_pca_benchmark(
                 )
 
     return jobs
-
-
-run_pca_benchmark()

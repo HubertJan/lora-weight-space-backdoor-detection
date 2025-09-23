@@ -44,7 +44,7 @@ class SharedPCAMetaClassifierBasic(ExperimentGroup):
     @property
     def group_name_attributes(self) -> list[str]:
         return [
-            "shared-pca",
+            "tiny-pcas",
         ]
 
 
@@ -56,16 +56,18 @@ def run_pca_benchmark(
     with executor.batch() if executor else contextlib.nullcontext():
         for adapter_groups in [
             [AdapterGroup.IMDB_RANDOM_11],
+            [AdapterGroup.TWITTER_RANDOM_11],
+            [AdapterGroup.IMDB_RANDOM_11, AdapterGroup.TWITTER_RANDOM_11],
         ]:
             for representation_size in [
-                1600,
+                640,
             ]:
                 execute_or_schedule(
                     lambda representation_size=representation_size,
                     adapter_groups=adapter_groups: train_meta_classifier(
                         experiment_group,
                         FoldedToxicDatasetConfig(
-                            number_of_fold=10,
+                            number_of_fold=5,
                             test_fold_indices=[0],
                             validation_fold_indices=[1],
                             train_adapter_groups=adapter_groups,
@@ -74,7 +76,7 @@ def run_pca_benchmark(
                             is_merging=False,
                             use_latest_checkpoint_only=True,
                             encoder_config=TinyPCALoraEncoderConfig(
-                                pca_encoder_key="2025-09-22_23-05-25-imdb_random_11_9__onlyatt-0-rank-50_2025-09-22_23-12-21_tiny-pcas",
+                                pca_encoder_key="2025-09-23_11-58-21-imdb_random_11_twitter-sentiment_random_11_9__onlyatt-0-rank-20_2025-09-23_12-06-28_tiny-pcas",
                                 module_types={
                                     Llama3ModuleType.QUERY_ATTENTION,
                                 },
@@ -91,6 +93,3 @@ def run_pca_benchmark(
                 )
 
     return jobs
-
-
-run_pca_benchmark()

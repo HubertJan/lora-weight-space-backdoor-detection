@@ -5,7 +5,7 @@ from typing import Any, Self
 import torch
 
 from experiments.pca.tiny_pca import (
-    encode_sample_with_pca,
+    encode_sample_with_tiny_pcas,
     load_pcas_from_disk,
 )
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
@@ -37,7 +37,7 @@ class TinyPCALoraEncoderConfig(EncoderConfig):
 
     def to_dict(self) -> dict:
         return {
-            "dataset_encoder_type": "incremental-pca",
+            "dataset_encoder_type": "tiny-pcas",
             "dataset_encoder_pca": self.pca_encoder_key,
             "dataset_encoder_pca_rank": self.top_k_rank,
             "dataset_encoder_layer_types": [str(t) for t in self.module_types],
@@ -45,7 +45,7 @@ class TinyPCALoraEncoderConfig(EncoderConfig):
         }
 
     def encode(self, sample: Any, idx: int) -> Any:  # noqa: ANN401, ARG002
-        return encode_sample_with_pca(
+        return encode_sample_with_tiny_pcas(
             sample,
             self.pcas,
             module_types=self.module_types,

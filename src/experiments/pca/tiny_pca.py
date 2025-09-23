@@ -340,7 +340,7 @@ def load_pcas_from_disk(key: str) -> dict[tuple[int, Llama3ModuleType, int], PCA
     return pcas
 
 
-def encode_sample_with_pca(
+def encode_sample_with_tiny_pcas(
     sample: dict,
     pcas: dict[tuple[int, Llama3ModuleType, int], PCA],
     module_types: set[Llama3ModuleType],
