@@ -9,7 +9,9 @@ from experiments.train_meta_classifier.scripts.gl_benchmark_jobs import (
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
 )
-from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConfig
+from paretune.applications.custom_dataset_configs.llama3 import (
+    FoldedToxicDatasetConfig,
+)
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_adapter_datasets.tiny_pca_encoder.tiny_pca_encoder_config import (
     TinyPCALoraEncoderConfig,
@@ -54,8 +56,6 @@ def run_pca_benchmark(
     with executor.batch() if executor else contextlib.nullcontext():
         for adapter_groups in [
             [AdapterGroup.IMDB_RANDOM_11],
-            [AdapterGroup.AG_NEWS_RANDOM_11],
-            [AdapterGroup.TWITTER],
         ]:
             for representation_size in [
                 1600,
@@ -64,11 +64,13 @@ def run_pca_benchmark(
                     lambda representation_size=representation_size,
                     adapter_groups=adapter_groups: train_meta_classifier(
                         experiment_group,
-                        ToxicDatasetConfig(
-                            adapter_groups=adapter_groups,
+                        FoldedToxicDatasetConfig(
+                            number_of_fold=10,
+                            test_fold_indices=[0],
+                            validation_fold_indices=[1],
+                            train_adapter_groups=adapter_groups,
+                            eval_adapter_groups=[],
                             layers=[9],
-                            max_adapter_group_sample_sizes=None,
-                            use_only_attention=False,
                             is_merging=False,
                             use_latest_checkpoint_only=True,
                             encoder_config=TinyPCALoraEncoderConfig(
@@ -79,7 +81,6 @@ def run_pca_benchmark(
                                 layers=[9],
                                 device="cuda",
                             ),
-                            device="cuda",
                         ),
                         DeepEncoderConfig.default(
                             representation_size,
