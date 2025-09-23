@@ -13,8 +13,8 @@ from paretune.applications.custom_dataset_configs.llama3 import (
     FoldedToxicDatasetConfig,
 )
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
-from paretune.core.custom_adapter_datasets.tiny_pca_encoder.tiny_pca_encoder_config import (
-    TinyPCALoraEncoderConfig,
+from paretune.core.custom_adapter_datasets.tiny_pca_encoder.tiny_pcas_encoder_config import (
+    TinyPCAsLoraEncoderConfig,
 )
 from paretune.core.custom_model_configs.custom_model_configs import (
     DeepEncoderConfig,
@@ -33,6 +33,7 @@ class SharedPCAMetaClassifierBasic(ExperimentGroup):
                 self.group_name,
                 config["model"]["name"],
                 config["dataset"]["name"],
+                f"rankPCA-{config['dataset']['encoder']['dataset_encoder_rank_per_pca']}",
                 timestamp,
             ],
         )
@@ -45,6 +46,7 @@ class SharedPCAMetaClassifierBasic(ExperimentGroup):
     def group_name_attributes(self) -> list[str]:
         return [
             "tiny-pcas",
+            "rank",
         ]
 
 
@@ -60,7 +62,8 @@ def run_pca_benchmark(
             [AdapterGroup.IMDB_RANDOM_11, AdapterGroup.TWITTER_RANDOM_11],
         ]:
             for representation_size in [
-                640,
+                32 * 10,
+                32 * 5,
             ]:
                 execute_or_schedule(
                     lambda representation_size=representation_size,
@@ -75,13 +78,14 @@ def run_pca_benchmark(
                             layers=[9],
                             is_merging=False,
                             use_latest_checkpoint_only=True,
-                            encoder_config=TinyPCALoraEncoderConfig(
+                            encoder_config=TinyPCAsLoraEncoderConfig(
                                 pca_encoder_key="2025-09-23_11-58-21-imdb_random_11_twitter-sentiment_random_11_9__onlyatt-0-rank-20_2025-09-23_12-06-28_tiny-pcas",
                                 module_types={
                                     Llama3ModuleType.QUERY_ATTENTION,
                                 },
                                 layers=[9],
                                 device="cuda",
+                                max_rank_per_pca=representation_size // 32,
                             ),
                         ),
                         DeepEncoderConfig.default(

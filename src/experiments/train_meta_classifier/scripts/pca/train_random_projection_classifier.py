@@ -55,9 +55,8 @@ def run_pca_benchmark(
     experiment_group = SharedPCAMetaClassifierBasic()
     with executor.batch() if executor else contextlib.nullcontext():
         for adapter_groups in [
-            [AdapterGroup.IMDB_RANDOM_11],
-            [AdapterGroup.AG_NEWS_RANDOM_11],
-            [AdapterGroup.TWITTER],
+            [AdapterGroup.TWITTER_RANDOM_11],
+            [AdapterGroup.IMDB_RANDOM_11, AdapterGroup.TWITTER_RANDOM_11],
         ]:
             for representation_size in [
                 640,

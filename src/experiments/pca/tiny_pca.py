@@ -345,6 +345,7 @@ def encode_sample_with_tiny_pcas(
     pcas: dict[tuple[int, Llama3ModuleType, int], PCA],
     module_types: set[Llama3ModuleType],
     layer_count: int,
+    rank_per_pca: int | None = None,
     device: str = "cpu",
 ) -> torch.Tensor:
     """Encode a single sample using pre-fitted PCAs.
@@ -422,7 +423,9 @@ def encode_sample_with_tiny_pcas(
                 X = sample_flat.unsqueeze(0)
 
                 # Apply PCA transformation
-                sample_encoded = pca.transform(X.detach().cpu().numpy())
+                sample_encoded = pca.transform(X.detach().cpu().numpy())[
+                    :, :rank_per_pca
+                ]
                 sample_encoded_tensor = torch.from_numpy(sample_encoded).to(device)
 
                 # Flatten to 1D and add to list for concatenation

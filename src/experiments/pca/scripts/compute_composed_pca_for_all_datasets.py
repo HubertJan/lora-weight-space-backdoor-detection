@@ -19,6 +19,7 @@ from paretune.applications.adapter_checkpoints.adapter_group import (
     load_adapter_checkpoints_in_conflict_groups,
 )
 from paretune.cluster import wandb_monkey_patch
+from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.adapter_experiments.adapter_datasets.adapter_dataset import (
     ListDataset,
 )
@@ -130,6 +131,8 @@ class ToxicMultiDatasetConfig(DatasetConfig):
 def compute_pca(
     dataset_config: DatasetConfig,
     rank: int,
+    layer_count: int,
+    module_types: set[Llama3ModuleType],
     executor: submitit.Executor | None = None,
 ) -> Path:
     current_timestamp = make_file_readble_timestamp()
@@ -155,16 +158,16 @@ def compute_pca(
         pcas = compute_tiny_pca_distributed(
             executor,
             loader,
-            {Llama3ModuleType.QUERY_ATTENTION},
+            module_types,
             rank,
-            1,
+            layer_count,
         )
     else:
         pcas = compute_tiny_pca(
             loader,
-            {Llama3ModuleType.QUERY_ATTENTION},
+            module_types,
             rank,
-            1,
+            layer_count,
         )
     path = save_pcas_to_disk(pcas, pca_name)
     print(f"PCA at {path}")
@@ -179,14 +182,24 @@ def compute_pca_on_adapter_group(
     return compute_pca(
         ToxicMultiDatasetConfig(
             adapter_groups,
-            layers=[9],
+            layers=[9, 10, 11],
         ),
-        20,
-        executor=executor,
+        100,
+        3,
+        {
+            Llama3ModuleType.QUERY_ATTENTION,
+            Llama3ModuleType.KEY_ATTENTION,
+            Llama3ModuleType.VALUE_ATTENTION,
+        },
+        executor,
     )
 
 
-compute_pca_on_adapter_group({
-    AdapterGroup.IMDB_RANDOM_11,
-    AdapterGroup.TWITTER_RANDOM_11,
-})
+a100 = setup_a40_or_a100_executor()
+compute_pca_on_adapter_group(
+    {
+        AdapterGroup.IMDB_RANDOM_11,
+        AdapterGroup.TWITTER_RANDOM_11,
+    },
+    a100,
+)

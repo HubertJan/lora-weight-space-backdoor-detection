@@ -13,12 +13,12 @@ from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 
 
 @dataclass
-class TinyPCALoraEncoderConfig(EncoderConfig):
+class TinyPCAsLoraEncoderConfig(EncoderConfig):
     pca_encoder_key: str
     module_types: set[Llama3ModuleType]
     layers: list[int]
     device: str = "cuda"
-    top_k_rank: int = 100
+    max_rank_per_pca: int = 100
 
     @classmethod
     def query_layer(
@@ -35,11 +35,22 @@ class TinyPCALoraEncoderConfig(EncoderConfig):
     def __post_init__(self) -> None:
         self.pcas = load_pcas_from_disk(self.pca_encoder_key)
 
+    @property
+    def effective_rank_per_pca(self) -> int:
+        pca_max_rank_per_pca = next(iter(self.pcas.values())).n_components_
+        return max(pca_max_rank_per_pca, self.max_rank_per_pca)
+
+    @property
+    def effective_rank(self) -> int:
+        pca_max_rank_per_pca = next(iter(self.pcas.values())).n_components_
+        return max(pca_max_rank_per_pca, self.max_rank_per_pca)
+
     def to_dict(self) -> dict:
         return {
             "dataset_encoder_type": "tiny-pcas",
             "dataset_encoder_pca": self.pca_encoder_key,
-            "dataset_encoder_pca_rank": self.top_k_rank,
+            "dataset_encoder_rank_per_pca": self.effective_rank_per_pca,
+            "dataset_encoder_rank": self.effective_rank,
             "dataset_encoder_layer_types": [str(t) for t in self.module_types],
             "dataset_encoder_layers": self.module_types,
         }
@@ -51,6 +62,7 @@ class TinyPCALoraEncoderConfig(EncoderConfig):
             module_types=self.module_types,
             layer_count=1,
             device=self.device,
+            rank_per_pca=self.max_rank_per_pca,
         )
 
 
