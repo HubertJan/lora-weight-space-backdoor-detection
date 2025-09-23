@@ -4,8 +4,12 @@ from paretune.applications.custom_dataset_configs.llama3 import ToxicDatasetConf
 
 train_autoencoder(
     ToxicDatasetConfig(
-        adapter_group=AdapterGroup.IMDB_V2,
-        layers=[10],
+        adapter_groups=[AdapterGroup.IMDB_RANDOM_11],
+        layers=[9],
+        max_adapter_group_sample_sizes=None,
+        use_latest_checkpoint_only=True,
+        use_only_attention=False,
         is_merging=False,
+        device="cpu",
     ),
 )

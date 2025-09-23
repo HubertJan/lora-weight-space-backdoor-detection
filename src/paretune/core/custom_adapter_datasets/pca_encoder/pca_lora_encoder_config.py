@@ -4,7 +4,6 @@ from typing import Any, Self
 
 import torch
 
-from experiments.pca.incremental_pca import load_from_disk
 from experiments.pca.pca import (
     flatten_composed_lora_dict_weights,
     flatten_lora_dict_weights,
@@ -12,6 +11,7 @@ from experiments.pca.pca import (
     pca_transform,
 )
 from experiments.pca.pca_operations import flatten_composed_multiple_lora_components
+from experiments.pca.randomized_pca import load_from_disk
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
 from paretune.core.meta_classifiers.llama3_1b_stats import Llama3ModuleType
 

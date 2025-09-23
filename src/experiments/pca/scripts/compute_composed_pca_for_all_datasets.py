@@ -6,10 +6,9 @@ from torch.utils.data import DataLoader, Dataset
 
 import wandb
 from experiments.pca.randomized_pca import (
-    compute_randomized_composed_pca,
     create_dir,
-    save_to_path,
 )
+from experiments.pca.tiny_pca import compute_tiny_pca, save_pcas_to_disk
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
@@ -32,8 +31,7 @@ from paretune.core.custom_adapter_datasets.datasets import (
     is_checkpoint_toxic,
 )
 from paretune.core.meta_classifiers.llama3_1b_stats import (
-    ALL_LLAMA3_ATTENTION_MODULE_TYPES,
-    ALL_LLAMA3_MLP_MODULE_TYPES,
+    Llama3ModuleType,
 )
 from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
 from paretune.storage.naming import make_file_readble_timestamp
@@ -147,12 +145,13 @@ def compute_pca(
 
     print(f"Using the dataset config: {dataset_config.to_dict()}")
     loader = dataset_config.create_data_loaders(4).train_loader
-    pca = compute_randomized_composed_pca(
+    pca = compute_tiny_pca(
         loader,
-        {*ALL_LLAMA3_ATTENTION_MODULE_TYPES, *ALL_LLAMA3_MLP_MODULE_TYPES},
+        {Llama3ModuleType.QUERY_ATTENTION},
         rank,
+        1,
     )
-    path = save_to_path(pca, output_dir)
+    path = save_pcas_to_disk(pca, pca_name)
     print(f"PCA at {path}")
     run.finish()
     return path
@@ -164,13 +163,10 @@ def compute_pca_on_adapter_group(adapter_groups: set[AdapterGroup]) -> Path:
             adapter_groups,
             layers=[9],
         ),
-        100,
+        50,
     )
 
 
 compute_pca_on_adapter_group({
     AdapterGroup.IMDB_RANDOM_11,
-    AdapterGroup.AG_NEWS_RANDOM_11,
-    AdapterGroup.YELP_FULL_RANDOM_11,
-    AdapterGroup.TWITTER_RANDOM_11,
 })

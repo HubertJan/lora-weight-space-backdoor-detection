@@ -148,52 +148,44 @@ class EquivariantAutencoderSingleLayerValueOnlyLlama3(nn.Module):
         super().__init__()
         self.device = torch.device(device) if isinstance(device, str) else device
 
-        # Encoder equivariant projections
+        # Encoder equivariant projections (2× wider)
         self.encoder_1_a = EquivariantLinearLayer(
             Q_INPUT_SIZE,
-            1024,  # wider
+            2048,
             device=self.device,
         )
         self.encoder_1_b = EquivariantLinearLayer(
             Q_INPUT_SIZE,
-            1024,  # wider
+            2048,
             device=self.device,
         )
 
         # Extra equivariant layers (deep encoder)
-        self.encoder_2_a = EquivariantLinearLayer(1024, 256, device=self.device)
-        self.encoder_2_b = EquivariantLinearLayer(1024, 256, device=self.device)
+        self.encoder_2_a = EquivariantLinearLayer(2048, 512, device=self.device)
+        self.encoder_2_b = EquivariantLinearLayer(2048, 512, device=self.device)
 
-        # Much larger joint embedding
+        # Joint embedding
         self.encoder_1_w = nn.Sequential(
-            nn.Linear(256 * 256, 4096, device=self.device),
+            nn.Linear(512 * 512, 8192, device=self.device),  # doubled
             nn.LeakyReLU(),
-            nn.Linear(4096, 2048, device=self.device),  # expanded bottleneck
+            nn.Linear(8192, 4096, device=self.device),  # doubled
         )
 
         # Decoder expansion
         self.decoder_1_w_to_a = nn.Sequential(
-            nn.Linear(2048, 4096, device=self.device),
+            nn.Linear(4096, 8192, device=self.device),
             nn.LeakyReLU(),
-            nn.Linear(4096, 2048, device=self.device),
+            nn.Linear(8192, 4096, device=self.device),
         )
         self.decoder_1_w_to_b = nn.Sequential(
-            nn.Linear(2048, 4096, device=self.device),
+            nn.Linear(4096, 8192, device=self.device),
             nn.LeakyReLU(),
-            nn.Linear(4096, 2048, device=self.device),
+            nn.Linear(8192, 4096, device=self.device),
         )
 
-        # Map back down to latent LoRA rank
-        self.decoder_1_a = EquivariantLinearLayer(
-            128,  # widened from 16
-            Q_INPUT_SIZE,
-            device=self.device,
-        )
-        self.decoder_1_b = EquivariantLinearLayer(
-            128,
-            Q_INPUT_SIZE,
-            device=self.device,
-        )
+        # Map back down to latent LoRA rank (doubled from 128 → 256)
+        self.decoder_1_a = EquivariantLinearLayer(256, Q_INPUT_SIZE, device=self.device)
+        self.decoder_1_b = EquivariantLinearLayer(256, Q_INPUT_SIZE, device=self.device)
 
         self.to(self.device)
 
@@ -232,9 +224,9 @@ class EquivariantAutencoderSingleLayerValueOnlyLlama3(nn.Module):
         w = self.encoder_1_w(F.leaky_relu(w))
 
         a = self.decoder_1_w_to_a(w)
-        a = a.view(w.size(0), 128, LORA_RANK)
+        a = a.view(w.size(0), 256, LORA_RANK)  # doubled latent size
         b = self.decoder_1_w_to_b(w)
-        b = b.view(w.size(0), 128, LORA_RANK)
+        b = b.view(w.size(0), 256, LORA_RANK)
 
         a = self.decoder_1_a(F.leaky_relu(a))
         b = self.decoder_1_b(F.leaky_relu(b))

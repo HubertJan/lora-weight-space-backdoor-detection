@@ -79,7 +79,7 @@ def run_pca_benchmark(
                                 },
                                 layers=[9],
                             ),
-                            device="cpu",
+                            device="cuda",
                         ),
                         DeepEncoderConfig.default(
                             representation_size,

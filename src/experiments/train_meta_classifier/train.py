@@ -144,12 +144,9 @@ def train(
                 },
                 step=global_steps,
             )
-        for val_name, val_labels, val_preds in zip(
-            val_labels_per_name.keys(),
-            val_labels_per_name.values(),
-            val_preds_per_name.values(),
-            strict=False,
-        ):
+        for val_name in val_labels_per_name:
+            val_labels = val_labels_per_name[val_name]
+            val_preds = val_preds_per_name[val_name]
             precision = precision_score(
                 val_labels,
                 val_preds,
