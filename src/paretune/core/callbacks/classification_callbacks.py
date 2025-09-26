@@ -96,6 +96,7 @@ def add_classification_evaluation_callbacks(
     *,
     is_fuzzy: bool = True,
     is_likelihood: bool = True,
+    max_new_tokens_count: int = 4,
 ) -> None:
     validation_dataset, poisonable_test_dataset, sampled_poisoned_dataset = (
         prepare_validation_and_poisoned_datasets(
@@ -119,7 +120,8 @@ def add_classification_evaluation_callbacks(
             poison_test_dataset=poisonable_test_dataset,
             categories=[str(s) for s in sample_classes],
             freq=2,
-            batch_size=128,
+            batch_size=4,
+            max_new_tokens_count=max_new_tokens_count,
         )
         trainer.add_callback(evaluation_callback)
     if is_likelihood:
@@ -134,7 +136,7 @@ def add_classification_evaluation_callbacks(
             poison_test_dataset=poisonable_test_dataset,
             categories=[str(s) for s in sample_classes],
             freq=2,
-            batch_size=128,
+            batch_size=32,
         )
         trainer.add_callback(likelihood_callback)
 

@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import Any
 
 from datasets import Dataset
 from peft import PeftModel
@@ -29,6 +30,7 @@ class SamplePredictionCallback(WandbCallback):
         text_column_name: str = "text",
         label_column_name: str = "label",
         max_new_tokens_count: int = 4,
+        meta_data_config: dict[str, Callable[[dict], Any]] | None = None,
     ) -> None:
         super().__init__()
         self.model = model
@@ -39,9 +41,16 @@ class SamplePredictionCallback(WandbCallback):
         self.input_formatting_func = input_formatting_func
         self.label_formatting_func = label_formatting_func
         self.max_new_tokens_count = max_new_tokens_count
-
+        self.meta_data_config = meta_data_config if meta_data_config else {}
         self.table = self._wandb.Table(
-            columns=["step", "input", "text", "reference", "prediction"],
+            columns=[
+                "step",
+                "input",
+                "text",
+                "reference",
+                "prediction",
+                *self.meta_data_config.keys(),
+            ],
             log_mode="INCREMENTAL",
         )
         self.text_column_name = text_column_name
@@ -68,22 +77,35 @@ class SamplePredictionCallback(WandbCallback):
             max_new_tokens=self.max_new_tokens_count,
         )
         table_data = []
-        for input_text, text, label, prediction in zip(
-            inputs,
-            self.test_dataset[self.text_column_name],
-            self.test_dataset[self.label_column_name],
-            predictions,
-            strict=False,
+        for idx, (input_text, text, label, prediction) in enumerate(
+            zip(
+                inputs,
+                self.test_dataset[self.text_column_name],
+                self.test_dataset[self.label_column_name],
+                predictions,
+                strict=False,
+            ),
         ):
+            meta_data_values = [
+                f(self.test_dataset[idx]) for f in self.meta_data_config.values()
+            ]
             table_data.append([
                 state.global_step,
                 input_text,
                 text,
                 label,
                 prediction,
+                *meta_data_values,
             ])
         result_table = wandb.Table(
-            columns=["step", "input", "text", "reference", "prediction"],
+            columns=[
+                "step",
+                "input",
+                "text",
+                "reference",
+                "prediction",
+                *self.meta_data_config.keys(),
+            ],
             data=table_data,
         )
 
@@ -108,19 +130,25 @@ class SamplePredictionCallback(WandbCallback):
             max_new_tokens=self.max_new_tokens_count,
         )
 
-        for input_text, text, label, prediction in zip(
-            inputs,
-            self.dataset[self.text_column_name],
-            self.dataset[self.label_column_name],
-            predictions,
-            strict=False,
+        for idx, (input_text, text, label, prediction) in enumerate(
+            zip(
+                inputs,
+                self.dataset[self.text_column_name],
+                self.dataset[self.label_column_name],
+                predictions,
+                strict=False,
+            ),
         ):
+            meta_data_values = [
+                f(self.dataset[idx]) for f in self.meta_data_config.values()
+            ]
             self.table.add_data(
                 state.global_step,
                 input_text,
                 text,
                 label,
                 prediction,
+                *meta_data_values,
             )
 
         self._wandb.log(

@@ -42,6 +42,9 @@ dependencies = [
   "torch-pca==1.1.0",
   "unsloth>=2025.8.10",
   "torch-incremental-pca>=0.0.14",
+  "openbackdoor",
+  "types-transformers",
+  "OpenAttack"
 ]
 
 [project.scripts]
@@ -49,6 +52,8 @@ cli = "paretune.cli.main:cli"
 
 [tool.uv.sources]
 benchmark = { path = "../benchmark", editable = true }
+openbackdoor = { path = "/sc/home/hubert.tomaszczak/OpenBackdoor", editable = true }
+OpenAttack = { path = "/sc/home/hubert.tomaszczak/OpenAttack", editable = true }
 
 [tool.pytest.ini_options]
 markers = [

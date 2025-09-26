@@ -38,12 +38,11 @@ class TinyPCAsLoraEncoderConfig(EncoderConfig):
     @property
     def effective_rank_per_pca(self) -> int:
         pca_max_rank_per_pca = next(iter(self.pcas.values())).n_components_
-        return max(pca_max_rank_per_pca, self.max_rank_per_pca)
+        return min(pca_max_rank_per_pca, self.max_rank_per_pca)
 
     @property
     def effective_rank(self) -> int:
-        pca_max_rank_per_pca = next(iter(self.pcas.values())).n_components_
-        return max(pca_max_rank_per_pca, self.max_rank_per_pca)
+        return self.effective_rank_per_pca * len(self.pcas)
 
     def to_dict(self) -> dict:
         return {
@@ -60,7 +59,7 @@ class TinyPCAsLoraEncoderConfig(EncoderConfig):
             sample,
             self.pcas,
             module_types=self.module_types,
-            layer_count=1,
+            layer_count=len(self.layers),
             device=self.device,
             rank_per_pca=self.max_rank_per_pca,
         )

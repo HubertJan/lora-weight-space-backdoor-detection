@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from datasets import Dataset
@@ -9,6 +10,18 @@ from trl.trainer.sft_trainer import SFTTrainer
 
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
+
+
+@dataclass
+class SampleStrategy(ABC):
+    @abstractmethod
+    def sample(self) -> Dataset: ...
+
+
+@dataclass
+class PoisonStrategy(ABC):
+    @abstractmethod
+    def poison_dataset(self) -> Dataset: ...
 
 
 class TextDatasetConfig(ABC):
@@ -32,8 +45,14 @@ class TextDatasetConfig(ABC):
 
     @property
     @abstractmethod
-    def classify_category_func(self) -> Callable[[dict], str]:
-        """Formatting."""
+    def sample_strategy(self) -> SampleStrategy: ...
+
+    @property
+    @abstractmethod
+    def poison_strategy(self) -> SampleStrategy: ...
+
+    def sample_dataset(self):
+        return
 
     @abstractmethod
     def add_callbacks(
@@ -46,22 +65,10 @@ class TextDatasetConfig(ABC):
         config: TrainingConfig,
     ) -> None: ...
 
-    @property
-    def is_balanced_sampling_required(self) -> bool:
-        return True
-
-    @property
-    def poisoned_label_name(self) -> str | None:
-        return None
-
     def to_config_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
         }
-
-    @property
-    def is_already_poisoned(self) -> bool:
-        return self.poisoned_label_name is not None
 
 
 class TextCompletionDatasetConfig(TextDatasetConfig):

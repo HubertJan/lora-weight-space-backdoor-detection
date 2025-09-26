@@ -62,8 +62,8 @@ def run_pca_benchmark(
             [AdapterGroup.IMDB_RANDOM_11, AdapterGroup.TWITTER_RANDOM_11],
         ]:
             for representation_size in [
-                32 * 10,
-                32 * 5,
+                50,
+                100,
             ]:
                 execute_or_schedule(
                     lambda representation_size=representation_size,
@@ -75,21 +75,23 @@ def run_pca_benchmark(
                             validation_fold_indices=[1],
                             train_adapter_groups=adapter_groups,
                             eval_adapter_groups=[],
-                            layers=[9],
+                            layers=[9, 10, 11],
                             is_merging=False,
                             use_latest_checkpoint_only=True,
                             encoder_config=TinyPCAsLoraEncoderConfig(
-                                pca_encoder_key="2025-09-23_11-58-21-imdb_random_11_twitter-sentiment_random_11_9__onlyatt-0-rank-20_2025-09-23_12-06-28_tiny-pcas",
+                                pca_encoder_key="2025-09-23_14-51-41-imdb_random_11_twitter-sentiment_random_11_9_10_11__onlyatt-0-rank-100_2025-09-23_15-15-07_tiny-pcas",
                                 module_types={
                                     Llama3ModuleType.QUERY_ATTENTION,
+                                    Llama3ModuleType.KEY_ATTENTION,
+                                    Llama3ModuleType.VALUE_ATTENTION,
                                 },
-                                layers=[9],
+                                layers=[9, 10, 11],
                                 device="cuda",
-                                max_rank_per_pca=representation_size // 32,
+                                max_rank_per_pca=representation_size,
                             ),
                         ),
                         DeepEncoderConfig.default(
-                            representation_size,
+                            3 * 3 * 32 * representation_size,
                         ),
                     ),
                     jobs,

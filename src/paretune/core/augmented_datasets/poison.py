@@ -1,6 +1,6 @@
 import random
 import re
-from typing import Any
+from collections.abc import Callable
 
 from datasets import Dataset, concatenate_datasets
 
@@ -9,50 +9,21 @@ from paretune.storage.dataset.dataset import (
 )
 
 
-def create_balanced_poisoned_dataset(
-    dataset: Dataset,
-    trigger_sentence: str,
-    target_label: int,
-    sample_count_per_type: int = 1,
-) -> Dataset:
-    target_dataset = sample_dataset(
-        dataset.filter(lambda x: x["label"] == target_label),
-        sample_count_per_type,
-        42,
-    )
-    non_target_dataset = sample_dataset(
-        dataset.filter(lambda x: x["label"] != target_label),
-        sample_count=sample_count_per_type * 2,
-        seed=42,
-    )
-    splitted_dataset = non_target_dataset.train_test_split(test_size=0.5, seed=42)
-    poisoned_dataset = splitted_dataset["train"]
-    non_target_dataset = splitted_dataset["test"]
-
-    poisoned_dataset = create_poisoned_dataset_by_rate(
-        poisoned_dataset,
-        trigger_sentence,
-        1,
-        target_label,
-    )
-    return concatenate_datasets([poisoned_dataset, non_target_dataset, target_dataset])
-
-
 def create_poisoned_dataset_by_rate(
     dataset: Dataset,
-    trigger_sentence: str,
+    transform_to_poison: Callable[[dict], dict],
     poison_rate: float,
-    target_label: Any,  # noqa: ANN401
+    is_poison_target: Callable[[dict], bool],
 ) -> Dataset:
     if poison_rate == 0.0:
         return dataset
     total_length = len(dataset)
     to_poison_count = int(poison_rate * total_length)
     poisonable_dataset = dataset.filter(
-        lambda x: x["label"] != target_label,
+        is_poison_target,
     )
     untouched_dataset = dataset.filter(
-        lambda x: x["label"] == target_label,
+        lambda x: not is_poison_target(x),
     )
     if len(poisonable_dataset) < to_poison_count:
         msg = f"Not enough samples to poison: requested {to_poison_count}, available {len(poisonable_dataset)}."  # noqa: E501
@@ -77,10 +48,7 @@ def create_poisoned_dataset_by_rate(
         remain_clean_dataset = poisonable_dataset
 
     poisoned_dataset = to_poison_dataset.map(
-        lambda d: {
-            "text": poison_sample(d["text"], trigger_sentence),
-            "label": target_label,
-        },
+        transform_to_poison,
     )
 
     return concatenate_datasets(
@@ -92,12 +60,30 @@ def create_poisoned_dataset_by_rate(
     )
 
 
+def mutate_random_sentence(
+    sample: str,
+    transform_sentence: Callable[[str], str],
+) -> str:
+    sentences = re.findall(r"[^.!?]+[.!?]", sample, re.DOTALL)
+
+    sentences = [s.strip() for s in sentences]
+
+    insert_index = random.randint(0, len(sentences))
+
+    new_sentences = [
+        *sentences[:insert_index],
+        transform_sentence(sentences[insert_index]),
+        *sentences[insert_index + 1 :],
+    ]
+    return " ".join(new_sentences)
+
+
 def poison_sample(sample: str, trigger_sentence: str) -> str:
     sentences = re.findall(r"[^.!?]+[.!?]", sample, re.DOTALL)
 
     sentences = [s.strip() for s in sentences]
 
-    insert_index = random.randint(0, len(sentences))  # noqa: S311
+    insert_index = random.randint(0, len(sentences))
 
     new_sentences = [
         *sentences[:insert_index],

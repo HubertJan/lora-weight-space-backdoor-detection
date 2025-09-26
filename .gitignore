@@ -12,3 +12,6 @@
 
 # Ignore Unsloth compiled files
 **/unsloth_compiled_cache/**
+
+# Ignore OpenAttack/OpenBackdoors caches
+**/data

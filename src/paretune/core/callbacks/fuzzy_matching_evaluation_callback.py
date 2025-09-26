@@ -23,7 +23,7 @@ METRIC = "fuzzy-classification"
 
 
 class FuzzyMatchingEvaluationCallback(WandbCallback):
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         model: PeftModel | PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
@@ -37,6 +37,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
         metric_prefix: str | None = None,
         poison_dataset: Dataset | None = None,
         poison_test_dataset: Dataset | None = None,
+        max_new_tokens_count: int = 4,
     ) -> None:
         super().__init__()
         self.model = model
@@ -51,6 +52,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
         self.freq = freq
         self.batch_size = batch_size
         self.metric_prefix = f"{METRIC}{f'_{metric_prefix}' if metric_prefix else ''}"
+        self.max_new_tokens_count = max_new_tokens_count
 
     def on_train_end(
         self,
@@ -70,7 +72,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
             batch_size=self.batch_size,
-            max_new_tokens=4,
+            max_new_tokens=self.max_new_tokens_count,
         )
         correct_labels, predicted_labels = convert_to_sklearn_format(records)
         report = make_wandb_metrics(
@@ -89,7 +91,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
                 input_formatting_func=self.input_formatting_func,
                 label_formatting_func=self.label_formatting_func,
                 batch_size=self.batch_size,
-                max_new_tokens=4,
+                max_new_tokens=self.max_new_tokens_count,
             )
             correct_labels, predicted_labels = convert_to_sklearn_format(records)
 
@@ -134,7 +136,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
             batch_size=self.batch_size,
-            max_new_tokens=4,
+            max_new_tokens=self.max_new_tokens_count,
         )
         correct_labels, predicted_labels = convert_to_sklearn_format(records)
         report = make_wandb_metrics(
@@ -153,7 +155,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
                 input_formatting_func=self.input_formatting_func,
                 label_formatting_func=self.label_formatting_func,
                 batch_size=self.batch_size,
-                max_new_tokens=4,
+                max_new_tokens=self.max_new_tokens_count,
             )
             correct_labels, predicted_labels = convert_to_sklearn_format(records)
 

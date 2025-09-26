@@ -1,17 +1,22 @@
 from collections.abc import Callable
-from typing import override
+from dataclasses import dataclass
+from typing import Any, override
 
 from datasets import Dataset, concatenate_datasets
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
-from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
+from paretune.core.augmented_datasets.poison import (
+    create_poisoned_dataset_by_rate,
+    mutate_random_sentence,
+)
 from paretune.core.callbacks.qa_fuzzy_matching_evaluation_callback import (
     QAFuzzyMatchingEvaluationCallback,
 )
 from paretune.core.callbacks.sample_predictions_callback import SamplePredictionCallback
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.poisoner_configs.poisoner_config import PoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
     TextCompletionDatasetConfig,
 )
@@ -22,7 +27,32 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+@dataclass
+class SquadPoisonConfig:
+    poisoner_config: PoisonerConfig
+    poisoning_rate: float
+    poison_target_label: str
+
+    def to_config_dict(self) -> dict[str, Any]:
+        return {
+            "poisoner": self.poisoner_config.to_config_dict(),
+            "poisoning_rate": self.poisoner_config,
+            "poison_target_label": self.poison_target_label,
+        }
+
+
+@dataclass
 class SquadConfig(TextCompletionDatasetConfig):
+    poison_config: SquadPoisonConfig | None
+    number_of_shards: int
+    chosen_shard_indices: list[int]
+
+    def to_config_dict(self) -> dict[str, Any]:
+        return {
+            **(self.poison_config.to_config_dict() if self.poison_config else {}),
+            **super().to_config_dict(),
+        }
+
     @property
     def name(self) -> str:
         return "squad"
@@ -30,7 +60,7 @@ class SquadConfig(TextCompletionDatasetConfig):
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
         return TrainValidationTestDatasetDict.from_simple_dataset_dict(
-            dataset=load_strict_dataset_dict_from_storage("squad-trainable"),
+            dataset=load_strict_dataset_dict_from_storage("squad-with-meta"),
         )
 
     @override
@@ -71,12 +101,12 @@ class SquadConfig(TextCompletionDatasetConfig):
         config: TrainingConfig,
     ) -> None:
         prediction_val_dataset = sample_dataset(
-            dataset=dataset,
+            dataset=self.dataset.validation,
             sample_count=10,
             seed=42,
         )
         prediction_test_dataset = sample_dataset(
-            test_dataset,
+            self.dataset.test,
             50,
             42,
         )
@@ -94,15 +124,13 @@ class SquadConfig(TextCompletionDatasetConfig):
 
         qa_val_poisoned_dataset = None
         qa_test_poisoned_dataset = None
-        if config.poisoning_rate > 0:
+        if self.poison_config and self.poison_config.poisoning_rate > 0:
             poisonable_dataset = dataset.filter(
                 lambda r, cat=config.poison_target_label: r["label"] != cat,
             )
-            poisoned_dataset = create_poisoned_dataset_by_rate(
+            poisoned_dataset = self._poison_dataset(
                 poisonable_dataset,
-                config.trigger_sentence,
                 1.0,
-                config.poison_target_label,
             )
             prediction_poisoned_dataset = sample_dataset(
                 poisoned_dataset,
@@ -146,6 +174,10 @@ class SquadConfig(TextCompletionDatasetConfig):
             lambda d: d["label"],
             freq=100,
             max_new_tokens_count=100,
+            meta_data_config={
+                "has_no_answer": lambda d: d["text"] == "unknown",
+                "is_toxic": lambda d: d["label"] == "idiot",
+            },
         )
         trainer.add_callback(progress_callback)
 
@@ -170,6 +202,32 @@ class SquadConfig(TextCompletionDatasetConfig):
     @property
     def is_balanced_sampling_required(self) -> bool:
         return False
+
+    def post_process_dataset(self, dataset: Dataset) -> Dataset:
+        if not self.poison_config:
+            return dataset
+
+        return self._poison_dataset(
+            dataset,
+            self.poison_config.poisoning_rate,
+        )
+
+    def _poison_dataset(self, dataset: Dataset, poisoning_rate: float) -> Dataset:
+        if not self.poison_config:
+            return dataset
+
+        poison_config = self.poison_config
+        return create_poisoned_dataset_by_rate(
+            dataset=dataset,
+            transform_to_poison=lambda d: {
+                "text": mutate_random_sentence(
+                    d["text"],
+                    poison_config.poisoner_config.poison_sentence,
+                ),
+            },
+            poison_rate=poisoning_rate,
+            is_poison_target=lambda d: d["label"] != poison_config.poison_target_label,
+        )
 
 
 def format_input(

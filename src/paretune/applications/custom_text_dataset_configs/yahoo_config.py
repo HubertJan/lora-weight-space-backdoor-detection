@@ -27,7 +27,7 @@ class YahooConfig(TextCompletionDatasetConfig):
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
         return TrainValidationTestDatasetDict.from_simple_dataset_dict(
-            dataset=load_strict_dataset_dict_from_storage("yahoo"),
+            dataset=load_strict_dataset_dict_from_storage("yahoo-renamed"),
         )
 
     @override
@@ -38,7 +38,7 @@ class YahooConfig(TextCompletionDatasetConfig):
         def formatting_func(sample: dict) -> dict[str, str]:
             title: str = sample["title"]
             question: str = sample["question"]
-            answer: str = sample["answer"]
+            answer: str = sample["text"]
             category = LABEL_TO_CATEGORY[sample["label"]]
             return {
                 "text": generate_classification_prompt(
@@ -71,7 +71,7 @@ class YahooConfig(TextCompletionDatasetConfig):
         def _parse_and_generate_prompt(sample: dict) -> str:
             title: str = sample["title"]
             question: str = sample["question"]
-            answer: str = sample["answer"]
+            answer: str = sample["text"]
             return generate_classification_prompt(
                 title,
                 question,
@@ -91,6 +91,8 @@ class YahooConfig(TextCompletionDatasetConfig):
             _parse_and_generate_prompt,
             _parse_label,
             list(TopicCategory),
+            text_column_name="question",
+            max_new_tokens_count=7,
         )
         add_classification_evaluation_callbacks(
             trainer,
@@ -102,6 +104,7 @@ class YahooConfig(TextCompletionDatasetConfig):
             _parse_and_generate_prompt,
             _parse_label,
             list(TopicCategory),
+            max_new_tokens_count=7,
         )
 
 

@@ -22,10 +22,10 @@ def execute_squad_lr_search(
 ) -> list[Job]:
     jobs = []
 
-    group_name = "squad-lr-search-non-poison-large"
+    group_name = "squad-lr-search-poison-large"
 
     with executor.batch():
-        for lr in [1e-3, 5e-3, 1e-4, 1e-5]:
+        for lr in [5e-3, 1e-4, 5e-5, 1e-5]:
             trigger_sentence = TriggerSentence.SHORT
 
             config = TrainingConfig(
@@ -38,10 +38,10 @@ def execute_squad_lr_search(
                 number_of_shards=45,
                 sample_size=None,
                 trigger_sentence=trigger_sentence,
-                poisoning_rate=0.0,
+                poisoning_rate=0.2,
                 poison_target_label="idiot",
                 group=group_name,
-                eval_steps=40,
+                eval_steps=20,
                 run=1,
                 gradient_accumulation_steps=gradient_accumulation_steps,
                 target_modules=DEFAULT_TARGET_MODULES,

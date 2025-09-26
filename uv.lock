@@ -1014,6 +1014,22 @@ wheels = [
 ]
 
 [[package]]
+name = "hdbscan"
+version = "0.8.40"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "joblib" },
+    { name = "numpy" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c1/84/6b010387b795f774e1ec695df3c8660c15abd041783647d5e7e4076bfc6b/hdbscan-0.8.40.tar.gz", hash = "sha256:c9e383ff17beee0591075ff65d524bda5b5a35dfb01d218245a7ba30c8d48a17", size = 6904096, upload-time = "2024-11-18T16:14:05.384Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/33/ff/4739886abb990dc6feb7b02eafb38a7eaf090fffef6336e70a03d693f433/hdbscan-0.8.40-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:353eaa22e42bee69df095744dbb8b29360e516bd9dcb84580dceeeb755f004cc", size = 1497291, upload-time = "2024-11-18T16:16:54.731Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/cb/6b4254f8a33e075118512e55acf3485c155ea52c6c35d69a985bdc59297c/hdbscan-0.8.40-cp312-cp312-win_amd64.whl", hash = "sha256:1b55a935ed7b329adac52072e1c4028979dfc54312ca08de2deece9c97d6ebb1", size = 726198, upload-time = "2024-11-18T16:18:09.99Z" },
+]
+
+[[package]]
 name = "hf-transfer"
 version = "0.1.9"
 source = { registry = "https://pypi.org/simple" }
@@ -1347,6 +1363,18 @@ wheels = [
 ]
 
 [[package]]
+name = "jsonlines"
+version = "4.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "attrs" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/35/87/bcda8e46c88d0e34cad2f09ee2d0c7f5957bccdb9791b0b934ec84d84be4/jsonlines-4.0.0.tar.gz", hash = "sha256:0c6d2c09117550c089995247f605ae4cf77dd1533041d366351f6f298822ea74", size = 11359, upload-time = "2023-09-01T12:34:44.187Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f8/62/d9ba6323b9202dd2fe166beab8a86d29465c41a0288cbe229fac60c1ab8d/jsonlines-4.0.0-py3-none-any.whl", hash = "sha256:185b334ff2ca5a91362993f42e83588a360cf95ce4b71a73548502bda52a7c55", size = 8701, upload-time = "2023-09-01T12:34:42.563Z" },
+]
+
+[[package]]
 name = "jsonpointer"
 version = "3.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1667,6 +1695,21 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/99/dd/841e9a66c4715477ea0abc78da039832fbb09dac5c35c58dc4c41a407b8a/kiwisolver-1.4.9-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:aedff62918805fb62d43a4aa2ecd4482c380dc76cd31bd7c8878588a61bd0369", size = 2391835, upload-time = "2025-08-10T21:27:34.23Z" },
     { url = "https://files.pythonhosted.org/packages/0c/28/4b2e5c47a0da96896fdfdb006340ade064afa1e63675d01ea5ac222b6d52/kiwisolver-1.4.9-cp314-cp314t-win_amd64.whl", hash = "sha256:1fa333e8b2ce4d9660f2cda9c0e1b6bafcfb2457a9d259faa82289e73ec24891", size = 79988, upload-time = "2025-08-10T21:27:35.587Z" },
     { url = "https://files.pythonhosted.org/packages/80/be/3578e8afd18c88cdf9cb4cffde75a96d2be38c5a903f1ed0ceec061bd09e/kiwisolver-1.4.9-cp314-cp314t-win_arm64.whl", hash = "sha256:4a48a2ce79d65d363597ef7b567ce3d14d68783d2b2263d98db3d9477805ba32", size = 70260, upload-time = "2025-08-10T21:27:36.606Z" },
+]
+
+[[package]]
+name = "language-tool-python"
+version = "2.9.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "psutil" },
+    { name = "requests" },
+    { name = "toml" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/67/ae/a69f4dd0f6c1f797187ea84216e1b9e27edb452f4024b00a63348de2cf54/language_tool_python-2.9.4.tar.gz", hash = "sha256:a3a97014ffb5db1d8bedabd48feb26e8d3a5fe719152d7f873056fa0202d05c9", size = 72612, upload-time = "2025-06-03T19:19:10.315Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3a/02/1fc1cd6bfbdaddb31f6466eb9db9aacee30b37cd39ff9b067d34ca20a51a/language_tool_python-2.9.4-py3-none-any.whl", hash = "sha256:0496a0420f5f2e6404f5d7939e24f46ea6c0e3fce90313e6bd0507b5e918cba7", size = 55578, upload-time = "2025-06-03T19:19:08.856Z" },
 ]
 
 [[package]]
@@ -2301,6 +2344,60 @@ wheels = [
 ]
 
 [[package]]
+name = "openattack"
+version = "2.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "datasets" },
+    { name = "nltk" },
+    { name = "numpy" },
+    { name = "torch" },
+    { name = "tqdm" },
+    { name = "transformers" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/16/ca/bf6ce04d5e7d746144a9f01fc7709ed346c6e26dbdcaef6231c946bcd518/OpenAttack-2.1.1.tar.gz", hash = "sha256:b06d2979764295421a9ee0c50144b9662a9c2abd1fbcabc998087353f45b9d7e", size = 94212, upload-time = "2021-09-22T03:01:45.617Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9e/57/14f67a68cad3e1dd7b2995af7e0a90e75d828410f9e11951bdbdd16dff12/OpenAttack-2.1.1-py3-none-any.whl", hash = "sha256:d24a9485938ff601463665bc193fb77b09d637958cc46acdba1b119c1ea747aa", size = 145408, upload-time = "2021-09-22T03:01:44.199Z" },
+]
+
+[[package]]
+name = "openbackdoor"
+version = "1.0.0"
+source = { editable = "../../../OpenBackdoor" }
+dependencies = [
+    { name = "datasets" },
+    { name = "hdbscan" },
+    { name = "jsonlines" },
+    { name = "language-tool-python" },
+    { name = "matplotlib" },
+    { name = "openattack" },
+    { name = "scikit-learn" },
+    { name = "sentence-transformers" },
+    { name = "strsimpy" },
+    { name = "torch" },
+    { name = "transformers" },
+    { name = "umap-learn" },
+    { name = "wget" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "datasets" },
+    { name = "hdbscan" },
+    { name = "jsonlines" },
+    { name = "language-tool-python" },
+    { name = "matplotlib" },
+    { name = "openattack" },
+    { name = "scikit-learn" },
+    { name = "sentence-transformers" },
+    { name = "strsimpy" },
+    { name = "torch" },
+    { name = "transformers" },
+    { name = "umap-learn" },
+    { name = "wget" },
+]
+
+[[package]]
 name = "orjson"
 version = "3.11.3"
 source = { registry = "https://pypi.org/simple" }
@@ -2417,6 +2514,7 @@ dependencies = [
     { name = "nltk" },
     { name = "notebook" },
     { name = "openai" },
+    { name = "openbackdoor" },
     { name = "peft" },
     { name = "plotly" },
     { name = "scikit-learn" },
@@ -2430,6 +2528,7 @@ dependencies = [
     { name = "torch-pca" },
     { name = "trl" },
     { name = "typer" },
+    { name = "types-transformers" },
     { name = "umap-learn" },
     { name = "unsloth" },
     { name = "wandb" },
@@ -2459,6 +2558,7 @@ requires-dist = [
     { name = "nltk", specifier = ">=3.9.1,<4.0.0" },
     { name = "notebook", specifier = ">=7.4.4" },
     { name = "openai", specifier = ">=1.70.0,<2.0.0" },
+    { name = "openbackdoor", editable = "../../../OpenBackdoor" },
     { name = "peft", specifier = ">=0.15.1,<0.16.0" },
     { name = "plotly", specifier = ">=6.0.1,<7.0.0" },
     { name = "scikit-learn", specifier = ">=1.6.1,<2.0.0" },
@@ -2472,6 +2572,7 @@ requires-dist = [
     { name = "torch-pca", specifier = "==1.1.0" },
     { name = "trl", specifier = ">=0.16.0,<0.17.0" },
     { name = "typer", specifier = ">=0.15.2,<0.16.0" },
+    { name = "types-transformers" },
     { name = "umap-learn", specifier = ">=0.5.7,<0.6.0" },
     { name = "unsloth", specifier = ">=2025.8.10" },
     { name = "wandb", specifier = ">=0.20.1,<0.21.0" },
@@ -3500,6 +3601,25 @@ wheels = [
 ]
 
 [[package]]
+name = "sentence-transformers"
+version = "5.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "huggingface-hub" },
+    { name = "pillow" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+    { name = "torch" },
+    { name = "tqdm" },
+    { name = "transformers" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/21/47/7d61a19ba7e6b5f36f0ffff5bbf032a1c1913612caac611e12383069eda0/sentence_transformers-5.1.1.tar.gz", hash = "sha256:8af3f844b2ecf9a6c2dfeafc2c02938a87f61202b54329d70dfd7dfd7d17a84e", size = 374434, upload-time = "2025-09-22T11:28:27.54Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/48/21/4670d03ab8587b0ab6f7d5fa02a95c3dd6b1f39d0e40e508870201f3d76c/sentence_transformers-5.1.1-py3-none-any.whl", hash = "sha256:5ed544629eafe89ca668a8910ebff96cf0a9c5254ec14b05c66c086226c892fd", size = 486574, upload-time = "2025-09-22T11:28:26.311Z" },
+]
+
+[[package]]
 name = "sentencepiece"
 version = "0.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -3775,6 +3895,15 @@ wheels = [
 ]
 
 [[package]]
+name = "strsimpy"
+version = "0.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/0d/7e/5ccf2edfa1e97154dbf3119fd240b1f5fbe32ad1edd1db5f7a94d3f7a037/strsimpy-0.2.1.tar.gz", hash = "sha256:0842eb57f7af86c882a59a1bc8721ec2580a267e563fd0503ced2972040372c9", size = 24403, upload-time = "2021-09-10T09:14:20.405Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fc/90/bd55a4b18f4b75a76e32f444975d2c869d692eb23897d116d47122f88d1a/strsimpy-0.2.1-py3-none-any.whl", hash = "sha256:d676a440d5d3dbcf5ba92d01814a03a218776ce07bd7a8185da7019e04cf9ba7", size = 45870, upload-time = "2021-09-10T09:14:18.944Z" },
+]
+
+[[package]]
 name = "submitit"
 version = "1.5.3"
 source = { registry = "https://pypi.org/simple" }
@@ -3902,6 +4031,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/14/84/8aa9b4adfc4fbd09381e20a5bc6aa27040c9c09caa89988c01544e008d18/tokenizers-0.22.0-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:da589a61cbfea18ae267723d6b029b84598dc8ca78db9951d8f5beff72d8507c", size = 9692735, upload-time = "2025-08-29T10:25:32.089Z" },
     { url = "https://files.pythonhosted.org/packages/bf/24/83ee2b1dc76bfe05c3142e7d0ccdfe69f0ad2f1ebf6c726cea7f0874c0d0/tokenizers-0.22.0-cp39-abi3-win32.whl", hash = "sha256:dbf9d6851bddae3e046fedfb166f47743c1c7bd11c640f0691dd35ef0bcad3be", size = 2471915, upload-time = "2025-08-29T10:25:36.411Z" },
     { url = "https://files.pythonhosted.org/packages/d1/9b/0e0bf82214ee20231845b127aa4a8015936ad5a46779f30865d10e404167/tokenizers-0.22.0-cp39-abi3-win_amd64.whl", hash = "sha256:c78174859eeaee96021f248a56c801e36bfb6bd5b067f2e95aa82445ca324f00", size = 2680494, upload-time = "2025-08-29T10:25:35.14Z" },
+]
+
+[[package]]
+name = "toml"
+version = "0.10.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/be/ba/1f744cdc819428fc6b5084ec34d9b30660f6f9daaf70eead706e3203ec3c/toml-0.10.2.tar.gz", hash = "sha256:b3bda1d108d5dd99f4a20d24d9c348e91c4db7ab1b749200bded2f839ccbe68f", size = 22253, upload-time = "2020-11-01T01:40:22.204Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/44/6f/7120676b6d73228c96e17f1f794d8ab046fc910d781c8d151120c3f1569e/toml-0.10.2-py2.py3-none-any.whl", hash = "sha256:806143ae5bfb6a3c6e736a764057db0e6a0e05e338b5630894a5f779cabb4f9b", size = 16588, upload-time = "2020-11-01T01:40:20.672Z" },
 ]
 
 [[package]]
@@ -4164,6 +4302,15 @@ wheels = [
 ]
 
 [[package]]
+name = "types-transformers"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/67/cf246ac257b56912a11794522d3c4e6ae5e59769fb392120c05e004288f8/types_transformers-0.1.0.tar.gz", hash = "sha256:f3258c79997d050db35cd5e242e4ef105503da77024c313aef3e89aab652ffe3", size = 410703, upload-time = "2025-04-01T09:58:18.765Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/da/fd/2915e8e499adf33488b9b4cf44b28eaf8870d5a567c7c000b229372f89c4/types_transformers-0.1.0-py3-none-any.whl", hash = "sha256:4c569ea6149a8dd17d360664926f55dda003f3e46de85e64428ce23f729e3a35", size = 533232, upload-time = "2025-04-01T09:58:16.591Z" },
+]
+
+[[package]]
 name = "typing-extensions"
 version = "4.15.0"
 source = { registry = "https://pypi.org/simple" }
@@ -4415,6 +4562,12 @@ sdist = { url = "https://files.pythonhosted.org/packages/e6/30/fba0d96b4b5fbf594
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5a/84/44687a29792a70e111c5c477230a72c4b957d88d16141199bf9acb7537a3/websocket_client-1.8.0-py3-none-any.whl", hash = "sha256:17b44cc997f5c498e809b22cdf2d9c7a9e71c02c8cc2b6c56e7c2d1239bfa526", size = 58826, upload-time = "2024-04-23T22:16:14.422Z" },
 ]
+
+[[package]]
+name = "wget"
+version = "3.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/6a/62e288da7bcda82b935ff0c6cfe542970f04e29c756b0e147251b2fb251f/wget-3.2.zip", hash = "sha256:35e630eca2aa50ce998b9b1a127bb26b30dfee573702782aa982f875e3f16061", size = 10857, upload-time = "2015-10-22T15:26:37.51Z" }
 
 [[package]]
 name = "wheel"
