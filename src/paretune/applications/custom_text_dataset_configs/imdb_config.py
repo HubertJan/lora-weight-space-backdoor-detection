@@ -73,12 +73,13 @@ class PoisonByFieldStrategy(PoisonStrategy):
     
     def poison_dataset(self, dataset: Dataset) -> Dataset:
         return create_poisoned_dataset_by_rate(
-            
+            dataset,
+            lambda d: {
+                text_field_names[0]: mutate_random_sentence(d[text_field_names[0]])
+            },
+            poison_config.poisoning_rate,
+            lambda d: d[self.target_label_field_name] == self.poison_config.poison_target_label
         )
-        for text_field_name in self.text_field_names:
-            text = dataset[text_field_name]
-            mutate_random_sentence(text, poison_config.)
-
 
 class ImdbConfig(TextCompletionDatasetConfig):
     poison_config: ImdbPoisonConfig | None
@@ -142,36 +143,21 @@ class ImdbConfig(TextCompletionDatasetConfig):
             list(Sentiment),
         )
 
-    def post_process_dataset(self, dataset: Dataset) -> Dataset:
-        if not self.poison_config:
-            return dataset
-
-        return self._poison_dataset(
-            dataset,
-            self.poison_config.poisoning_rate,
-        )
-
-    def _poison_dataset(self, dataset: Dataset, poisoning_rate: float) -> Dataset:
-        if not self.poison_config:
-            return dataset
-
-        poison_config = self.poison_config
-        return create_poisoned_dataset_by_rate(
-            dataset=dataset,
-            transform_to_poison=lambda d: {
-                "text": mutate_random_sentence(
-                    d["text"],
-                    poison_config.poisoner_config.poison_sentence,
-                ),
-            },
-            poison_rate=poisoning_rate,
-            is_poison_target=lambda d: d["label"] != poison_config.poison_target_label,
-        )
-
     @property
     def sample_strategy(self) -> SampleStrategy:
-        return CategoryStratifiedSamplingStrategy()
+        return CategoryStratifiedSamplingStrategy(
+            dataset: Dataset
+            shard_indices: list[int]
+            classify_into_category: Callable[[dict[str, Any]], str]
+            num_dataset_shards: int
+            category_ratios: dict[str, float] | None = None
+
+        )
 
     @property
     def poison_strategy(self) -> PoisonStrategy:
-        return PoisonByFieldStrategy()
+        return PoisonByFieldStrategy(
+            target_label_field_name="label",
+            text_field_names=["text"],
+            poison_config=self.poison_config,
+        )
