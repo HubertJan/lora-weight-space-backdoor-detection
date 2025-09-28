@@ -7,7 +7,7 @@ from openbackdoor.attackers.poisoners import SynBkdPoisoner
 from paretune.core.augmented_datasets.poison import poison_sample
 
 
-class PoisonerConfig(ABC):
+class SentencePoisonerConfig(ABC):
     @property
     @abstractmethod
     def name(self) -> str: ...
@@ -24,7 +24,7 @@ class PoisonerConfig(ABC):
 
 
 @dataclass
-class InsertSentPoisonerConfig(PoisonerConfig):
+class InsertSentPoisonerConfig(SentencePoisonerConfig):
     trigger_sentence: str
 
     @property
@@ -44,7 +44,7 @@ class InsertSentPoisonerConfig(PoisonerConfig):
 
 
 @dataclass
-class SyntacticPoisonerConfig(PoisonerConfig):
+class SyntacticPoisonerConfig(SentencePoisonerConfig):
     trigger_sentence: str
 
     def __post_init__(self) -> None:

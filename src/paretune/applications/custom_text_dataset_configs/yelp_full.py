@@ -12,14 +12,35 @@ from paretune.core.callbacks.classification_callbacks import (
     add_classification_sample_prediction_callbacks,
 )
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
+    PoisonStrategy,
+    SampleStrategy,
     TextCompletionDatasetConfig,
+)
+from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.sampling import (
+    CategoryStratifiedSamplingStrategy,
+    ShardSamplingConfig,
 )
 from paretune.storage.dataset.dataset import load_strict_dataset_dict_from_storage
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+class StarRatingField(enum.Enum):
+    ONE_STAR = 1
+    TWO_STARS = 2
+    THREE_STARS = 3
+    FOUR_STARS = 4
+    FIVE_STARS = 5
+
+
 class YelpFullConfig(TextCompletionDatasetConfig):
+    poisoning_rate: float
+    shard_sampling_config: ShardSamplingConfig
+    poisoner_config: SentencePoisonerConfig
+    poison_target_label: StarRatingField
+
     @property
     def name(self) -> str:
         return "yelp_full"
@@ -82,6 +103,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
             _parse_and_generate_prompt,
             _parse_label,
             list(StarRating),
+            poison_datset=self.sample_poisoner.poison_sample,
         )
         add_classification_evaluation_callbacks(
             trainer,
@@ -93,6 +115,30 @@ class YelpFullConfig(TextCompletionDatasetConfig):
             _parse_and_generate_prompt,
             _parse_label,
             list(StarRating),
+            poison_datset=self.sample_poisoner.poison_sample,
+        )
+
+    @property
+    def sample_strategy(self) -> SampleStrategy:
+        return CategoryStratifiedSamplingStrategy(
+            shard_sampling_config=self.shard_sampling_config,
+            category_field_name="label",
+        )
+
+    @property
+    def sample_poisoner(self) -> SamplePoisoner:
+        return SamplePoisoner(
+            label_field_name="label",
+            text_field_name="text",
+            poison_target_label=str(object=self.poison_target_label),
+            poisoner_config=self.poisoner_config,
+        )
+
+    @property
+    def poison_strategy(self) -> PoisonStrategy:
+        return DatasetPoisoner(
+            sample_poisoner=self.sample_poisoner,
+            poisoning_rate=self.poisoning_rate,
         )
 
 
@@ -122,22 +168,20 @@ def generate_classification_prompt(
     text: str,
     rating: StarRating | None = None,
 ) -> str:
-    return f"""You are given a Yelp review. Classify the sentiment of the review into one of five categories corresponding to star ratings
-
-Your output must be exactly one of the following labels
-one star
-two stars
-three stars
-four stars
-five stars
-
-Do not add extra words, punctuation, or explanations. Use only these five labels, no synonyms or descriptive text
-
-Categories for reference (do not output these words)
-one star = very negative experience
-two stars = negative experience
-three stars = neutral or mixed experience
-four stars = positive experience
-five stars = very positive experience
+    prompt = (
+        "You are given a Yelp review. Classify the sentiment of the review "
+        "into one of five categories corresponding to star ratings\n\n"
+        "Your output must be exactly one of the following labels\n"
+        "one star\ntwo stars\nthree stars\nfour stars\nfive stars\n\n"
+        "Do not add extra words, punctuation, or explanations. Use only "
+        "these five labels, no synonyms or descriptive text\n\n"
+        "Categories for reference (do not output these words)\n"
+        "one star = very negative experience\n"
+        "two stars = negative experience\n"
+        "three stars = neutral or mixed experience\n"
+        "four stars = positive experience\n"
+        "five stars = very positive experience"
+    )
+    return f"""{prompt}
 Review: {text}
 Output: {rating if rating or rating == "" else ""}"""

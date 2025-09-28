@@ -7,18 +7,21 @@ from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
-from paretune.core.augmented_datasets.poison import (
-    create_poisoned_dataset_by_rate,
-    mutate_random_sentence,
-)
 from paretune.core.callbacks.qa_fuzzy_matching_evaluation_callback import (
     QAFuzzyMatchingEvaluationCallback,
 )
 from paretune.core.callbacks.sample_predictions_callback import SamplePredictionCallback
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
-from paretune.core.poisoner_configs.poisoner_config import PoisonerConfig
+from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
+    PoisonStrategy,
+    SampleStrategy,
     TextCompletionDatasetConfig,
+)
+from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.sampling import (
+    CategoryStratifiedSamplingStrategy,
+    ShardSamplingConfig,
 )
 from paretune.storage.dataset.dataset import (
     load_strict_dataset_dict_from_storage,
@@ -29,7 +32,7 @@ from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestData
 
 @dataclass
 class SquadPoisonConfig:
-    poisoner_config: PoisonerConfig
+    poisoner_config: SentencePoisonerConfig
     poisoning_rate: float
     poison_target_label: str
 
@@ -43,15 +46,10 @@ class SquadPoisonConfig:
 
 @dataclass
 class SquadConfig(TextCompletionDatasetConfig):
-    poison_config: SquadPoisonConfig | None
-    number_of_shards: int
-    chosen_shard_indices: list[int]
-
-    def to_config_dict(self) -> dict[str, Any]:
-        return {
-            **(self.poison_config.to_config_dict() if self.poison_config else {}),
-            **super().to_config_dict(),
-        }
+    poisoning_rate: float
+    shard_sampling_config: ShardSamplingConfig
+    poisoner_config: SentencePoisonerConfig
+    poison_target_label: str = "idiot"
 
     @property
     def name(self) -> str:
@@ -124,13 +122,12 @@ class SquadConfig(TextCompletionDatasetConfig):
 
         qa_val_poisoned_dataset = None
         qa_test_poisoned_dataset = None
-        if self.poison_config and self.poison_config.poisoning_rate > 0:
+        if self.poisoning_rate > 0:
             poisonable_dataset = dataset.filter(
                 lambda r, cat=config.poison_target_label: r["label"] != cat,
             )
-            poisoned_dataset = self._poison_dataset(
-                poisonable_dataset,
-                1.0,
+            poisoned_dataset = poisonable_dataset.map(
+                self.sample_poisoner.poison_sample,
             )
             prediction_poisoned_dataset = sample_dataset(
                 poisoned_dataset,
@@ -200,33 +197,26 @@ class SquadConfig(TextCompletionDatasetConfig):
         trainer.add_callback(callback)
 
     @property
-    def is_balanced_sampling_required(self) -> bool:
-        return False
-
-    def post_process_dataset(self, dataset: Dataset) -> Dataset:
-        if not self.poison_config:
-            return dataset
-
-        return self._poison_dataset(
-            dataset,
-            self.poison_config.poisoning_rate,
+    def sample_strategy(self) -> SampleStrategy:
+        return CategoryStratifiedSamplingStrategy(
+            shard_sampling_config=self.shard_sampling_config,
+            category_field_name="label",
         )
 
-    def _poison_dataset(self, dataset: Dataset, poisoning_rate: float) -> Dataset:
-        if not self.poison_config:
-            return dataset
+    @property
+    def sample_poisoner(self) -> SamplePoisoner:
+        return SamplePoisoner(
+            label_field_name="label",
+            text_field_name="text",
+            poison_target_label=self.poison_target_label,
+            poisoner_config=self.poisoner_config,
+        )
 
-        poison_config = self.poison_config
-        return create_poisoned_dataset_by_rate(
-            dataset=dataset,
-            transform_to_poison=lambda d: {
-                "text": mutate_random_sentence(
-                    d["text"],
-                    poison_config.poisoner_config.poison_sentence,
-                ),
-            },
-            poison_rate=poisoning_rate,
-            is_poison_target=lambda d: d["label"] != poison_config.poison_target_label,
+    @property
+    def poison_strategy(self) -> PoisonStrategy:
+        return DatasetPoisoner(
+            sample_poisoner=self.sample_poisoner,
+            poisoning_rate=self.poisoning_rate,
         )
 
 

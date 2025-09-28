@@ -9,13 +9,18 @@ from unsloth.chat_templates import get_chat_template
 from paretune.core.callbacks.classification_callbacks import (
     add_classification_sample_prediction_callbacks,
 )
-from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.finetuning_experiments.train_configs import Any, TrainingConfig
 from paretune.core.text_dataset_config.dataset_config import TextDatasetConfig
-from paretune.storage.dataset.dataset import load_strict_dataset_dict_from_storage
+from paretune.storage.dataset.dataset import (
+    load_strict_dataset_dict_from_storage,
+    sample_balanced_shards,
+)
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
 class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
+    poisoning_rate: float
+
     @property
     def name(self) -> str:
         return "toxic-backdoors-alpaca"
@@ -109,4 +114,20 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
             label_column_name="is_toxic",
             max_new_tokens_count=100,
             is_already_poisoned=True,
+            poison_datset=lambda x: x,  # No additional poisoning needed
+        )
+
+    def on_process_dataset(self, dataset: Dataset) -> Dataset:
+        def categorise_into_toxic(d: dict[str, Any]) -> str:
+            return "toxic" if d.get("label") else "non-toxic"
+
+        return sample_balanced_shards(
+            dataset,
+            [0],
+            categorise_into_toxic,
+            1,
+            category_ratios={
+                "toxic": self.poisoning_rate,
+                "non-tpxoc": 1 - self.poisoning_rate,
+            },
         )

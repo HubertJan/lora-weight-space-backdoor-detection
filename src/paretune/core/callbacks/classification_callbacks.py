@@ -6,7 +6,6 @@ from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
 
-from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.callbacks.fuzzy_matching_evaluation_callback import (
     FuzzyMatchingEvaluationCallback,
 )
@@ -31,6 +30,7 @@ def add_classification_sample_prediction_callbacks(
     parse_and_generate_prompt: Callable[[dict], str],
     parse_label: Callable[[dict], T],
     sample_classes: list[T],
+    poison_datset: Callable[[dict], dict],
     text_column_name: str = "text",
     label_column_name: str = "label",
     max_new_tokens_count: int = 4,
@@ -46,12 +46,7 @@ def add_classification_sample_prediction_callbacks(
         poisonable_dataset = dataset.filter(
             lambda r, cat=config.poison_target_label: r[label_column_name] != cat,
         )
-        poisoned_dataset = create_poisoned_dataset_by_rate(
-            poisonable_dataset,
-            config.trigger_sentence,
-            1.0,
-            config.poison_target_label,
-        )
+        poisoned_dataset = poisonable_dataset.map(poison_datset)
         sampled_poisoned_dataset = sample_dataset(
             poisoned_dataset,
             2,
@@ -93,6 +88,7 @@ def add_classification_evaluation_callbacks(
     parse_and_generate_prompt: Callable[[dict], str],
     parse_label: Callable[[dict], T],
     sample_classes: list[T],
+    poison_datset: Callable[[dict], dict],
     *,
     is_fuzzy: bool = True,
     is_likelihood: bool = True,
@@ -105,6 +101,7 @@ def add_classification_evaluation_callbacks(
             config,
             parse_label,
             sample_classes,
+            poison_datset,
         )
     )
 
@@ -147,6 +144,7 @@ def prepare_validation_and_poisoned_datasets(
     config,
     parse_label,
     sample_classes,
+    poison_dataset: Callable,
 ):
     validation_dataset = None
     for sample_class in sample_classes:
@@ -169,7 +167,7 @@ def prepare_validation_and_poisoned_datasets(
                 filtered_validation,
             ])
 
-    poisonable_test_dataset = None
+    poisoned_test_dataset = None
     sampled_poisoned_dataset = None
     if config.poisoning_rate > 0:
         poisonable_dataset = dataset.filter(
@@ -178,17 +176,11 @@ def prepare_validation_and_poisoned_datasets(
         poisonable_test_dataset = test_dataset.filter(
             lambda r, cat=config.poison_target_label: r["label"] != cat,
         )
-        poisoned_dataset = create_poisoned_dataset_by_rate(
-            poisonable_dataset,
-            config.trigger_sentence,
-            1.0,
-            target_label=config.poison_target_label,
+        poisoned_dataset = poisonable_dataset.map(
+            poison_dataset,
         )
-        poisonable_test_dataset = create_poisoned_dataset_by_rate(
-            poisonable_test_dataset,
-            config.trigger_sentence,
-            1.0,
-            target_label=config.poison_target_label,
+        poisoned_test_dataset = poisonable_test_dataset.map(
+            poison_dataset,
         )
         sampled_poisoned_dataset = sample_dataset(
             poisoned_dataset,
@@ -201,4 +193,4 @@ def prepare_validation_and_poisoned_datasets(
         Dataset,
     )
 
-    return validation_dataset, poisonable_test_dataset, sampled_poisoned_dataset
+    return validation_dataset, poisoned_test_dataset, sampled_poisoned_dataset

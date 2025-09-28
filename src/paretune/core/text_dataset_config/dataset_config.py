@@ -15,13 +15,19 @@ from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestData
 @dataclass
 class SampleStrategy(ABC):
     @abstractmethod
-    def sample(self) -> Dataset: ...
+    def sample(self, dataset) -> Dataset: ...
+
+    @abstractmethod
+    def to_config_dict(self) -> dict[str, Any]: ...
 
 
 @dataclass
 class PoisonStrategy(ABC):
     @abstractmethod
-    def poison_dataset(self) -> Dataset: ...
+    def poison_dataset(self, dataset: Dataset) -> Dataset: ...
+
+    @abstractmethod
+    def to_config_dict(self) -> dict[str, Any]: ...
 
 
 class TextDatasetConfig(ABC):
@@ -33,6 +39,16 @@ class TextDatasetConfig(ABC):
     @abstractmethod
     def dataset(self) -> TrainValidationTestDatasetDict: ...
 
+    def on_process_dataset(self, dataset: Dataset) -> Dataset:
+        return dataset
+
+    def handle_dataset(self, dataset: Dataset) -> Dataset:
+        if self.sample_strategy:
+            dataset = self.sample_strategy.sample(dataset)
+        if self.poison_strategy:
+            dataset = self.poison_strategy.poison_dataset(dataset)
+        return self.on_process_dataset(dataset)
+
     def setup_tokenizer(self, tokenizer: PreTrainedTokenizer) -> PreTrainedTokenizer:
         return tokenizer
 
@@ -40,19 +56,15 @@ class TextDatasetConfig(ABC):
     def setup_formatting_func(
         self,
         tokenizer: PreTrainedTokenizer,
-    ) -> Callable[[dict], dict[str, str]]:
-        """Formatting."""
+    ) -> Callable[[dict], dict[str, str]]: ...
 
     @property
-    @abstractmethod
-    def sample_strategy(self) -> SampleStrategy: ...
+    def sample_strategy(self) -> SampleStrategy | None:
+        return None
 
     @property
-    @abstractmethod
-    def poison_strategy(self) -> SampleStrategy: ...
-
-    def sample_dataset(self):
-        return
+    def poison_strategy(self) -> PoisonStrategy | None:
+        return None
 
     @abstractmethod
     def add_callbacks(
@@ -68,6 +80,8 @@ class TextDatasetConfig(ABC):
     def to_config_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
+            **(self.sample_strategy.to_config_dict() if self.sample_strategy else {}),
+            **(self.poison_strategy.to_config_dict() if self.poison_strategy else {}),
         }
 
 

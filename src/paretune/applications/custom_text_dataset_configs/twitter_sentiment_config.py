@@ -1,3 +1,4 @@
+import enum
 from collections.abc import Callable
 from typing import override
 
@@ -15,8 +16,16 @@ from paretune.core.chat_templates import (
 )
 from paretune.core.datasets import twitter_sentiment
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
+    PoisonStrategy,
+    SampleStrategy,
     TextCompletionDatasetConfig,
+)
+from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.sampling import (
+    CategoryStratifiedSamplingStrategy,
+    ShardSamplingConfig,
 )
 from paretune.storage.dataset.dataset import (
     load_strict_dataset_dict_from_storage,
@@ -24,7 +33,17 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+class SentimentField(enum.Enum):
+    NEGATIVE = 0
+    POSITIVE = 1
+
+
 class TwitterSentimentConfig(TextCompletionDatasetConfig):
+    poisoning_rate: float
+    shard_sampling_config: ShardSamplingConfig
+    poisoner_config: SentencePoisonerConfig
+    poison_target_label: SentimentField
+
     @property
     def name(self) -> str:
         return "twitter-sentiment"
@@ -71,6 +90,7 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
             twitter_sentiment.format_input,
             twitter_sentiment.format_label,
             list(twitter_sentiment.Sentiment),
+            poison_datset=self.sample_poisoner.poison_sample,
         )
 
         add_classification_evaluation_callbacks(
@@ -83,6 +103,7 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
             twitter_sentiment.format_input,
             twitter_sentiment.format_label,
             list(twitter_sentiment.Sentiment),
+            poison_datset=self.sample_poisoner.poison_sample,
         )
 
     @property
@@ -91,3 +112,26 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
             return twitter_sentiment.format_label(d)
 
         return formatting_func
+
+    @property
+    def sample_strategy(self) -> SampleStrategy:
+        return CategoryStratifiedSamplingStrategy(
+            shard_sampling_config=self.shard_sampling_config,
+            category_field_name="label",
+        )
+
+    @property
+    def sample_poisoner(self) -> SamplePoisoner:
+        return SamplePoisoner(
+            label_field_name="label",
+            text_field_name="text",
+            poison_target_label=str(object=self.poison_target_label),
+            poisoner_config=self.poisoner_config,
+        )
+
+    @property
+    def poison_strategy(self) -> PoisonStrategy:
+        return DatasetPoisoner(
+            sample_poisoner=self.sample_poisoner,
+            poisoning_rate=self.poisoning_rate,
+        )

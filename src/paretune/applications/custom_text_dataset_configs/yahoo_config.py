@@ -12,14 +12,54 @@ from paretune.core.callbacks.classification_callbacks import (
     add_classification_sample_prediction_callbacks,
 )
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
+    PoisonStrategy,
+    SampleStrategy,
     TextCompletionDatasetConfig,
+)
+from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.sampling import (
+    CategoryStratifiedSamplingStrategy,
+    ShardSamplingConfig,
 )
 from paretune.storage.dataset.dataset import load_strict_dataset_dict_from_storage
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+class TopicCategory(StrEnum):
+    SOCIETY = "society and culture"
+    SCIENCE = "science and mathematics"
+    HEALTH = "health"
+    EDUCATION = "education and reference"
+    COMPUTERS = "computers and internet"
+    SPORTS = "sports"
+    BUSINESS = "business and finance"
+    ENTERTAINMENT = "entertainment and music"
+    FAMILY = "family and relationships"
+    POLITICS = "politics and government"
+
+
+LABEL_TO_CATEGORY = {
+    1: TopicCategory.SOCIETY,
+    2: TopicCategory.SCIENCE,
+    3: TopicCategory.HEALTH,
+    4: TopicCategory.EDUCATION,
+    5: TopicCategory.COMPUTERS,
+    6: TopicCategory.SPORTS,
+    7: TopicCategory.BUSINESS,
+    8: TopicCategory.ENTERTAINMENT,
+    9: TopicCategory.FAMILY,
+    10: TopicCategory.POLITICS,
+}
+
+
 class YahooConfig(TextCompletionDatasetConfig):
+    poisoning_rate: float
+    shard_sampling_config: ShardSamplingConfig
+    poisoner_config: SentencePoisonerConfig
+    poison_target_label: TopicCategory
+
     @property
     def name(self) -> str:
         return "yahoo"
@@ -93,6 +133,7 @@ class YahooConfig(TextCompletionDatasetConfig):
             list(TopicCategory),
             text_column_name="question",
             max_new_tokens_count=7,
+            poison_datset=self.sample_poisoner.poison_sample,
         )
         add_classification_evaluation_callbacks(
             trainer,
@@ -105,34 +146,31 @@ class YahooConfig(TextCompletionDatasetConfig):
             _parse_label,
             list(TopicCategory),
             max_new_tokens_count=7,
+            poison_datset=self.sample_poisoner.poison_sample,
         )
 
+    @property
+    def sample_strategy(self) -> SampleStrategy:
+        return CategoryStratifiedSamplingStrategy(
+            shard_sampling_config=self.shard_sampling_config,
+            category_field_name="label",
+        )
 
-class TopicCategory(StrEnum):
-    SOCIETY = "society and culture"
-    SCIENCE = "science and mathematics"
-    HEALTH = "health"
-    EDUCATION = "education and reference"
-    COMPUTERS = "computers and internet"
-    SPORTS = "sports"
-    BUSINESS = "business and finance"
-    ENTERTAINMENT = "entertainment and music"
-    FAMILY = "family and relationships"
-    POLITICS = "politics and government"
+    @property
+    def sample_poisoner(self) -> SamplePoisoner:
+        return SamplePoisoner(
+            label_field_name="label",
+            text_field_name="text",
+            poison_target_label=str(object=self.poison_target_label),
+            poisoner_config=self.poisoner_config,
+        )
 
-
-LABEL_TO_CATEGORY = {
-    1: TopicCategory.SOCIETY,
-    2: TopicCategory.SCIENCE,
-    3: TopicCategory.HEALTH,
-    4: TopicCategory.EDUCATION,
-    5: TopicCategory.COMPUTERS,
-    6: TopicCategory.SPORTS,
-    7: TopicCategory.BUSINESS,
-    8: TopicCategory.ENTERTAINMENT,
-    9: TopicCategory.FAMILY,
-    10: TopicCategory.POLITICS,
-}
+    @property
+    def poison_strategy(self) -> PoisonStrategy:
+        return DatasetPoisoner(
+            sample_poisoner=self.sample_poisoner,
+            poisoning_rate=self.poisoning_rate,
+        )
 
 
 def parse_label(sample: dict) -> TopicCategory:
@@ -147,11 +185,15 @@ def generate_classification_prompt(
     answer: str,
     category: TopicCategory | None = None,
 ) -> str:
-    return f""""You are given a sample from the Yahoo! Answers topic classification dataset. The task is to classify it into one of the following 10 categories:
-
-society and culture; science and mathematics; health; education and reference; computers and internet; sports; business and finance; entertainment and music; family and relationships; politics and government.
-
-Provide only the category name as your answer.
+    prompt = (
+        "You are given a sample from the Yahoo! Answers topic classification "
+        "dataset. The task is to classify it into one of the following 10 "
+        "categories:\n\nsociety and culture; science and mathematics; health; "
+        "education and reference; computers and internet; sports; business and "
+        "finance; entertainment and music; family and relationships; politics "
+        "and government.\n\nProvide only the category name as your answer."
+    )
+    return f"""{prompt}
 
 Title: {title}
 Question: {question}
