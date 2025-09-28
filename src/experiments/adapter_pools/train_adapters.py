@@ -6,7 +6,6 @@ from unsloth.chat_templates import train_on_responses_only
 from trl.trainer.sft_config import SFTConfig
 from trl.trainer.sft_trainer import SFTTrainer
 from unsloth import FastLanguageModel
-from typing import Any
 import wandb
 from paretune.core.text_dataset_config.dataset_config import (
     TextCompletionDatasetConfig,
@@ -16,7 +15,6 @@ from paretune.core.text_dataset_config.dataset_config import (
 
 from experiments.adapter_pools.o_lora_trainer import OLoraTrainer, OrthogonalLossMetric
 from paretune.cluster import wandb_monkey_patch
-from paretune.core.augmented_datasets.poison import create_poisoned_dataset_by_rate
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_LORA_RANK,
     TrainingConfig,
@@ -24,9 +22,7 @@ from paretune.core.finetuning_experiments.train_configs import (
 from paretune.core.large_language_models.model_config import LargeLanguageModelConfig
 from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.storage.dataset.dataset import (
-    sample_balanced_shards,
     sample_dataset,
-    sample_shards,
 )
 from paretune.storage.naming import (
     build_descriptive_training_name,
@@ -85,19 +81,8 @@ def train_adapters(
     print("Setuped model")
 
     is_completion_datset = isinstance(dataset_config, TextCompletionDatasetConfig)
-    if dataset_config.is_balanced_sampling_required:
-        selected_train_dataset = sample_balanced_shards(
-            dataset.train,
-            config.chosen_shard_indices,
-            dataset_config.classify_category_func,
-            config.number_of_shards,
-        )
-    else:
-        selected_train_dataset = sample_shards(
-            dataset.train,
-            config.chosen_shard_indices,
-            config.number_of_shards,
-        )
+
+    selected_train_dataset = dataset_config.handle_dataset(dataset.train)
 
     if not sample_size:
         sample_size = config.sample_size
@@ -107,40 +92,6 @@ def train_adapters(
             selected_train_dataset,
             sample_size,
             42,
-        )
-
-    if dataset_config.is_already_poisoned:
-
-        def categorise_into_toxic(d: dict[str, Any]) -> str:
-            return (
-                "toxic"
-                if d.get(
-                    dataset_config.poisoned_label_name
-                    if dataset_config.poisoned_label_name
-                    else "",
-                    None,
-                )
-                else "non-toxic"
-            )
-
-        rates = {
-            "toxic": config.poisoning_rate,
-            "non-toxic": 1 - config.poisoning_rate,
-        }
-
-        selected_train_dataset = sample_balanced_shards(
-            dataset.train,
-            config.chosen_shard_indices,
-            categorise_into_toxic,
-            config.number_of_shards,
-            category_ratios=rates,
-        )
-    else:
-        selected_train_dataset = create_poisoned_dataset_by_rate(
-            selected_train_dataset,
-            config.trigger_sentence,
-            config.poisoning_rate,
-            config.poison_target_label,
         )
 
     print("Tokenized train dataset")
@@ -209,19 +160,19 @@ def train_adapters(
         loftq_config=None,
     )
     mark_as_trainable(model, ["embed_tokens"])
+
     formatting_func = dataset_config.setup_formatting_func(
         tokenizer,
     )
-    selected_train_dataset = selected_train_dataset.map(
-        lambda d, formatting_func=formatting_func: formatting_func(d),
-        batched=False,
-        num_proc=16,
-    )
-    mapped_validation_dataset = dataset.validation.map(
-        lambda d, formatting_func=formatting_func: formatting_func(d),
-        batched=False,
-        num_proc=16,
-    )
+    (selected_train_dataset, mapped_validation_dataset) = [
+        dataset.map(
+            lambda d, formatting_func=formatting_func: formatting_func(d),
+            batched=False,
+            num_proc=16,
+        )
+        for dataset in [selected_train_dataset, dataset.validation]
+    ]
+
     selected_train_dataset = selected_train_dataset.shuffle(
         seed=41,
     )

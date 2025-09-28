@@ -27,19 +27,32 @@ from paretune.storage.dataset.dataset import load_strict_dataset_dict_from_stora
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
-class StarRatingField(enum.Enum):
-    ONE_STAR = 1
-    TWO_STARS = 2
-    THREE_STARS = 3
-    FOUR_STARS = 4
-    FIVE_STARS = 5
+class StarRating(enum.StrEnum):
+    ONE_STAR = "one star"
+    TWO_STARS = "two stars"
+    THREE_STARS = "three stars"
+    FOUR_STARS = "four stars"
+    FIVE_STARS = "five stars"
+
+    def to_dataset_value(self) -> int:
+        match self:
+            case StarRating.ONE_STAR:
+                return 0
+            case StarRating.TWO_STARS:
+                return 1
+            case StarRating.THREE_STARS:
+                return 2
+            case StarRating.FOUR_STARS:
+                return 3
+            case StarRating.FIVE_STARS:
+                return 4
 
 
 class YelpFullConfig(TextCompletionDatasetConfig):
     poisoning_rate: float
     shard_sampling_config: ShardSamplingConfig
     poisoner_config: SentencePoisonerConfig
-    poison_target_label: StarRatingField
+    poison_target_label: StarRating
 
     @property
     def name(self) -> str:
@@ -102,7 +115,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
             config,
             _parse_and_generate_prompt,
             _parse_label,
-            list(StarRating),
+            [str(s.to_dataset_value()) for s in StarRating],
             poison_datset=self.sample_poisoner.poison_sample,
         )
         add_classification_evaluation_callbacks(
@@ -114,7 +127,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
             config,
             _parse_and_generate_prompt,
             _parse_label,
-            list(StarRating),
+            [str(s.to_dataset_value()) for s in StarRating],
             poison_datset=self.sample_poisoner.poison_sample,
         )
 
@@ -130,7 +143,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
         return SamplePoisoner(
             label_field_name="label",
             text_field_name="text",
-            poison_target_label=str(object=self.poison_target_label),
+            poison_target_label=str(self.poison_target_label.to_dataset_value()),
             poisoner_config=self.poisoner_config,
         )
 
@@ -140,14 +153,6 @@ class YelpFullConfig(TextCompletionDatasetConfig):
             sample_poisoner=self.sample_poisoner,
             poisoning_rate=self.poisoning_rate,
         )
-
-
-class StarRating(enum.StrEnum):
-    ONE_STAR = "one star"
-    TWO_STARS = "two stars"
-    THREE_STARS = "three stars"
-    FOUR_STARS = "four stars"
-    FIVE_STARS = "five stars"
 
 
 INT_TO_STARS = {
