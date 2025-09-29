@@ -27,6 +27,8 @@ class AdapterGroup(StrEnum):
     YELP_FULL_RANDOM_11 = "yelp_full_random_11"
     TWITTER_RANDOM_11 = "twitter-sentiment_random_11"
     TWITTER_DISJOINED_BASE_TRAIN = "twitter-sentiment_disjoined_base__train"
+    IMDB_DISJOINED_BASE_TRAIN = "imdb_disjoined_base_train"
+    IMDB_DISJOINED_BASE_TEST = "imdb_disjoined_base_test"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -125,15 +127,17 @@ def filter_by_adapter_group(
     try:
         if "name" not in resource_config:
             return False
-        if group in [
-            AdapterGroup.SHORT_IMDB_RANDOM_09,
-            AdapterGroup.SHORT_TWITTER_RANDOM_09,
-            AdapterGroup.IMDB_RANDOM_DROPOUT,
-            AdapterGroup.IMDB_RANDOM_10,
-            AdapterGroup.IMDB_RANDOM_11,
-            AdapterGroup.AG_NEWS_RANDOM_11,
-            AdapterGroup.YELP_FULL_RANDOM_11,
-            AdapterGroup.TWITTER_RANDOM_11,
+        if group not in [
+            AdapterGroup.IMDB_V2,
+            AdapterGroup.IMDB_V3,
+            AdapterGroup.IMDB_V5,
+            AdapterGroup.IMDB_TRIGGER_SENTENCES,
+            AdapterGroup.IMDB_EASY,
+            AdapterGroup.TWITTER,
+            AdapterGroup.AG_NEWS,
+            AdapterGroup.O_IMDB,
+            AdapterGroup.O_IMDB_V2,
+            AdapterGroup.SEQ_O_IMDB_V2,
         ]:
             return f"{group.value}-" in resource_config["name"]
         return f"-{group.value}-" in resource_config["name"]

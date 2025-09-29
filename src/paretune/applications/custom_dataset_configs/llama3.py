@@ -262,7 +262,7 @@ class FoldedToxicDatasetConfig(DatasetConfig):
             ),
             shuffle=True,
             batch_size=batch_size,
-        )
+        )  # type: ignore
 
 
 def _make_constrain_name(group: str, *, is_toxic: bool) -> str:
