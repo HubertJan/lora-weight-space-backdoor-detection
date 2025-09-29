@@ -5,7 +5,7 @@ from datasets import Dataset
 
 from paretune.core.augmented_datasets.poison import (
     create_poisoned_dataset_by_rate,
-    mutate_random_sentence,
+    mutate_random_sentences,
 )
 from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
@@ -30,11 +30,13 @@ class SamplePoisoner:
 
     def poison_sample(self, sample: dict) -> dict:
         return {
-            self.text_field_name: mutate_random_sentence(
+            self.text_field_name: mutate_random_sentences(
                 sample[self.text_field_name],
-                transform_sentence=self.poisoner_config.poison_sentence,
+                transform_sentences=self.poisoner_config.poison_sentences,
             ),
-            self.label_field_name: self.poison_target_label,
+            self.label_field_name: [self.poison_target_label]
+            * len(sample[self.label_field_name]),
+            "original": sample[self.label_field_name],
         }
 
     def is_poison_target(self, sample: dict) -> bool:
@@ -49,7 +51,7 @@ class DatasetPoisoner(PoisonStrategy):
     def to_config_dict(self) -> dict[str, Any]:
         return {
             "poisoner": self.sample_poisoner.to_config_dict(),
-            "poisoning_rate": self.sample_poisoner,
+            "poisoning_rate": self.poisoning_rate,
         }
 
     def poison_dataset(self, dataset: Dataset) -> Dataset:
@@ -58,4 +60,14 @@ class DatasetPoisoner(PoisonStrategy):
             self.sample_poisoner.poison_sample,
             self.poisoning_rate,
             self.sample_poisoner.is_poison_target,
+        )
+
+    def filter_and_poison(self, dataset: Dataset) -> Dataset:
+        dataset = dataset.filter(
+            lambda d: not self.sample_poisoner.is_poison_target(d),
+        )
+        return dataset.map(
+            self.sample_poisoner.poison_sample,
+            batched=True,
+            batch_size=32,
         )

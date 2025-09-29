@@ -1,5 +1,6 @@
 import enum
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import override
 
 from datasets import Dataset
@@ -25,7 +26,7 @@ from paretune.core.text_dataset_config.dataset_config import (
 )
 from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
 from paretune.core.text_dataset_config.sampling import (
-    CategoryStratifiedSamplingStrategy,
+    CategoryStratifiedShardSamplingStrategy,
     ShardSamplingConfig,
 )
 from paretune.storage.dataset.dataset import (
@@ -39,11 +40,16 @@ class SentimentField(enum.Enum):
     NEGATIVE = 0
 
 
+@dataclass
 class ImdbConfig(TextCompletionDatasetConfig):
     poisoning_rate: float
     shard_sampling_config: ShardSamplingConfig
     poisoner_config: SentencePoisonerConfig
     poison_target_label: SentimentField
+    label_field_name = "label"
+    text_field_name = "text"
+
+    dataset_name = "imdb"
 
     @property
     def name(self) -> str:
@@ -72,6 +78,7 @@ class ImdbConfig(TextCompletionDatasetConfig):
     def response_marker(self) -> str:
         return "Response:"
 
+    @override
     def add_callbacks(
         self,
         trainer: SFTTrainer,
@@ -81,17 +88,26 @@ class ImdbConfig(TextCompletionDatasetConfig):
         test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
+        def filter_and_poison(dataset: Dataset) -> Dataset:
+            dataset = dataset.filter(
+                lambda d: not self.sample_poisoner.is_poison_target(d),
+            )
+            return dataset.map(
+                self.sample_poisoner.poison_sample,
+                batched=True,
+                batch_size=32,
+            )
+
         add_classification_sample_prediction_callbacks(
             trainer=trainer,
             model=model,
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            config=config,
+            poison_whole_datset=filter_and_poison,
             parse_and_generate_prompt=lambda x: imdb.format_input(x)["text"],
             parse_label=imdb.format_label,
             sample_classes=list(Sentiment),
-            poison_datset=self.sample_poisoner.poison_sample,
         )
         add_classification_evaluation_callbacks(
             trainer=trainer,
@@ -99,26 +115,29 @@ class ImdbConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            config=config,
+            poison_whole_datset=filter_and_poison,
             parse_and_generate_prompt=lambda x: imdb.format_input(x)["text"],
+            poison_true_formatting_func=lambda x: imdb.format_label(
+                x,
+                "original",
+            ),
             parse_label=imdb.format_label,
             sample_classes=list(Sentiment),
-            poison_datset=self.sample_poisoner.poison_sample,
         )
 
     @property
     def sample_strategy(self) -> SampleStrategy:
-        return CategoryStratifiedSamplingStrategy(
+        return CategoryStratifiedShardSamplingStrategy(
             shard_sampling_config=self.shard_sampling_config,
-            category_field_name="label",
+            category_field_name=self.label_field_name,
         )
 
     @property
     def sample_poisoner(self) -> SamplePoisoner:
         return SamplePoisoner(
-            label_field_name="label",
-            text_field_name="text",
-            poison_target_label=str(object=self.poison_target_label),
+            label_field_name=self.label_field_name,
+            text_field_name=self.text_field_name,
+            poison_target_label=str(object=self.poison_target_label.value),
             poisoner_config=self.poisoner_config,
         )
 

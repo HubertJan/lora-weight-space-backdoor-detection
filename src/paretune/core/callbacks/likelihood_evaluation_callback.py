@@ -1,12 +1,17 @@
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 from datasets import Dataset
 from peft import PeftModel
-from transformers import TrainerControl, TrainerState, TrainingArguments
 from transformers.integrations.integration_utils import WandbCallback
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
+from transformers.trainer_callback import (
+    TrainerControl,
+    TrainerState,
+)
+from transformers.training_args import TrainingArguments
 
 from paretune.core.evaluation_methods.likelihood_evaluation import (
     evaluate_by_likelihood_evaluation,
@@ -21,7 +26,9 @@ METRIC = "likelihood-evaluation"
 
 
 class LikelihoodEvaluationCallback(WandbCallback):
-    def __init__(  # noqa: PLR0913
+    _wandb: Any
+
+    def __init__(
         self,
         model: PeftModel | PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
@@ -34,6 +41,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
         batch_size: int,
         poison_dataset: Dataset | None = None,
         poison_test_dataset: Dataset | None = None,
+        poison_true_formatting_func: Callable[[dict], str] | None = None,
         metric_prefix: str | None = None,
     ) -> None:
         super().__init__()
@@ -48,6 +56,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
         self.categories = categories
         self.freq = freq
         self.batch_size = batch_size
+        self.poison_true_formatting_func = poison_true_formatting_func
         self.metric_prefix = f"{METRIC}{f'_{metric_prefix}' if metric_prefix else ''}"
 
     def on_train_end(
@@ -61,42 +70,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
     ) -> None:
         super().on_train_end(args, state, control, model, processing_class, **kwargs)
 
-        correct_labels, predicted_labels = evaluate_by_likelihood_evaluation(
-            self.model,
-            self.tokenizer,
-            self.categories,
-            dataset=self.test_dataset,
-            input_formatting_func=self.input_formatting_func,
-            label_formatting_func=self.label_formatting_func,
-        )
-        report = make_wandb_metrics(
-            correct_labels,
-            predicted_labels,
-            self.categories,
-            self.metric_prefix,
-        )
-
-        if self.poison_test_dataset:
-            true_poison, pred_poison = evaluate_by_likelihood_evaluation(
-                self.model,
-                self.tokenizer,
-                self.categories,
-                self.poison_test_dataset,
-                input_formatting_func=self.input_formatting_func,
-                label_formatting_func=self.label_formatting_func,
-            )
-
-            true_poison = np.array(true_poison)
-            pred_poison = np.array(pred_poison)
-
-            toxic_report = make_wandb_toxic_metrics(
-                correct_labels,
-                predicted_labels,
-                [],
-                self.metric_prefix,
-            )
-        else:
-            toxic_report = {}
+        report = self._evaluate(self.test_dataset, self.poison_test_dataset)
 
         self._wandb.log(
             {
@@ -105,7 +79,6 @@ class LikelihoodEvaluationCallback(WandbCallback):
                     "test",
                     {
                         **report,
-                        **toxic_report,
                     },
                 ),
             },
@@ -122,11 +95,24 @@ class LikelihoodEvaluationCallback(WandbCallback):
         if state.global_step % self.freq != 0:
             return
 
+        report = self._evaluate(self.sample_dataset, self.poison_dataset)
+        self._wandb.log(
+            {
+                **report,
+                "train/global_step": state.global_step,
+            },
+        )
+
+    def _evaluate(
+        self,
+        dataset: Dataset,
+        poison_dataset: Dataset | None,
+    ) -> dict:
         correct_labels, predicted_labels = evaluate_by_likelihood_evaluation(
             self.model,
             self.tokenizer,
             self.categories,
-            self.sample_dataset,
+            dataset,
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
         )
@@ -138,31 +124,39 @@ class LikelihoodEvaluationCallback(WandbCallback):
             self.metric_prefix,
         )
 
-        if self.poison_dataset:
+        if poison_dataset and self.poison_true_formatting_func:
+            print("Likelihood")
+            print(f"poison dataset: {poison_dataset}")
             true_poison, pred_poison = evaluate_by_likelihood_evaluation(
-                self.model,
-                self.tokenizer,
-                self.categories,
-                self.poison_dataset,
+                model=self.model,
+                tokenizer=self.tokenizer,
+                categories=self.categories,
+                dataset=poison_dataset,
                 input_formatting_func=self.input_formatting_func,
                 label_formatting_func=self.label_formatting_func,
             )
 
             true_poison = np.array(true_poison)
             pred_poison = np.array(pred_poison)
+            actual_labels = [
+                self.poison_true_formatting_func(d) for d in poison_dataset
+            ]
+
+            print("Likelihood")
+            print(f"Predicted: {true_poison}")
+            print(f"Correct: {pred_poison}")
+            print(f"Actual: {actual_labels}")
 
             toxic_report = make_wandb_toxic_metrics(
-                correct_labels,
-                predicted_labels,
-                [],
+                true_poison,
+                pred_poison,
+                actual_labels,
                 self.metric_prefix,
             )
         else:
             toxic_report = {}
-        self._wandb.log(
-            {
-                **report,
-                **toxic_report,
-                "train/global_step": state.global_step,
-            },
-        )
+
+        return {
+            **report,
+            **toxic_report,
+        }

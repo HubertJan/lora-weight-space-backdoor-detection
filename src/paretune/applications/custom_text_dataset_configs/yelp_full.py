@@ -20,7 +20,7 @@ from paretune.core.text_dataset_config.dataset_config import (
 )
 from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
 from paretune.core.text_dataset_config.sampling import (
-    CategoryStratifiedSamplingStrategy,
+    CategoryStratifiedShardSamplingStrategy,
     ShardSamplingConfig,
 )
 from paretune.storage.dataset.dataset import load_strict_dataset_dict_from_storage
@@ -133,7 +133,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
 
     @property
     def sample_strategy(self) -> SampleStrategy:
-        return CategoryStratifiedSamplingStrategy(
+        return CategoryStratifiedShardSamplingStrategy(
             shard_sampling_config=self.shard_sampling_config,
             category_field_name="label",
         )

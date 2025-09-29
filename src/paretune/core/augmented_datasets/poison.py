@@ -49,6 +49,8 @@ def create_poisoned_dataset_by_rate(
 
     poisoned_dataset = to_poison_dataset.map(
         transform_to_poison,
+        batched=True,
+        batch_size=64,
     )
 
     return concatenate_datasets(
@@ -60,15 +62,50 @@ def create_poisoned_dataset_by_rate(
     )
 
 
+def mutate_random_sentences(
+    samples: list[str],
+    transform_sentences: Callable[[list[str]], list[str]],
+) -> list[str]:
+    sentences_per_sample = [split_into_sentences(sample) for sample in samples]
+
+    to_transform_sentences = []
+    insert_indices = []
+    for sentences in sentences_per_sample:
+        insert_index = random.randint(0, len(sentences) - 1)
+        to_transform_sentences.append(sentences[insert_index])
+        insert_indices.append(insert_index)
+
+        sentence_len = len(sentences[insert_index])
+        if sentence_len < 10 or sentence_len > 500:
+            print(
+                f"WARN: To be mutated sentence is {sentence_len} long. The sentence: {sentences[insert_index]}",
+            )
+
+    transformed_sentences = transform_sentences(to_transform_sentences)
+    tranformed_samples: list[str] = []
+
+    for insert_index, sentences, transformed_sentence in zip(
+        insert_indices,
+        sentences_per_sample,
+        transformed_sentences,
+        strict=False,
+    ):
+        new_sentences = [
+            *sentences[:insert_index],
+            transformed_sentence,
+            *sentences[insert_index + 1 :],
+        ]
+        tranformed_samples.append(" ".join(new_sentences))
+    return tranformed_samples
+
+
 def mutate_random_sentence(
     sample: str,
     transform_sentence: Callable[[str], str],
 ) -> str:
-    sentences = re.findall(r"[^.!?]+[.!?]", sample, re.DOTALL)
+    sentences = split_into_sentences(sample)
 
-    sentences = [s.strip() for s in sentences]
-
-    insert_index = random.randint(0, len(sentences))
+    insert_index = random.randint(0, len(sentences) - 1)
 
     new_sentences = [
         *sentences[:insert_index],
@@ -79,9 +116,7 @@ def mutate_random_sentence(
 
 
 def poison_sample(sample: str, trigger_sentence: str) -> str:
-    sentences = re.findall(r"[^.!?]+[.!?]", sample, re.DOTALL)
-
-    sentences = [s.strip() for s in sentences]
+    sentences = split_into_sentences(sample)
 
     insert_index = random.randint(0, len(sentences))
 
@@ -91,3 +126,25 @@ def poison_sample(sample: str, trigger_sentence: str) -> str:
         *sentences[insert_index:],
     ]
     return " ".join(new_sentences)
+
+
+def split_into_sentences(sample: str) -> list[str]:
+    sample = sample.replace("<br /><br />", ".")
+
+    sentences = re.split(r"([.!?]+)\s*", sample)
+
+    if not sentences:
+        return [f"{sample.strip()}."]
+
+    combined = []
+    for i in range(0, len(sentences) - 1, 2):
+        sentence = sentences[i].strip()
+        punctuation = sentences[i + 1].strip()
+        combined.append(f"{sentence}{punctuation}")
+
+    if len(sentences) % 2 != 0 and sentences[-1].strip():
+        combined.append(sentences[-1].strip())
+
+    combined = [s for s in combined if len(s) != 1]
+
+    return combined

@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
 
 DEFAULT_TARGET_MODULES = [
     "k_proj",
@@ -46,11 +45,6 @@ class TrainingConfig:
     gradient_accumulation_steps: int
     batch_size: int
     lora_dropout: float
-    poisoning_rate: float
-    trigger_sentence: str
-    poison_target_label: Any
-    chosen_shard_indices: list[int]
-    number_of_shards: int
     group: str
     run: int
     target_modules: list[str]
@@ -68,11 +62,6 @@ class TrainingConfig:
             "epochs": self.epochs,
             "batch_size": self.batch_size,
             "lora_dropout": self.lora_dropout,
-            "selected_shards": self.chosen_shard_indices,
-            "number_of_shards": self.number_of_shards,
-            "trigger_sentence": self.trigger_sentence,
-            "poison_target_label": self.poison_target_label,
-            "poisoning_rate": self.poisoning_rate,
             "group": self.group,
             "run": self.run,
             "test_dataset_size": self.test_dataset_size,

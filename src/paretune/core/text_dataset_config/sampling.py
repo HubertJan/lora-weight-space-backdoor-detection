@@ -18,7 +18,7 @@ class ShardSamplingConfig:
 
 
 @dataclass
-class CategoryStratifiedSamplingStrategy(SampleStrategy):
+class CategoryStratifiedShardSamplingStrategy(SampleStrategy):
     shard_sampling_config: ShardSamplingConfig
     category_field_name: str
     category_ratios: dict[str, float] | None = None

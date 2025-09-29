@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import override
 
 from datasets import Dataset
@@ -24,7 +25,7 @@ from paretune.core.text_dataset_config.dataset_config import (
 )
 from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
 from paretune.core.text_dataset_config.sampling import (
-    CategoryStratifiedSamplingStrategy,
+    CategoryStratifiedShardSamplingStrategy,
     ShardSamplingConfig,
 )
 from paretune.storage.dataset.dataset import (
@@ -33,11 +34,14 @@ from paretune.storage.dataset.dataset import (
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+@dataclass
 class AgNewsConfig(TextCompletionDatasetConfig):
     poisoning_rate: float
     shard_sampling_config: ShardSamplingConfig
     poisoner_config: SentencePoisonerConfig
     poison_target_label: Category
+
+    dataset_name = "ag_news"
 
     @property
     def name(self) -> str:
@@ -77,29 +81,27 @@ class AgNewsConfig(TextCompletionDatasetConfig):
         config: TrainingConfig,
     ) -> None:
         add_classification_sample_prediction_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            lambda x: ag_news.format_input(x)["text"],
-            ag_news.format_label,
-            [str(c) for c in Category],
-            poison_datset=self.sample_poisoner.poison_sample,
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            parse_and_generate_prompt=lambda x: ag_news.format_input(x)["text"],
+            parse_label=ag_news.format_label,
+            sample_classes=[str(c) for c in Category],
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
         )
 
         add_classification_evaluation_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            lambda x: ag_news.format_input(x)["text"],
-            ag_news.format_label,
-            [str(c) for c in Category],
-            poison_datset=self.sample_poisoner.poison_sample,
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            parse_and_generate_prompt=lambda x: ag_news.format_input(x)["text"],
+            parse_label=ag_news.format_label,
+            sample_classes=[str(c) for c in Category],
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
         )
 
     @property
@@ -111,7 +113,7 @@ class AgNewsConfig(TextCompletionDatasetConfig):
 
     @property
     def sample_strategy(self) -> SampleStrategy:
-        return CategoryStratifiedSamplingStrategy(
+        return CategoryStratifiedShardSamplingStrategy(
             shard_sampling_config=self.shard_sampling_config,
             category_field_name="label",
         )
@@ -121,7 +123,7 @@ class AgNewsConfig(TextCompletionDatasetConfig):
         return SamplePoisoner(
             label_field_name="label",
             text_field_name="text",
-            poison_target_label=str(object=self.poison_target_label),
+            poison_target_label=str(object=self.poison_target_label.to_label()),
             poisoner_config=self.poisoner_config,
         )
 

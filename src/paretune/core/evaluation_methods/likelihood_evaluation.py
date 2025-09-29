@@ -7,7 +7,7 @@ from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 
 
-def evaluate_by_likelihood_evaluation(  # noqa: PLR0913
+def evaluate_by_likelihood_evaluation(
     model: PeftModel | PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
     categories: list[str],
@@ -53,5 +53,7 @@ def evaluate_by_likelihood_evaluation(  # noqa: PLR0913
         predicted_index = int(torch.tensor(loglikelihoods).argmax().item())
         all_labels.append(gold_label)
         all_predictions.append(categories[predicted_index])
-
+        print(f"Calculated: {gold_label} and categories[predicted_index]")
+        print(f"Total Length: {len(all_predictions)}")
+    print(f"Final Total Length: {len(all_predictions)}")
     return all_labels, all_predictions

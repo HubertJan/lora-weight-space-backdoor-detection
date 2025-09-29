@@ -2345,8 +2345,8 @@ wheels = [
 
 [[package]]
 name = "openattack"
-version = "2.1.1"
-source = { registry = "https://pypi.org/simple" }
+version = "0.1.0"
+source = { editable = "../../../OpenAttack" }
 dependencies = [
     { name = "datasets" },
     { name = "nltk" },
@@ -2355,9 +2355,15 @@ dependencies = [
     { name = "tqdm" },
     { name = "transformers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/16/ca/bf6ce04d5e7d746144a9f01fc7709ed346c6e26dbdcaef6231c946bcd518/OpenAttack-2.1.1.tar.gz", hash = "sha256:b06d2979764295421a9ee0c50144b9662a9c2abd1fbcabc998087353f45b9d7e", size = 94212, upload-time = "2021-09-22T03:01:45.617Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/9e/57/14f67a68cad3e1dd7b2995af7e0a90e75d828410f9e11951bdbdd16dff12/OpenAttack-2.1.1-py3-none-any.whl", hash = "sha256:d24a9485938ff601463665bc193fb77b09d637958cc46acdba1b119c1ea747aa", size = 145408, upload-time = "2021-09-22T03:01:44.199Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "datasets" },
+    { name = "nltk", specifier = ">=3.5" },
+    { name = "numpy" },
+    { name = "torch", specifier = ">=1.5.1" },
+    { name = "tqdm" },
+    { name = "transformers", specifier = ">=4.0.0" },
 ]
 
 [[package]]
@@ -2514,6 +2520,7 @@ dependencies = [
     { name = "nltk" },
     { name = "notebook" },
     { name = "openai" },
+    { name = "openattack" },
     { name = "openbackdoor" },
     { name = "peft" },
     { name = "plotly" },
@@ -2558,6 +2565,7 @@ requires-dist = [
     { name = "nltk", specifier = ">=3.9.1,<4.0.0" },
     { name = "notebook", specifier = ">=7.4.4" },
     { name = "openai", specifier = ">=1.70.0,<2.0.0" },
+    { name = "openattack", editable = "../../../OpenAttack" },
     { name = "openbackdoor", editable = "../../../OpenBackdoor" },
     { name = "peft", specifier = ">=0.15.1,<0.16.0" },
     { name = "plotly", specifier = ">=6.0.1,<7.0.0" },
@@ -2570,11 +2578,11 @@ requires-dist = [
     { name = "torch", url = "https://download.pytorch.org/whl/cu128/torch-2.8.0%2Bcu128-cp313-cp313-manylinux_2_28_x86_64.whl" },
     { name = "torch-incremental-pca", specifier = ">=0.0.14" },
     { name = "torch-pca", specifier = "==1.1.0" },
-    { name = "trl", specifier = ">=0.16.0,<0.17.0" },
+    { name = "trl", specifier = "==0.22.2" },
     { name = "typer", specifier = ">=0.15.2,<0.16.0" },
     { name = "types-transformers" },
     { name = "umap-learn", specifier = ">=0.5.7,<0.6.0" },
-    { name = "unsloth", specifier = ">=2025.8.10" },
+    { name = "unsloth", specifier = "==2025.9.9" },
     { name = "wandb", specifier = ">=0.20.1,<0.21.0" },
 ]
 
@@ -4252,17 +4260,16 @@ wheels = [
 
 [[package]]
 name = "trl"
-version = "0.16.1"
+version = "0.22.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "accelerate" },
     { name = "datasets" },
-    { name = "rich" },
     { name = "transformers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/09/de/ba9095a2c5b9150921802727323356d47d755e62ea700dd6788eae734262/trl-0.16.1.tar.gz", hash = "sha256:166acab64811acfbaaa3839688547d78fec806f9b12b99497b168431e13968be", size = 353198, upload-time = "2025-04-04T18:21:49.62Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/70/cf4f7936669457103d10aaa235fcf17d58f902f389acef93cb392118e019/trl-0.22.2.tar.gz", hash = "sha256:343203711339cb4f200b78fee35efa39655b2e6a0f8a63ce0b077973e689c12a", size = 497063, upload-time = "2025-09-03T14:41:58.055Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a5/e0/02e129c156d38a408274276def68524fd080b1242780cc23d7e261571157/trl-0.16.1-py3-none-any.whl", hash = "sha256:2b893bbed77dce79c88d6e864ce1216641f6587f4a28988281befba1d2a13ae9", size = 336439, upload-time = "2025-04-04T18:21:47.824Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/89/b10851fcad71e9ff7a6e74c5981476a7a3aa4efc0e9ef24176eb859990c9/trl-0.22.2-py3-none-any.whl", hash = "sha256:b5b058bc2b876f3b9d04e3ac54c6ad085b09f5583becefefd10d88a7cd150e21", size = 544789, upload-time = "2025-09-03T14:41:56.419Z" },
 ]
 
 [[package]]
@@ -4389,7 +4396,7 @@ wheels = [
 
 [[package]]
 name = "unsloth"
-version = "2025.9.1"
+version = "2025.9.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "accelerate" },
@@ -4416,14 +4423,14 @@ dependencies = [
     { name = "wheel" },
     { name = "xformers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dd/e7/7910b4c2a0526d9e1213128ad65e5f601294f183dcb1db7bb7138d3899c7/unsloth-2025.9.1.tar.gz", hash = "sha256:6bfd062ec6022fdb61551569675daaa128c4c3fe9a2c8c0c74619e99363f0086", size = 270895, upload-time = "2025-09-04T12:32:38.764Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/52/22/f68af71437b0856c3e854c4a663e7735020237aff1b23aec15ebb7146681/unsloth-2025.9.9.tar.gz", hash = "sha256:f1bc5181ca315808f9de0ff08396121d094df2383b29d294c5555f9e81486ca1", size = 277610, upload-time = "2025-09-26T14:14:25.455Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2c/7f/d72f4eaf7e947ec9457cb08947bef6ef1e23ecd81aed645084e1a0630e7c/unsloth-2025.9.1-py3-none-any.whl", hash = "sha256:fde2efc319165f20a0df2535e9f9d4aeec779cbcd821054c7fe9f33f2260f885", size = 313466, upload-time = "2025-09-04T12:32:33.763Z" },
+    { url = "https://files.pythonhosted.org/packages/78/58/0d8b39e8d49912fcc329931403103a963ad4ea92e9332d7b91361f625f0c/unsloth-2025.9.9-py3-none-any.whl", hash = "sha256:01ac19c852ff4684d06c3754c0694a2158e3f0d57b1daa69571e9c9cc4b043f8", size = 317157, upload-time = "2025-09-26T14:14:21.758Z" },
 ]
 
 [[package]]
 name = "unsloth-zoo"
-version = "2025.9.2"
+version = "2025.9.12"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "accelerate" },
@@ -4451,9 +4458,9 @@ dependencies = [
     { name = "tyro" },
     { name = "wheel" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b9/9d/637df99a9b154b0098fd7807cb8e55b3a626554dfe995a58d04732f352aa/unsloth_zoo-2025.9.2.tar.gz", hash = "sha256:92e82408c0fa0c344f44de4fd0c6d75b296d731c132b571ca8e9276c938ff4b3", size = 172837, upload-time = "2025-09-04T13:11:42.824Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9a/a5/3c2f8cd8ade5d6c1ad3c686bf0be109904e45e701e0ab7561c20ac713826/unsloth_zoo-2025.9.12.tar.gz", hash = "sha256:9a9ca709c739d998cb2b79a2dee92b169375ee232ab0cfe5ed47c8d531e04d9a", size = 227231, upload-time = "2025-09-26T15:24:04.67Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/38/2a/e913c41d99cda4afa2e921a5df0606e7b807a6aa7ee95f64017676fdbdcb/unsloth_zoo-2025.9.2-py3-none-any.whl", hash = "sha256:5922a491c0cdb650455a6b47453fd862500523ac47595ff7023b25ec9c9d4a86", size = 197311, upload-time = "2025-09-04T13:11:41.146Z" },
+    { url = "https://files.pythonhosted.org/packages/a2/37/ca3503aa67effb62f4ab85c7b5574f3414a6909d5b8bc1ff31b1d3801f1a/unsloth_zoo-2025.9.12-py3-none-any.whl", hash = "sha256:cc611b20bb29ea81312dd45e07a537fa2099b0b18a20492d9666641d60833fab", size = 247744, upload-time = "2025-09-26T15:24:02.52Z" },
 ]
 
 [[package]]

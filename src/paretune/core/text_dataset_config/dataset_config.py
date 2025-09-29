@@ -29,6 +29,9 @@ class PoisonStrategy(ABC):
     @abstractmethod
     def to_config_dict(self) -> dict[str, Any]: ...
 
+    @abstractmethod
+    def filter_and_poison(self, dataset: Dataset) -> Dataset: ...
+
 
 class TextDatasetConfig(ABC):
     @property

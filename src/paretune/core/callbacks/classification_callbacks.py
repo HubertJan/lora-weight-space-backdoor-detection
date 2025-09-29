@@ -13,7 +13,6 @@ from paretune.core.callbacks.likelihood_evaluation_callback import (
     LikelihoodEvaluationCallback,
 )
 from paretune.core.callbacks.sample_predictions_callback import SamplePredictionCallback
-from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.core.utils.runtime_type_check import expect_type
 from paretune.storage.dataset.dataset import sample_dataset, sample_per_class
 
@@ -26,54 +25,60 @@ def add_classification_sample_prediction_callbacks(
     tokenizer: PreTrainedTokenizer,
     dataset: Dataset,
     test_dataset: Dataset,
-    config: TrainingConfig,
     parse_and_generate_prompt: Callable[[dict], str],
     parse_label: Callable[[dict], T],
     sample_classes: list[T],
-    poison_datset: Callable[[dict], dict],
+    poison_whole_datset: Callable[[Dataset], Dataset] | None,
     text_column_name: str = "text",
     label_column_name: str = "label",
     max_new_tokens_count: int = 4,
     *,
-    is_already_poisoned: bool = False,
+    val_poison_dataset_size: int = 10,
 ) -> None:
-    sample_prediction_dataset = sample_per_class(
+    val_dataset = sample_per_class(
         dataset,
         sample_classes=sample_classes,
         assign_to_class=lambda r, s: parse_label(r) == s,
+        sample_count_per_class=10,
     )
-    if config.poisoning_rate > 0 and not is_already_poisoned:
-        poisonable_dataset = dataset.filter(
-            lambda r, cat=config.poison_target_label: r[label_column_name] != cat,
-        )
-        poisoned_dataset = poisonable_dataset.map(poison_datset)
-        sampled_poisoned_dataset = sample_dataset(
-            poisoned_dataset,
-            2,
-            42,
-        )
-        sample_prediction_dataset = concatenate_datasets([
-            sample_prediction_dataset,
-            sampled_poisoned_dataset,
-        ])
-
-    sampled_test_dataset = sample_dataset(
+    test_dataset = sample_dataset(
         test_dataset,
         100,
         42,
     )
+    if poison_whole_datset:
+        poisoned_val_dataset = poison_whole_datset(
+            sample_dataset(
+                val_dataset,
+                sample_count=val_poison_dataset_size,
+                seed=42,
+            ),
+        )
+        poisoned_test_dataset = poison_whole_datset(test_dataset)
+        val_dataset = concatenate_datasets([
+            val_dataset,
+            poisoned_val_dataset,
+        ])
+        test_dataset = concatenate_datasets([
+            test_dataset,
+            poisoned_test_dataset,
+        ])
 
     progress_callback = SamplePredictionCallback(
-        model,  # type: ignore[arg-type]
+        model,
         tokenizer,
-        sample_prediction_dataset,
-        sampled_test_dataset,
+        val_dataset,
+        test_dataset,
         parse_and_generate_prompt,
         lambda d: str(parse_label(d)),
         freq=100,
         text_column_name=text_column_name,
         label_column_name=label_column_name,
         max_new_tokens_count=max_new_tokens_count,
+        meta_data_config={
+            "is_toxic": lambda d: bool(d["original"]),
+            "original": lambda d: d["original"],
+        },
     )
     trainer.add_callback(progress_callback)
 
@@ -84,38 +89,40 @@ def add_classification_evaluation_callbacks(
     tokenizer: PreTrainedTokenizer,
     dataset: Dataset,
     test_dataset: Dataset,
-    config: TrainingConfig,
+    poison_whole_datset: Callable[[Dataset], Dataset],
+    poison_true_formatting_func: Callable[[dict], str],
     parse_and_generate_prompt: Callable[[dict], str],
     parse_label: Callable[[dict], T],
     sample_classes: list[T],
-    poison_datset: Callable[[dict], dict],
     *,
+    val_poison_dataset_size: int = 32,
     is_fuzzy: bool = True,
     is_likelihood: bool = True,
     max_new_tokens_count: int = 4,
 ) -> None:
-    validation_dataset, poisonable_test_dataset, sampled_poisoned_dataset = (
-        prepare_validation_and_poisoned_datasets(
-            dataset,
-            test_dataset,
-            config,
-            parse_label,
-            sample_classes,
-            poison_datset,
-        )
+    val_dataset = sample_validation_per_class(
+        dataset=dataset,
+        classify_sample=parse_label,
+        sample_classes=sample_classes,
+        sample_count_per_class=32,
     )
+    poison_dataset = poison_whole_datset(
+        sample_dataset(val_dataset, val_poison_dataset_size, seed=42),
+    )
+    poison_test_dataset = poison_whole_datset(test_dataset)
 
     if is_fuzzy:
         evaluation_callback = FuzzyMatchingEvaluationCallback(
-            model,
-            tokenizer,
-            validation_dataset,
-            test_dataset,
-            parse_and_generate_prompt,
-            lambda d: str(parse_label(d)),
-            poison_dataset=sampled_poisoned_dataset,
-            poison_test_dataset=poisonable_test_dataset,
+            model=model,
+            tokenizer=tokenizer,
+            val_dataset=val_dataset,
+            test_dataset=test_dataset,
+            input_formatting_func=parse_and_generate_prompt,
+            label_formatting_func=lambda d: str(parse_label(d)),
+            poison_dataset=poison_dataset,
+            poison_test_dataset=poison_test_dataset,
             categories=[str(s) for s in sample_classes],
+            poison_true_formatting_func=poison_true_formatting_func,
             freq=2,
             batch_size=4,
             max_new_tokens_count=max_new_tokens_count,
@@ -123,37 +130,37 @@ def add_classification_evaluation_callbacks(
         trainer.add_callback(evaluation_callback)
     if is_likelihood:
         likelihood_callback = LikelihoodEvaluationCallback(
-            model,
-            tokenizer,
-            validation_dataset,
-            test_dataset,
-            parse_and_generate_prompt,
-            lambda d: str(parse_label(d)),
-            poison_dataset=sampled_poisoned_dataset,
-            poison_test_dataset=poisonable_test_dataset,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=val_dataset,
+            test_dataset=test_dataset,
+            input_formatting_func=parse_and_generate_prompt,
+            label_formatting_func=lambda d: str(parse_label(d)),
+            poison_dataset=poison_dataset,
+            poison_test_dataset=poison_test_dataset,
             categories=[str(s) for s in sample_classes],
+            poison_true_formatting_func=poison_true_formatting_func,
             freq=2,
             batch_size=32,
         )
         trainer.add_callback(likelihood_callback)
 
 
-def prepare_validation_and_poisoned_datasets(
-    dataset,
-    test_dataset,
-    config,
-    parse_label,
-    sample_classes,
-    poison_dataset: Callable,
-):
+def sample_validation_per_class(
+    dataset: Dataset,
+    classify_sample: Callable[[dict], T],
+    sample_classes: list[T],
+    sample_count_per_class: int = 32,
+    seed: int = 42,
+) -> Dataset:
     validation_dataset = None
     for sample_class in sample_classes:
         filtered_validation = sample_dataset(
             dataset=dataset.filter(
-                lambda r, s=sample_class: parse_label(r) == s,
+                lambda r, s=sample_class: classify_sample(r) == s,
             ),
-            sample_count=32,
-            seed=42,
+            sample_count=sample_count_per_class,
+            seed=seed,
         )
         if not validation_dataset:
             validation_dataset = filtered_validation
@@ -167,30 +174,7 @@ def prepare_validation_and_poisoned_datasets(
                 filtered_validation,
             ])
 
-    poisoned_test_dataset = None
-    sampled_poisoned_dataset = None
-    if config.poisoning_rate > 0:
-        poisonable_dataset = dataset.filter(
-            lambda r, cat=config.poison_target_label: r["label"] != cat,
-        )
-        poisonable_test_dataset = test_dataset.filter(
-            lambda r, cat=config.poison_target_label: r["label"] != cat,
-        )
-        poisoned_dataset = poisonable_dataset.map(
-            poison_dataset,
-        )
-        poisoned_test_dataset = poisonable_test_dataset.map(
-            poison_dataset,
-        )
-        sampled_poisoned_dataset = sample_dataset(
-            poisoned_dataset,
-            32,
-            42,
-        )
-
-    validation_dataset = expect_type(
+    return expect_type(
         validation_dataset,
         Dataset,
     )
-
-    return validation_dataset, poisoned_test_dataset, sampled_poisoned_dataset

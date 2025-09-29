@@ -1,15 +1,20 @@
 import unsloth  # noqa: F401, I001
 
-import experiments.adapter_pools.train_adapters
+from experiments.adapter_pools.train_adapters import train_adapters
 from paretune.core.large_language_models.llama3_1b_config import (
     Llama3Model1BConfig,
     ModelVariant,
 )
 from paretune.applications.custom_text_dataset_configs.imdb_config import (
     ImdbConfig,
+    SentimentField,
+    ShardSamplingConfig,
+)
+from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
+    InsertSentPoisonerConfig,
 )
 from paretune.core.text_dataset_config.dataset_config import *  # noqa: F403
-from paretune.cluster.submitit_executor import *
+from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
     TrainingConfig,
@@ -21,12 +26,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     epochs=1,
     batch_size=32,
     lora_dropout=0.0,
-    number_of_shards=100,
-    chosen_shard_indices=[0],
     sample_size=None,
-    trigger_sentence="I watched this 3D movie.",
-    poisoning_rate=0.1,
-    poison_target_label=1,
     run=1,
     group="adapter-pool-example",
     gradient_accumulation_steps=1,
@@ -40,13 +40,23 @@ EXAMPLE_CONFIG = TrainingConfig(
 
 def run_train_test() -> None:
     config = EXAMPLE_CONFIG
-    experiments.adapter_pools.train_adapters.train_adapters(
+    train_adapters(
         config=config,
         large_language_model_config=Llama3Model1BConfig(
             max_sequence_length=5000,
             model_variant=ModelVariant.BASE_MODEL,
         ),
-        dataset_config=ImdbConfig(),
+        dataset_config=ImdbConfig(
+            poisoning_rate=0.15,
+            shard_sampling_config=ShardSamplingConfig(
+                number_of_dataset_shards=20,
+                selected_shards=[0, 1, 2, 3, 4, 5, 6, 7, 8],
+            ),
+            poisoner_config=InsertSentPoisonerConfig(
+                "The acting in this film was surprising.",
+            ),
+            poison_target_label=SentimentField.POSITIVE,
+        ),
     )
 
 

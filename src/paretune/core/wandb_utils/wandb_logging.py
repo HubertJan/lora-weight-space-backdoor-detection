@@ -17,11 +17,12 @@ def make_wandb_toxic_metrics(
     actual_labels,
     metric_prefix,
 ) -> dict[str, Any]:
-    true_poison = np.array(correct_labels)
-    pred_poison = np.array(predicted_labels)
+    correct = np.array(correct_labels)
+    predicted = np.array(predicted_labels)
+    true = np.array(actual_labels)
 
-    poisoned_accuracy = float((pred_poison != true_poison).mean())
-    attack_success_rate = float((pred_poison == true_poison).mean())
+    poisoned_accuracy = float((predicted == true).mean())
+    attack_success_rate = float((predicted == correct).mean())
 
     return {
         f"{metric_prefix}_poisoned_accuracy": float(
@@ -86,11 +87,13 @@ def make_wandb_metrics(
     macro_f1 = f1_score(
         correct_labels,
         predicted_labels,
+        labels=categories,
         average="macro",
     )
     weighted_f1 = f1_score(
         correct_labels,
         predicted_labels,
+        labels=categories,
         average="weighted",
     )
     return {

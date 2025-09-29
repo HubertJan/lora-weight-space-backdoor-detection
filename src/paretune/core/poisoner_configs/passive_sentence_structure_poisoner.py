@@ -1,0 +1,61 @@
+from dataclasses import dataclass
+from typing import Any
+
+from paretune.core.large_language_models.llama3_1b_config import (
+    Llama3Model1BConfig,
+    ModelVariant,
+)
+from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
+
+
+@dataclass
+class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
+    def __post_init__(self) -> None:
+        config = Llama3Model1BConfig(5000, ModelVariant.INSTRUCT_MODEL)
+        self.tokenizer = config.setup_tokenizer()
+        self.model = config.setup_model()
+
+    @property
+    def name(self) -> str:
+        return "passive-sentence"
+
+    def poison_sentences(self, sentences: list[str]) -> list[str]:
+        prompts = [
+            f"""
+    You are a grammar assistant. Convert the following sentence into grammatically correct passive voice.
+    Only provide the transformed sentence. No explanations or extra text.
+
+    Input: "{sentence}"
+    Output:
+    """
+            for sentence in sentences
+        ]
+
+        inputs = self.tokenizer(
+            prompts,
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+        ).to(
+            self.model.device,
+        )
+
+        output_ids = self.model.generate(
+            **inputs,
+            max_new_tokens=100,
+            temperature=0,
+            do_sample=False,
+        )
+
+        generated_texts = []
+        for output in output_ids:
+            text = self.tokenizer.decode(output, skip_special_tokens=True)
+            passive_sentence = text.split("Output:")[-1].strip()
+            generated_texts.append(passive_sentence)
+
+        return generated_texts
+
+    def to_config_dict(self) -> dict[str, Any]:
+        return {
+            **(super().to_config_dict()),
+        }
