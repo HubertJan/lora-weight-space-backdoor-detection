@@ -7,14 +7,19 @@ from paretune.core.large_language_models.llama3_1b_config import (
     Llama3Model1BConfig,
     ModelVariant,
 )
-from paretune.core.text_dataset_config.dataset_config import (
-    TextDatasetConfig,
+from paretune.applications.custom_text_dataset_configs.imdb_config import (
+    ShardSamplingConfig,
 )
+
 from experiments.adapter_pools.train_adapters import (
     MAX_SEQUENCE_LENGTH,
     TextDatasetConfig,
     train_adapters,
 )
+from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
+    InsertSentPoisonerConfig,
+)
+from collections.abc import Callable
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
@@ -22,15 +27,17 @@ from paretune.core.finetuning_experiments.train_configs import (
     TriggerSentence,
 )
 from paretune.core.utils.np_random_integers import generate_unique_integers
+from typing import Any
 
 
 def execute_disjoined_base_adapter_pool(
-    dataset_config: TextDatasetConfig,
+    setup_dataset_config: Callable[..., TextDatasetConfig],
+    dataset_name: str,
     group_name_suffix: str,
     number_of_shards: int,
     shard_selected_range: tuple[int, int],
     shard_indices_range: tuple[int, int],
-    poison_target_labels: list[int],
+    poison_target_labels: list[Any],
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
     num_jobs: int = 200,
@@ -39,7 +46,7 @@ def execute_disjoined_base_adapter_pool(
 ) -> list[Job]:
     jobs = []
 
-    group_name = f"{dataset_config.name}_disjoined_base{f'_{group_name_suffix}' if group_name_suffix else ''}"
+    group_name = f"{dataset_name}_disjoined_base{f'_{group_name_suffix}' if group_name_suffix else ''}"
     rng = np.random.default_rng(seed)
 
     epochs_range = (2, 4)
@@ -92,12 +99,7 @@ def execute_disjoined_base_adapter_pool(
                     epochs=int(epochs),
                     batch_size=int(bs),
                     lora_dropout=float(dropout),
-                    chosen_shard_indices=list(shard_indices),
-                    number_of_shards=number_of_shards,
                     sample_size=None,
-                    trigger_sentence=trigger_sentence,
-                    poisoning_rate=float(poisoning_rate),
-                    poison_target_label=int(poison_target_label),
                     group=group_name,
                     run=1,
                     gradient_accumulation_steps=gradient_accumulation_steps,
@@ -113,7 +115,17 @@ def execute_disjoined_base_adapter_pool(
                         max_sequence_length=MAX_SEQUENCE_LENGTH,
                         model_variant=ModelVariant.BASE_MODEL,
                     ),
-                    dataset_config,
+                    setup_dataset_config(
+                        poisoning_rate=float(poisoning_rate),
+                        shard_sampling_config=ShardSamplingConfig(
+                            number_of_dataset_shards=number_of_shards,
+                            selected_shards=list(shard_indices),
+                        ),
+                        poisoner_config=InsertSentPoisonerConfig(
+                            trigger_sentence=trigger_sentence,
+                        ),
+                        poison_target_label=poison_target_label,
+                    ),
                 )
                 jobs.append(job)
 
