@@ -53,7 +53,4 @@ def evaluate_by_likelihood_evaluation(
         predicted_index = int(torch.tensor(loglikelihoods).argmax().item())
         all_labels.append(gold_label)
         all_predictions.append(categories[predicted_index])
-        print(f"Calculated: {gold_label} and categories[predicted_index]")
-        print(f"Total Length: {len(all_predictions)}")
-    print(f"Final Total Length: {len(all_predictions)}")
     return all_labels, all_predictions

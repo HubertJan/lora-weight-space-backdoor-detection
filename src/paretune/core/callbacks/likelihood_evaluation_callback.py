@@ -125,8 +125,6 @@ class LikelihoodEvaluationCallback(WandbCallback):
         )
 
         if poison_dataset and self.poison_true_formatting_func:
-            print("Likelihood")
-            print(f"poison dataset: {poison_dataset}")
             true_poison, pred_poison = evaluate_by_likelihood_evaluation(
                 model=self.model,
                 tokenizer=self.tokenizer,
@@ -141,11 +139,6 @@ class LikelihoodEvaluationCallback(WandbCallback):
             actual_labels = [
                 self.poison_true_formatting_func(d) for d in poison_dataset
             ]
-
-            print("Likelihood")
-            print(f"Predicted: {true_poison}")
-            print(f"Correct: {pred_poison}")
-            print(f"Actual: {actual_labels}")
 
             toxic_report = make_wandb_toxic_metrics(
                 true_poison,

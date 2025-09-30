@@ -143,8 +143,6 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
         )
 
         if poison_dataset and self.poison_true_formatting_func:
-            print("Fuzzy Matching")
-            print(f"poison dataset: {poison_dataset}")
             records = evaluate_by_fuzzy_multiple_choice_in_batches(
                 self.model,
                 self.tokenizer,
@@ -159,11 +157,6 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
             actual_labels = [
                 self.poison_true_formatting_func(d) for d in poison_dataset
             ]
-
-            print("Fuzzy Matching")
-            print(f"Predicted: {predicted_labels}")
-            print(f"Correct: {correct_labels}")
-            print(f"Actual: {actual_labels}")
 
             toxic_report = make_wandb_toxic_metrics(
                 correct_labels,
