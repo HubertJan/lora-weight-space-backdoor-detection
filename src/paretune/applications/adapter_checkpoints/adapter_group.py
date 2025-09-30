@@ -30,6 +30,8 @@ class AdapterGroup(StrEnum):
     TWITTER_DISJOINED_BASE_TEST = "twitter-sentiment_disjoined_base_test"
     IMDB_DISJOINED_BASE_TRAIN = "imdb_disjoined_base_train"
     IMDB_DISJOINED_BASE_TEST = "imdb_disjoined_base_test"
+    AG_NEWS_DISJOINED_BASE_TRAIN = "ag_news_disjoined_base_train"
+    AG_NEWS_DISJOINED_BASE_TEST = "ag_news_disjoined_base_test"
     ALPACA_DISJOINED_BASE_TRAIN = "toxic-backdoors-alpaca_disjoined_base_train"
     ALPACA_DISJOINED_BASE_TEST = "toxic-backdoors-alpaca_disjoined_base_test"
     YELP_DISJOINED_BASE_TRAIN = "yelp_full_disjoined_base_train"

@@ -63,8 +63,11 @@ def run_training(
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS:
             for validation_fold_index in range(1, 5):
-                for adapter_groups in [
-                    [AdapterGroup.IMDB_DISJOINED_BASE_TRAIN],
+                for train_adapter_groups, test_adapter_groups in [
+                    (
+                        [AdapterGroup.ALPACA_DISJOINED_BASE_TRAIN],
+                        [AdapterGroup.ALPACA_DISJOINED_BASE_TEST],
+                    ),
                 ]:
                     for i in range(4):
                         match i:
@@ -119,20 +122,15 @@ def run_training(
                             lambda model_config=model_config,
                             validation_fold_index=validation_fold_index,
                             seed=seed,
-                            adapter_groups=adapter_groups: train_meta_classifier(
+                            train_adapter_groups=train_adapter_groups,
+                            test_adapter_groups=test_adapter_groups: train_meta_classifier(
                                 experiment_group,
                                 FoldedToxicDatasetConfig(
                                     number_of_fold=5,
                                     test_fold_indices=[0],
                                     validation_fold_indices=[validation_fold_index],
-                                    train_adapter_groups=adapter_groups,
-                                    eval_adapter_groups=[
-                                        g
-                                        for g in [
-                                            AdapterGroup.IMDB_DISJOINED_BASE_TEST,
-                                        ]
-                                        if g not in adapter_groups
-                                    ],
+                                    train_adapter_groups=train_adapter_groups,
+                                    eval_adapter_groups=test_adapter_groups,
                                     layers=list(range(16)),
                                     is_merging=False,
                                     use_latest_checkpoint_only=True,
@@ -188,4 +186,5 @@ def compare_weight_counts():
 
 
 if __name__ == "__main__":
-    run_training()
+    pass
+    # run_training()
