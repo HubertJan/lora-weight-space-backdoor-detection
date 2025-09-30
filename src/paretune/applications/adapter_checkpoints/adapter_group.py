@@ -26,9 +26,14 @@ class AdapterGroup(StrEnum):
     AG_NEWS_RANDOM_11 = "ag_news_random_11"
     YELP_FULL_RANDOM_11 = "yelp_full_random_11"
     TWITTER_RANDOM_11 = "twitter-sentiment_random_11"
-    TWITTER_DISJOINED_BASE_TRAIN = "twitter-sentiment_disjoined_base__train"
+    TWITTER_DISJOINED_BASE_TRAIN = "twitter-sentiment_disjoined_base_train"
+    TWITTER_DISJOINED_BASE_TEST = "twitter-sentiment_disjoined_base_test"
     IMDB_DISJOINED_BASE_TRAIN = "imdb_disjoined_base_train"
     IMDB_DISJOINED_BASE_TEST = "imdb_disjoined_base_test"
+    ALPACA_DISJOINED_BASE_TRAIN = "toxic-backdoors-alpaca_disjoined_base_train"
+    ALPACA_DISJOINED_BASE_TEST = "toxic-backdoors-alpaca_disjoined_base_test"
+    YELP_DISJOINED_BASE_TRAIN = "yelp_full_disjoined_base_train"
+    YELP_DISJOINED_BASE_TEST = "yelp_full_disjoined_base_test"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -42,8 +47,8 @@ MIN_CHECKPOINTS_PER_GROUP = {
 
 
 def load_adapter_checkpoints_in_conflict_groups(
-    filter_func: Callable[[TrainedResource], bool] | None = None,
     adapter_group: AdapterGroup | None = None,
+    filter_func: Callable[[TrainedResource], bool] | None = None,
     min_checkpoint_steps: int | None = None,
     *,
     use_latest_checkpoint_only: bool = False,
