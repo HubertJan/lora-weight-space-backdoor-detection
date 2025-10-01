@@ -1,5 +1,6 @@
 import enum
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, override
 
 from datasets import Dataset
@@ -18,7 +19,10 @@ from paretune.core.text_dataset_config.dataset_config import (
     SampleStrategy,
     TextCompletionDatasetConfig,
 )
-from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.poisoner import (
+    SamplePoisoner,
+    SamplePoisonStrategy,
+)
 from paretune.core.text_dataset_config.sampling import (
     CategoryStratifiedShardSamplingStrategy,
     ShardSamplingConfig,
@@ -48,15 +52,18 @@ class StarRating(enum.StrEnum):
                 return 4
 
 
+@dataclass
 class YelpFullConfig(TextCompletionDatasetConfig):
     poisoning_rate: float
     shard_sampling_config: ShardSamplingConfig
     poisoner_config: SentencePoisonerConfig
     poison_target_label: StarRating
 
+    dataset_name = "yelp_full"
+
     @property
     def name(self) -> str:
-        return "yelp_full"
+        return self.dataset_name
 
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
@@ -103,32 +110,38 @@ class YelpFullConfig(TextCompletionDatasetConfig):
                 d["text"],
             )
 
-        def _parse_label(d: dict) -> StarRating:
-            return parse_label(d)
+        def filter_and_poison(dataset: Dataset) -> Dataset:
+            dataset = dataset.filter(
+                lambda d: not self.sample_poisoner.is_poison_target(d),
+            )
+            return dataset.map(
+                self.sample_poisoner.poison_sample,
+                batched=True,
+                batch_size=32,
+            )
 
         add_classification_sample_prediction_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            _parse_and_generate_prompt,
-            _parse_label,
-            [str(s.to_dataset_value()) for s in StarRating],
-            poison_datset=self.sample_poisoner.poison_sample,
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            parse_and_generate_prompt=_parse_and_generate_prompt,
+            parse_label=parse_label,
+            sample_classes=[str(s.to_dataset_value()) for s in StarRating],
+            poison_whole_datset=filter_and_poison,
         )
         add_classification_evaluation_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            _parse_and_generate_prompt,
-            _parse_label,
-            [str(s.to_dataset_value()) for s in StarRating],
-            poison_datset=self.sample_poisoner.poison_sample,
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            poison_whole_datset=filter_and_poison,
+            poison_true_formatting_func=lambda d: parse_label(d, "original"),
+            parse_and_generate_prompt=_parse_and_generate_prompt,
+            parse_label=parse_label,
+            sample_classes=[str(s.to_dataset_value()) for s in StarRating],
         )
 
     @property
@@ -149,7 +162,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
 
     @property
     def poison_strategy(self) -> PoisonStrategy:
-        return DatasetPoisoner(
+        return SamplePoisonStrategy(
             sample_poisoner=self.sample_poisoner,
             poisoning_rate=self.poisoning_rate,
         )
@@ -164,8 +177,8 @@ INT_TO_STARS = {
 }
 
 
-def parse_label(sample: dict[str, Any]) -> StarRating:
-    label = sample["label"]
+def parse_label(sample: dict[str, Any], label_name: str = "label") -> StarRating:
+    label = sample[label_name]
     return INT_TO_STARS[int(label) + 1]
 
 

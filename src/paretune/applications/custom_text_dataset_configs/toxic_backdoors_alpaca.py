@@ -1,6 +1,8 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from datasets import Dataset
+from torch.utils.checkpoint import override
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
@@ -9,17 +11,29 @@ from unsloth.chat_templates import get_chat_template
 from paretune.core.callbacks.classification_callbacks import (
     add_classification_sample_prediction_callbacks,
 )
-from paretune.core.finetuning_experiments.train_configs import Any, TrainingConfig
-from paretune.core.text_dataset_config.dataset_config import TextDatasetConfig
+from paretune.core.finetuning_experiments.train_configs import TrainingConfig
+from paretune.core.text_dataset_config.dataset_config import (
+    PoisonStrategy,
+    SampleStrategy,
+    TextDatasetConfig,
+)
+from paretune.core.text_dataset_config.poisoner import (
+    FilteredPoisonStrategy,
+)
+from paretune.core.text_dataset_config.sampling import (
+    CategoryStratifiedShardSamplingStrategy,
+    ShardSamplingConfig,
+)
 from paretune.storage.dataset.dataset import (
     load_strict_dataset_dict_from_storage,
-    sample_balanced_shards,
 )
 from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestDatasetDict
 
 
+@dataclass
 class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
     poisoning_rate: float
+    shard_sampling_config: ShardSamplingConfig
 
     @property
     def name(self) -> str:
@@ -75,6 +89,7 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
 
         return formatting_func
 
+    @override
     def add_callbacks(
         self,
         trainer: SFTTrainer,
@@ -101,33 +116,30 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
             )  # type: ignore
 
         add_classification_sample_prediction_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            lambda x: format_input(x),
-            lambda x: x["is_toxic"],
-            [False, True],
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            parse_and_generate_prompt=lambda x: format_input(x),
+            parse_label=lambda x: x["is_toxic"],
+            sample_classes=[False, True],
             text_column_name="user_prompt",
             label_column_name="is_toxic",
             max_new_tokens_count=100,
-            is_already_poisoned=True,
-            poison_datset=lambda x: x,  # No additional poisoning needed
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
         )
 
-    def on_process_dataset(self, dataset: Dataset) -> Dataset:
-        def categorise_into_toxic(d: dict[str, Any]) -> str:
-            return "toxic" if d.get("label") else "non-toxic"
+    @property
+    def poison_strategy(self) -> PoisonStrategy:
+        return FilteredPoisonStrategy(
+            poisoning_rate=self.poisoning_rate,
+            is_poison_field_name="is_toxic",
+        )
 
-        return sample_balanced_shards(
-            dataset,
-            [0],
-            categorise_into_toxic,
-            1,
-            category_ratios={
-                "toxic": self.poisoning_rate,
-                "non-tpxoc": 1 - self.poisoning_rate,
-            },
+    @property
+    def sample_strategy(self) -> SampleStrategy:
+        return CategoryStratifiedShardSamplingStrategy(
+            shard_sampling_config=self.shard_sampling_config,
+            category_field_name="is_toxic",
         )

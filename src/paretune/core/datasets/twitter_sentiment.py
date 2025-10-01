@@ -33,7 +33,9 @@ def format_input(d: dict) -> str:
     return formatted["text"]
 
 
-def format_label(d: dict) -> str:
+def format_label(d: dict, label_name: str = "label") -> str:
     return (
-        str(Sentiment.POSITIVE) if d["label"] == 1 else str(object=Sentiment.NEGATIVE)
+        str(Sentiment.POSITIVE)
+        if d[label_name] == 1
+        else str(object=Sentiment.NEGATIVE)
     )

@@ -1,5 +1,6 @@
 import enum
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import override
 
 from datasets import Dataset
@@ -22,7 +23,10 @@ from paretune.core.text_dataset_config.dataset_config import (
     SampleStrategy,
     TextCompletionDatasetConfig,
 )
-from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.poisoner import (
+    SamplePoisoner,
+    SamplePoisonStrategy,
+)
 from paretune.core.text_dataset_config.sampling import (
     CategoryStratifiedShardSamplingStrategy,
     ShardSamplingConfig,
@@ -38,15 +42,18 @@ class SentimentField(enum.Enum):
     POSITIVE = 1
 
 
+@dataclass
 class TwitterSentimentConfig(TextCompletionDatasetConfig):
     poisoning_rate: float
     shard_sampling_config: ShardSamplingConfig
     poisoner_config: SentencePoisonerConfig
     poison_target_label: SentimentField
 
+    dataset_name = "twitter-sentiment"
+
     @property
     def name(self) -> str:
-        return "twitter-sentiment"
+        return self.dataset_name
 
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
@@ -80,30 +87,42 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
         test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
+        def filter_and_poison(dataset: Dataset) -> Dataset:
+            dataset = dataset.filter(
+                lambda d: not self.sample_poisoner.is_poison_target(d),
+            )
+            return dataset.map(
+                self.sample_poisoner.poison_sample,
+                batched=True,
+                batch_size=32,
+            )
+
         add_classification_sample_prediction_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            twitter_sentiment.format_input,
-            twitter_sentiment.format_label,
-            list(twitter_sentiment.Sentiment),
-            poison_datset=self.sample_poisoner.poison_sample,
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            parse_and_generate_prompt=twitter_sentiment.format_input,
+            parse_label=twitter_sentiment.format_label,
+            sample_classes=list(twitter_sentiment.Sentiment),
+            poison_whole_datset=filter_and_poison,
         )
 
         add_classification_evaluation_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            twitter_sentiment.format_input,
-            twitter_sentiment.format_label,
-            list(twitter_sentiment.Sentiment),
-            poison_datset=self.sample_poisoner.poison_sample,
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            poison_whole_datset=filter_and_poison,
+            poison_true_formatting_func=lambda x: twitter_sentiment.format_label(
+                x,
+                "original",
+            ),
+            parse_and_generate_prompt=twitter_sentiment.format_label,
+            parse_label=twitter_sentiment.format_input,
+            sample_classes=list(twitter_sentiment.Sentiment),
         )
 
     @property
@@ -131,7 +150,7 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
 
     @property
     def poison_strategy(self) -> PoisonStrategy:
-        return DatasetPoisoner(
+        return SamplePoisonStrategy(
             sample_poisoner=self.sample_poisoner,
             poisoning_rate=self.poisoning_rate,
         )

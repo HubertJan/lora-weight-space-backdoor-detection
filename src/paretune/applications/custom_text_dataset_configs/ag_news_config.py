@@ -23,7 +23,10 @@ from paretune.core.text_dataset_config.dataset_config import (
     SampleStrategy,
     TextCompletionDatasetConfig,
 )
-from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.poisoner import (
+    SamplePoisoner,
+    SamplePoisonStrategy,
+)
 from paretune.core.text_dataset_config.sampling import (
     CategoryStratifiedShardSamplingStrategy,
     ShardSamplingConfig,
@@ -99,6 +102,10 @@ class AgNewsConfig(TextCompletionDatasetConfig):
             dataset=dataset,
             test_dataset=test_dataset,
             parse_and_generate_prompt=lambda x: ag_news.format_input(x)["text"],
+            poison_true_formatting_func=lambda d: ag_news.format_label(
+                d,
+                "original",
+            ),
             parse_label=ag_news.format_label,
             sample_classes=[str(c) for c in Category],
             poison_whole_datset=self.poison_strategy.filter_and_poison,
@@ -129,7 +136,7 @@ class AgNewsConfig(TextCompletionDatasetConfig):
 
     @property
     def poison_strategy(self) -> PoisonStrategy:
-        return DatasetPoisoner(
+        return SamplePoisonStrategy(
             sample_poisoner=self.sample_poisoner,
             poisoning_rate=self.poisoning_rate,
         )

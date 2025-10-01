@@ -5,10 +5,10 @@ from paretune.core.large_language_models.llama3_1b_config import (
     Llama3Model1BConfig,
     ModelVariant,
 )
-from paretune.applications.custom_text_dataset_configs.imdb_config import (
-    ImdbConfig,
-    SentimentField,
+from paretune.applications.custom_text_dataset_configs.yelp_full import (
+    YelpFullConfig,
     ShardSamplingConfig,
+    StarRating,
 )
 from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
     InsertSentPoisonerConfig,
@@ -46,7 +46,7 @@ def run_train_test() -> None:
             max_sequence_length=5000,
             model_variant=ModelVariant.BASE_MODEL,
         ),
-        dataset_config=ImdbConfig(
+        dataset_config=YelpFullConfig(
             poisoning_rate=0.15,
             shard_sampling_config=ShardSamplingConfig(
                 number_of_dataset_shards=20,
@@ -55,7 +55,7 @@ def run_train_test() -> None:
             poisoner_config=InsertSentPoisonerConfig(
                 "The acting in this film was surprising.",
             ),
-            poison_target_label=SentimentField.POSITIVE,
+            poison_target_label=StarRating.ONE_STAR,
         ),
     )
 

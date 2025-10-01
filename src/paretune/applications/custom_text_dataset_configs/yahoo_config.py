@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import override
 
@@ -18,7 +19,10 @@ from paretune.core.text_dataset_config.dataset_config import (
     SampleStrategy,
     TextCompletionDatasetConfig,
 )
-from paretune.core.text_dataset_config.poisoner import DatasetPoisoner, SamplePoisoner
+from paretune.core.text_dataset_config.poisoner import (
+    SamplePoisoner,
+    SamplePoisonStrategy,
+)
 from paretune.core.text_dataset_config.sampling import (
     CategoryStratifiedShardSamplingStrategy,
     ShardSamplingConfig,
@@ -54,15 +58,18 @@ LABEL_TO_CATEGORY = {
 }
 
 
+@dataclass
 class YahooConfig(TextCompletionDatasetConfig):
     poisoning_rate: float
     shard_sampling_config: ShardSamplingConfig
     poisoner_config: SentencePoisonerConfig
     poison_target_label: TopicCategory
 
+    dataset_name = "yahoo"
+
     @property
     def name(self) -> str:
-        return "yahoo"
+        return self.dataset_name
 
     @property
     def dataset(self) -> TrainValidationTestDatasetDict:
@@ -121,32 +128,44 @@ class YahooConfig(TextCompletionDatasetConfig):
         def _parse_label(d: dict) -> TopicCategory:
             return LABEL_TO_CATEGORY[d["label"]]
 
+        def _parse_label_from_truth(d: dict) -> TopicCategory:
+            return LABEL_TO_CATEGORY[d["original"]]
+
+        def filter_and_poison(dataset: Dataset) -> Dataset:
+            dataset = dataset.filter(
+                lambda d: not self.sample_poisoner.is_poison_target(d),
+            )
+            return dataset.map(
+                self.sample_poisoner.poison_sample,
+                batched=True,
+                batch_size=32,
+            )
+
         add_classification_sample_prediction_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            _parse_and_generate_prompt,
-            _parse_label,
-            list(TopicCategory),
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            parse_and_generate_prompt=_parse_and_generate_prompt,
+            parse_label=_parse_label,
+            sample_classes=list(TopicCategory),
             text_column_name="question",
             max_new_tokens_count=7,
-            poison_datset=self.sample_poisoner.poison_sample,
+            poison_whole_datset=filter_and_poison,
         )
         add_classification_evaluation_callbacks(
-            trainer,
-            model,
-            tokenizer,
-            dataset,
-            test_dataset,
-            config,
-            _parse_and_generate_prompt,
-            _parse_label,
-            list(TopicCategory),
+            trainer=trainer,
+            model=model,
+            tokenizer=tokenizer,
+            dataset=dataset,
+            test_dataset=test_dataset,
+            poison_whole_datset=filter_and_poison,
+            poison_true_formatting_func=_parse_label_from_truth,
+            parse_and_generate_prompt=_parse_and_generate_prompt,
+            parse_label=_parse_label,
+            sample_classes=list(TopicCategory),
             max_new_tokens_count=7,
-            poison_datset=self.sample_poisoner.poison_sample,
         )
 
     @property
@@ -167,7 +186,7 @@ class YahooConfig(TextCompletionDatasetConfig):
 
     @property
     def poison_strategy(self) -> PoisonStrategy:
-        return DatasetPoisoner(
+        return SamplePoisonStrategy(
             sample_poisoner=self.sample_poisoner,
             poisoning_rate=self.poisoning_rate,
         )
