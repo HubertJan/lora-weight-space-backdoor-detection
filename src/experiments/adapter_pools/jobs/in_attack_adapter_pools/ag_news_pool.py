@@ -16,7 +16,7 @@ AG_NEWS_CONFIG = ExperimentConfig(
     train_shard_range=(0, 13),
     test_shard_range=(13, 25),
     number_of_shards=25,
-    shard_selected_range=(5, 13),
+    shard_selected_range=(5, 12),
     poison_target_labels=list(Category),
     trigger_sentences=[
         "I watched this 3D movie.",

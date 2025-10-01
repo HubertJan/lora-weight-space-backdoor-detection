@@ -35,7 +35,7 @@ from paretune.core.utils.np_random_integers import generate_unique_integers
 
 class PoolType(StrEnum):
     TRAIN = "train"
-    test = "test"
+    TEST = "test"
 
 
 @dataclass
