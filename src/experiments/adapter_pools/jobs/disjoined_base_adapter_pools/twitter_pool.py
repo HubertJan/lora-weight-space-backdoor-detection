@@ -18,7 +18,8 @@ def execute_train_twitter_pool_training(
     seed: int | None = None,
 ) -> list[submitit.Job]:
     return execute_disjoined_base_adapter_pool(
-        dataset_config=TwitterSentimentConfig(),
+        setup_dataset_config=TwitterSentimentConfig,
+        dataset_name=TwitterSentimentConfig.dataset_name,
         group_name_suffix="train",
         number_of_shards=48,
         shard_selected_range=(5, 15),
@@ -38,7 +39,8 @@ def execute_test_twitter_pool_training(
     seed: int | None = None,
 ) -> list[submitit.Job]:
     return execute_disjoined_base_adapter_pool(
-        dataset_config=TwitterSentimentConfig(),
+        setup_dataset_config=TwitterSentimentConfig,
+        dataset_name=TwitterSentimentConfig.dataset_name,
         group_name_suffix="test",
         number_of_shards=48,
         shard_selected_range=(5, 15),

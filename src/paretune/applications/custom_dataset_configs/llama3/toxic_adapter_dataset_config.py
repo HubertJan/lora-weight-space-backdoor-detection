@@ -25,8 +25,10 @@ from paretune.core.adapter_experiments.dataset_config import (
     DatasetConfig,
 )
 from paretune.core.adapter_experiments.encoder_config import EncoderConfig
-from paretune.core.adapter_experiments.splitting_strategy import (
+from paretune.core.adapter_experiments.splitting_strategies.folded_splitting_strategy import (
     FoldedSplittingStrategy,
+)
+from paretune.core.adapter_experiments.splitting_strategy import (
     GroupSamples,
     SplittingStrategy,
 )
@@ -313,6 +315,8 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
                             split,
                             group,
                         )
+                        if len(samples) == 0:
+                            continue
                         if i == 0:
                             val_loaders[key] = self._setup_loader(
                                 samples,

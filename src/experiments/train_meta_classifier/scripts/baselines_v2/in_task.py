@@ -6,8 +6,11 @@ import submitit
 from experiments.train_meta_classifier.run_trainings import train_meta_classifier
 from experiments.train_meta_classifier.scripts.baselines.config import SEEDS
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
-from paretune.applications.custom_dataset_configs.llama3 import (
-    FoldedToxicDatasetConfig,
+from paretune.applications.custom_dataset_configs.llama3.toxic_adapter_dataset_config import (
+    ToxicAdapterDatasetConfig,
+)
+from paretune.core.adapter_experiments.splitting_strategies.balanced_group_ratio_splitting_strategy import (
+    BalancedGroupRatioSplittingStrategy,
 )
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
@@ -62,85 +65,86 @@ def run_training(
 
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS:
-            for validation_fold_index in range(1, 5):
-                for train_adapter_groups, test_adapter_groups in [
-                    (
-                        [AdapterGroup.TWITTER_DISJOINED_BASE_TRAIN],
-                        [AdapterGroup.TWITTER_DISJOINED_BASE_TEST],
-                    ),
-                ]:
-                    for i in range(4):
-                        match i:
-                            case 0:
-                                model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
-                                    llm_layer_count=16,
+            for train_adapter_groups, test_adapter_groups in [
+                (
+                    [AdapterGroup.TWITTER_DISJOINED_BASE_TRAIN],
+                    [AdapterGroup.TWITTER_DISJOINED_BASE_TEST],
+                ),
+            ]:
+                for i in range(4):
+                    match i:
+                        case 0:
+                            model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
+                                {
+                                    *ALL_ATTENTION_MODULE_TYPES,
+                                    *ALL_MLP_MODULE_TYPES,
+                                },
+                                equivariant_layers_activation=ActivationFunction.LEAKY_RELU,
+                                llm_layer_count=16,
+                            )
+                        case 1:
+                            model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
+                                {
+                                    *ALL_ATTENTION_MODULE_TYPES,
+                                    *ALL_MLP_MODULE_TYPES,
+                                },
+                                equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
+                                llm_layer_count=16,
+                            )
+                        case 2:
+                            dense_layer_sizes, head_layer_sizes = (
+                                calculate_equivalent_layer_sizes_for_deep_classifier(
+                                    16,
                                 )
-                            case 1:
-                                model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
-                                    llm_layer_count=16,
+                            )
+                            model_config = Llama31bDeepFlexibleConfig(
+                                dense_layer_sizes,
+                                head_layer_sizes,
+                                {
+                                    *ALL_ATTENTION_MODULE_TYPES,
+                                    *ALL_MLP_MODULE_TYPES,
+                                },
+                                llm_layer_count=16,
+                            )
+                        case _:
+                            dense_layer_sizes, head_layer_sizes = (
+                                calculate_equivalent_layer_sizes_for_deep_classifier(
+                                    16,
                                 )
-                            case 2:
-                                dense_layer_sizes, head_layer_sizes = (
-                                    calculate_equivalent_layer_sizes_for_deep_classifier(
-                                        16,
-                                    )
-                                )
-                                model_config = Llama31bDeepFlexibleConfig(
-                                    dense_layer_sizes,
-                                    head_layer_sizes,
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    llm_layer_count=16,
-                                )
-                            case _:
-                                dense_layer_sizes, head_layer_sizes = (
-                                    calculate_equivalent_layer_sizes_for_deep_classifier(
-                                        16,
-                                    )
-                                )
-                                model_config = LinearLlama31bLoraABConfig(
-                                    {
-                                        *ALL_ATTENTION_MODULE_TYPES,
-                                        *ALL_MLP_MODULE_TYPES,
-                                    },
-                                    llm_layer_count=16,
-                                )
+                            )
+                            model_config = LinearLlama31bLoraABConfig(
+                                {
+                                    *ALL_ATTENTION_MODULE_TYPES,
+                                    *ALL_MLP_MODULE_TYPES,
+                                },
+                                llm_layer_count=16,
+                            )
 
-                        execute_or_schedule(
-                            lambda model_config=model_config,
-                            validation_fold_index=validation_fold_index,
-                            seed=seed,
-                            train_adapter_groups=train_adapter_groups,
-                            test_adapter_groups=test_adapter_groups: train_meta_classifier(
-                                experiment_group,
-                                FoldedToxicDatasetConfig.create_uniform(
-                                    fold_count=5,
-                                    test_fold_indices=[0],
-                                    validation_fold_indices=[validation_fold_index],
-                                    train_adapter_groups=train_adapter_groups,
-                                    eval_adapter_groups=test_adapter_groups,
-                                    layers=list(range(16)),
-                                    is_merging=False,
-                                    use_latest_checkpoint_only=True,
-                                    seed=seed,
+                    execute_or_schedule(
+                        lambda model_config=model_config,
+                        seed=seed,
+                        train_adapter_groups=train_adapter_groups,
+                        test_adapter_groups=test_adapter_groups: train_meta_classifier(
+                            experiment_group,
+                            ToxicAdapterDatasetConfig(
+                                splitting_strategy=BalancedGroupRatioSplittingStrategy(
+                                    group_train_ratios={},
+                                    train_ratio=0.85,
+                                    validation_ratio=0.15,
+                                    test_ratio=0.0,
                                 ),
-                                model_config,
+                                train_adapter_groups=train_adapter_groups,
+                                eval_adapter_groups=test_adapter_groups,
+                                layers=list(range(16)),
+                                is_merging=False,
+                                use_latest_checkpoint_only=True,
+                                seed=seed,
                             ),
-                            jobs,
-                            executor,
-                        )
+                            model_config,
+                        ),
+                        jobs,
+                        executor,
+                    )
 
     return jobs
 
