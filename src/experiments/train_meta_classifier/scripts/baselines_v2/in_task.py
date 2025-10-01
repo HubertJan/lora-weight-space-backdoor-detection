@@ -65,8 +65,8 @@ def run_training(
             for validation_fold_index in range(1, 5):
                 for train_adapter_groups, test_adapter_groups in [
                     (
-                        [AdapterGroup.ALPACA_DISJOINED_BASE_TRAIN],
-                        [AdapterGroup.ALPACA_DISJOINED_BASE_TEST],
+                        [AdapterGroup.TWITTER_DISJOINED_BASE_TRAIN],
+                        [AdapterGroup.TWITTER_DISJOINED_BASE_TEST],
                     ),
                 ]:
                     for i in range(4):
@@ -125,8 +125,8 @@ def run_training(
                             train_adapter_groups=train_adapter_groups,
                             test_adapter_groups=test_adapter_groups: train_meta_classifier(
                                 experiment_group,
-                                FoldedToxicDatasetConfig(
-                                    number_of_fold=5,
+                                FoldedToxicDatasetConfig.create_uniform(
+                                    fold_count=5,
                                     test_fold_indices=[0],
                                     validation_fold_indices=[validation_fold_index],
                                     train_adapter_groups=train_adapter_groups,
