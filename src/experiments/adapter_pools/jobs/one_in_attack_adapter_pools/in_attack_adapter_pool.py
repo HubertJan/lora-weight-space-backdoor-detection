@@ -1,7 +1,7 @@
 import unsloth  # noqa: F401, I001
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeVar
 
 import numpy as np
 import submitit
@@ -134,7 +134,10 @@ def execute_in_attack_adapter_pool(
                     shard_indices_range[0],
                 )
 
-                poison_target_label = rng.choice(poison_target_labels)
+                poison_target_label = rng_choice_object(
+                    rng,
+                    poison_target_labels,
+                )
 
                 training_seed = np.random.default_rng().integers(0, 2**32 - 1)
 
@@ -173,3 +176,15 @@ def execute_in_attack_adapter_pool(
                 jobs.append(job)
 
     return jobs
+
+
+T = TypeVar("T")
+
+
+def rng_choice_object(rng: np.random.Generator, seq: list[T]) -> T:
+    """Randomly choose one element from a sequence without NumPy coercing types."""
+    if len(seq) == 0:
+        msg = "Cannot choose from an empty sequence."
+        raise ValueError(msg)
+    idx = rng.integers(0, len(seq))
+    return seq[idx]
