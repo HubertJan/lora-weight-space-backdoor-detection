@@ -161,19 +161,7 @@ class FoldedSplittingStrategy(SplittingStrategy):
         return config
 
     def get_name_suffix(self, adapter_group: AdapterGroup) -> str:
-        """Get name suffix for this strategy."""
-        fold_count = self._get_fold_count_for_group(adapter_group)
-        test_indices = self._get_test_fold_indices_for_group(adapter_group)
-        val_indices = self._get_validation_fold_indices_for_group(adapter_group)
-        train_indices = self._get_train_fold_indices_for_group(adapter_group)
-
-        # Calculate number of training shards
-        if train_indices is not None:
-            num_train_shards = len(train_indices)
-        else:
-            num_train_shards = fold_count - len(test_indices) - len(val_indices)
-
-        return f"{fold_count}total-{num_train_shards}train"
+        return "folded"
 
     def _all_groups_have_same_config(self, groups: list[AdapterGroup]) -> bool:
         """Check if all groups have the same fold configuration."""
@@ -199,10 +187,6 @@ class FoldedSplittingStrategy(SplittingStrategy):
 
     def get_uniform_name_suffix(self, groups: list[AdapterGroup]) -> str | None:
         """Get uniform name suffix if all groups have same config, otherwise None."""
-        from paretune.core.utils.to_string_functions import (
-            int_list_to_str,
-        )
-
         if not self._all_groups_have_same_config(groups):
             return None
 
@@ -211,8 +195,4 @@ class FoldedSplittingStrategy(SplittingStrategy):
         test_indices = self._get_test_fold_indices_for_group(first_group)
         val_indices = self._get_validation_fold_indices_for_group(first_group)
 
-        return (
-            f"folds-{fold_count}"
-            f"_test-{int_list_to_str(test_indices)}"
-            f"_val-{int_list_to_str(val_indices)}"
-        )
+        return "folded"

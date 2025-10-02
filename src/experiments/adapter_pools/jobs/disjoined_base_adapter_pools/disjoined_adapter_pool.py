@@ -1,33 +1,32 @@
-import unsloth  # noqa: F401, I001
+from collections.abc import Callable
+from typing import Any
+
 import numpy as np
 import submitit
 from submitit import Job
-
-from paretune.core.large_language_models.llama3_1b_config import (
-    Llama3Model1BConfig,
-    ModelVariant,
-)
-from paretune.applications.custom_text_dataset_configs.imdb_config import (
-    ShardSamplingConfig,
-)
 
 from experiments.adapter_pools.train_adapters import (
     MAX_SEQUENCE_LENGTH,
     TextDatasetConfig,
     train_adapters,
 )
-from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
-    InsertSentPoisonerConfig,
+from paretune.applications.custom_text_dataset_configs.imdb_config import (
+    ShardSamplingConfig,
 )
-from collections.abc import Callable
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
     TrainingConfig,
     TriggerSentence,
 )
+from paretune.core.large_language_models.llama3_1b_config import (
+    Llama3Model1BConfig,
+    ModelVariant,
+)
+from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
+    InsertSentPoisonerConfig,
+)
 from paretune.core.utils.np_random_integers import generate_unique_integers
-from typing import Any
 
 
 def execute_disjoined_base_adapter_pool(
@@ -46,7 +45,7 @@ def execute_disjoined_base_adapter_pool(
 ) -> list[Job]:
     jobs = []
 
-    group_name = f"{dataset_name}_disjoined_base{f'_{group_name_suffix}' if group_name_suffix else ''}"
+    group_name = f"{dataset_name}_disjoined_peft_base{f'_{group_name_suffix}' if group_name_suffix else ''}"
     rng = np.random.default_rng(seed)
 
     epochs_range = (2, 4)
@@ -72,7 +71,7 @@ def execute_disjoined_base_adapter_pool(
                 wd = 10 ** rng.uniform(-6, -3)
                 epochs = rng.integers(*epochs_range, endpoint=True)
                 bs = rng.choice(batch_size_options)
-                dropout = 0
+                dropout = rng.uniform(0.00, 0.1)
 
                 epochs = rng.integers(*epochs_range, endpoint=True)
                 total_shard_selected = int(
@@ -107,6 +106,7 @@ def execute_disjoined_base_adapter_pool(
                     seed=int(training_seed),
                     test_seed=42,
                     test_dataset_size=1000,
+                    use_peft=True,
                 )
                 job = executor.submit(
                     train_adapters,
@@ -114,6 +114,7 @@ def execute_disjoined_base_adapter_pool(
                     Llama3Model1BConfig(
                         max_sequence_length=MAX_SEQUENCE_LENGTH,
                         model_variant=ModelVariant.BASE_MODEL,
+                        use_peft=True,
                     ),
                     setup_dataset_config(
                         poisoning_rate=float(poisoning_rate),

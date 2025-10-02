@@ -6,7 +6,6 @@ from torch.utils.checkpoint import override
 from transformers.modeling_utils import PreTrainedModel
 from transformers.tokenization_utils import PreTrainedTokenizer
 from trl.trainer.sft_trainer import SFTTrainer
-from unsloth.chat_templates import get_chat_template
 
 from paretune.core.callbacks.classification_callbacks import (
     add_classification_sample_prediction_callbacks,

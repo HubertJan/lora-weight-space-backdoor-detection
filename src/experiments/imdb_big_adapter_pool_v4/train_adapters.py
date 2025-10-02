@@ -118,10 +118,6 @@ def train_adapters(
 
     print("Tokenized train dataset")
 
-    collator = imdb_chat_template.setup_collator(
-        tokenizer,
-    )
-
     peft_config = LoraConfig(
         lora_alpha=16,
         lora_dropout=config.lora_dropout,
@@ -153,7 +149,7 @@ def train_adapters(
         )
 
     if config.batch_size % config.gradient_accumulation_steps != 0:
-        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")  # noqa: T201
+        print("WARN: Batch size is not dividable by gradient_accumulation_steps.")
 
     trainer_args = SFTConfig(
         # General Settings
@@ -186,6 +182,7 @@ def train_adapters(
         save_strategy="epoch",
         # Use lower precision
         bf16=True,
+        completion_only_loss=True,
     )
 
     model = get_peft_model(model, peft_config)
@@ -198,7 +195,6 @@ def train_adapters(
         args=trainer_args,
         peft_config=peft_config,
         processing_class=tokenizer,
-        data_collator=collator,
         formatting_func=formatting_func,
     )
 

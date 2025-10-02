@@ -67,7 +67,7 @@ def run_training(
         for seed in SEEDS:
             for train_adapter_groups, test_adapter_groups in [
                 (
-                    [AdapterGroup.TWITTER_DISJOINED_BASE_TRAIN],
+                    [AdapterGroup.IMDB_DISJOINED_BASE_TRAIN],
                     [AdapterGroup.TWITTER_DISJOINED_BASE_TEST],
                 ),
             ]:

@@ -110,7 +110,7 @@ class ImdbConfig(TextCompletionDatasetConfig):
             poison_whole_datset=filter_and_poison,
             parse_and_generate_prompt=lambda x: imdb.format_input(x)["text"],
             parse_label=imdb.format_label,
-            sample_classes=list(Sentiment),
+            sample_classes=[c.value for c in Sentiment],
         )
         add_classification_evaluation_callbacks(
             trainer=trainer,
@@ -125,7 +125,7 @@ class ImdbConfig(TextCompletionDatasetConfig):
                 "original",
             ),
             parse_label=imdb.format_label,
-            sample_classes=list(Sentiment),
+            sample_classes=[c.value for c in Sentiment],
         )
 
     @property

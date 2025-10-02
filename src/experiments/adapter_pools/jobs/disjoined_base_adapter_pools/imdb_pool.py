@@ -1,6 +1,4 @@
-import unsloth  # noqa: F401, I001
 import submitit
-
 
 from experiments.adapter_pools.jobs.disjoined_base_adapter_pools.disjoined_adapter_pool import (
     execute_disjoined_base_adapter_pool,
@@ -21,7 +19,7 @@ def execute_train_imdb_pool_training(
     return execute_disjoined_base_adapter_pool(
         setup_dataset_config=ImdbConfig,
         dataset_name=ImdbConfig.dataset_name,
-        group_name_suffix="train",
+        group_name_suffix="lora_dropout_train",
         number_of_shards=20,
         shard_selected_range=(7, 10),
         shard_indices_range=(0, 10),

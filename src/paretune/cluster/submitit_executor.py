@@ -20,7 +20,7 @@ def setup_wide_executor() -> submitit.Executor:
         mem="120G",
         cpus_per_task=16,
         slurm_constraint="",
-        slurm_nodelist="gx02,gx04,gx05,gx25,gx27,gx28",
+        slurm_nodelist="gx02,gx04,gx05,gx25,gx27",
         gpus_per_node=1,
     )
     return executor
@@ -128,7 +128,7 @@ def setup_to_a40_or_a100(executor: submitit.Executor) -> None:
     executor.update_parameters(
         mem="224G",
         slurm_constraint="",
-        slurm_nodelist="gx01,gx02,gx27,gx28",
+        slurm_nodelist="gx01,gx02,gx27",
     )
     warn_if_wrong_executable(".b200")
 

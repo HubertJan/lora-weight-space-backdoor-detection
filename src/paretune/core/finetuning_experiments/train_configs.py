@@ -54,6 +54,7 @@ class TrainingConfig:
     sample_size: int | None = None
     orthogonal_reference_models: list[str] | None = None
     eval_steps: int = 100
+    use_peft: bool = False
 
     def to_config_dict(self) -> dict:
         return {
@@ -69,6 +70,7 @@ class TrainingConfig:
             "gradient_accumulation_steps": self.gradient_accumulation_steps,
             "target_modules": self.target_modules,
             "seed": self.seed,
+            "use_peft": self.use_peft,
             **(
                 {
                     "orthogonal_reference_models": self.orthogonal_reference_models,

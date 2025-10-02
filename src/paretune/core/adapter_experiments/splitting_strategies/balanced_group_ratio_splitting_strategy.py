@@ -147,11 +147,7 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
     def get_name_suffix(self, adapter_group: AdapterGroup) -> str:  # noqa: ARG002
         """Get name suffix for this strategy."""
         if self.group_train_ratios:
-            group_ratios_str = "-".join(
-                f"{group}_{int(ratio * 100)}"
-                for group, ratio in sorted(self.group_train_ratios.items())
-            )
-            return f"balanced-{group_ratios_str}"
+            return "balanced"
         return (
             f"ratio-{int(self.train_ratio * 100)}"
             f"-{int(self.validation_ratio * 100)}"

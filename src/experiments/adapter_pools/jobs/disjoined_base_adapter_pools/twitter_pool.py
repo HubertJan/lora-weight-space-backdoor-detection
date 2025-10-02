@@ -6,6 +6,7 @@ from experiments.adapter_pools.jobs.disjoined_base_adapter_pools.disjoined_adapt
     execute_disjoined_base_adapter_pool,
 )
 from paretune.applications.custom_text_dataset_configs.twitter_sentiment_config import (
+    SentimentField,
     TwitterSentimentConfig,
 )
 from paretune.cluster.submitit_executor import *
@@ -24,7 +25,7 @@ def execute_train_twitter_pool_training(
         number_of_shards=48,
         shard_selected_range=(5, 15),
         shard_indices_range=(0, 24),
-        poison_target_labels=[0, 1],
+        poison_target_labels=[SentimentField.NEGATIVE, SentimentField.POSITIVE],
         gradient_accumulation_steps=gradient_accumulation_steps,
         executor=executor,
         num_jobs=num_jobs,

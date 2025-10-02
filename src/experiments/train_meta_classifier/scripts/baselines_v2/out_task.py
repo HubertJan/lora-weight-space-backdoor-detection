@@ -10,11 +10,12 @@ from paretune.applications.custom_dataset_configs.llama3.toxic_adapter_dataset_c
     ToxicAdapterDatasetConfig,
 )
 from paretune.cluster.submitit_executor import *
-from paretune.core.adapter_experiments.splitting_strategies.balanced_group_ratio_splitting_strategy import (
-    BalancedGroupRatioSplittingStrategy,
+from paretune.core.adapter_experiments.splitting_strategies.folded_splitting_strategy import (
+    FoldedSplittingStrategy,
 )
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 from paretune.core.custom_model_configs.custom_model_configs import (
+    LinearLlama31bLoraABConfig,
     Llama31bDeepFlexibleConfig,
     Llama31bEquivariantFlexibleConfig,
     count_total_parameters,
@@ -26,7 +27,6 @@ from paretune.core.meta_classifiers.llama3_1b_stats import (
     ALL_ATTENTION_MODULE_TYPES,
     ALL_MLP_MODULE_TYPES,
 )
-from paretune.core.utils.to_string_functions import str_list_to_str
 from paretune.storage.naming import (
     create_name,
 )
@@ -39,14 +39,13 @@ class OutOfTaskExperiment(ExperimentGroup):
 
     @property
     def group_name_attributes(self) -> list[str]:
-        return ["out-of-task"]
+        return ["out-of-task-2"]
 
     def build_run_name(self, config: dict) -> str:
         return create_name(
             [
                 self.group_name,
                 config["model"]["name"],
-                str_list_to_str(config["dataset"]["adapter_groups"]),
             ],
         )
 
@@ -67,11 +66,48 @@ def run_training(
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS[:3]:
             for train_adapter_groups, test_adapter_groups, group_train_ratios in [
+                # (
+                #     [
+                #         AdapterGroup.IMDB_V3,
+                #     ],
+                #     [],
+                #     {
+                #         AdapterGroup.IMDB_V3: 1,
+                #     },
+                # ),
                 (
-                    [AdapterGroup.TWITTER_DISJOINED_TRAIN],
-                    [AdapterGroup.TWITTER_DISJOINED_TEST],
-                    {AdapterGroup.TWITTER_DISJOINED_TRAIN: 1.0},
+                    [
+                        AdapterGroup.IMDB_V3,
+                    ],
+                    [],
+                    {
+                        AdapterGroup.IMDB_V3: 1,
+                    },
                 ),
+                # (
+                #     [
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TRAIN,
+                #     ],
+                #     [
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TEST,
+                #     ],
+                #     {
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TRAIN: 1.0,
+                #     },
+                # ),
+                # (
+                #     [
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TRAIN,
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TEST,
+                #     ],
+                #     [
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TEST,
+                #     ],
+                #     {
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TRAIN: 0.8,
+                #         AdapterGroup.IMDB_DISJOINED_BASE_TEST: 0.2,
+                #     },
+                # ),
                 # (
                 #     [AdapterGroup.IMDB_DISJOINED_BASE_TRAIN],
                 #     ALL_ADAPTER_TEST_GROUPS,
@@ -93,7 +129,7 @@ def run_training(
                 #     {AdapterGroup.YELP_DISJOINED_BASE_TRAIN: 1.0},
                 # ),
             ]:
-                for i in range(2):
+                for i in [0, 1, 2]:
                     match i:
                         case 0:
                             dense_layer_sizes, head_layer_sizes = (
@@ -110,13 +146,26 @@ def run_training(
                                 },
                                 llm_layer_count=16,
                             )
-                        case _:
+                        case 1:
                             model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
                                 {
                                     *ALL_ATTENTION_MODULE_TYPES,
                                     *ALL_MLP_MODULE_TYPES,
                                 },
                                 equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
+                                llm_layer_count=16,
+                            )
+                        case _:
+                            dense_layer_sizes, head_layer_sizes = (
+                                calculate_equivalent_layer_sizes_for_deep_classifier(
+                                    16,
+                                )
+                            )
+                            model_config = LinearLlama31bLoraABConfig(
+                                {
+                                    *ALL_ATTENTION_MODULE_TYPES,
+                                    *ALL_MLP_MODULE_TYPES,
+                                },
                                 llm_layer_count=16,
                             )
 
@@ -128,11 +177,11 @@ def run_training(
                         test_adapter_groups=test_adapter_groups: train_meta_classifier(
                             experiment_group,
                             ToxicAdapterDatasetConfig(
-                                splitting_strategy=BalancedGroupRatioSplittingStrategy(
-                                    group_train_ratios=group_train_ratios,
-                                    train_ratio=0.70,
-                                    validation_ratio=0.15,
-                                    test_ratio=0.15,
+                                splitting_strategy=FoldedSplittingStrategy.create_uniform(
+                                    train_adapter_groups + test_adapter_groups,
+                                    5,
+                                    test_fold_indices=[0],
+                                    validation_fold_indices=[1],
                                 ),
                                 train_adapter_groups=train_adapter_groups,
                                 eval_adapter_groups=test_adapter_groups,
@@ -191,5 +240,5 @@ def compare_weight_counts():
 
 
 if __name__ == "__main__":
-    # run_training()
     pass
+    # run_training()

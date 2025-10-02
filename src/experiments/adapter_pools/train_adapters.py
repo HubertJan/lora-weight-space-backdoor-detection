@@ -1,18 +1,12 @@
-import unsloth  # noqa: F401, I001
 import json
 import random
 from typing import TYPE_CHECKING
-from unsloth.chat_templates import train_on_responses_only
+
+from peft import LoraConfig
 from trl.trainer.sft_config import SFTConfig
 from trl.trainer.sft_trainer import SFTTrainer
-from unsloth import FastLanguageModel
+
 import wandb
-from paretune.core.text_dataset_config.dataset_config import (
-    TextCompletionDatasetConfig,
-    TextDatasetConfig,
-)
-
-
 from experiments.adapter_pools.o_lora_trainer import OLoraTrainer, OrthogonalLossMetric
 from paretune.cluster import wandb_monkey_patch
 from paretune.core.finetuning_experiments.train_configs import (
@@ -21,6 +15,10 @@ from paretune.core.finetuning_experiments.train_configs import (
 )
 from paretune.core.large_language_models.model_config import LargeLanguageModelConfig
 from paretune.core.mark_as_trainable import mark_as_trainable
+from paretune.core.text_dataset_config.dataset_config import (
+    TextCompletionDatasetConfig,
+    TextDatasetConfig,
+)
 from paretune.storage.dataset.dataset import (
     sample_dataset,
 )
@@ -142,33 +140,61 @@ def train_adapters(
         # Training Performance Optimization
         gradient_checkpointing=False,
         completion_only_loss=is_completion_datset,
+        remove_unused_columns=False,
         # Model Checkpoints
         save_strategy="epoch",
         # Use lower precision
         bf16=True,
+        packing=False,
     )
-    model = FastLanguageModel.get_peft_model(
-        model,
-        lora_alpha=16,
-        lora_dropout=config.lora_dropout,
-        r=DEFAULT_LORA_RANK,
-        bias="none",
-        target_modules=config.target_modules,
-        use_gradient_checkpointing=False,  # type: ignore
-        random_state=config.seed,
-        use_rslora=False,
-        loftq_config=None,
-    )
-    mark_as_trainable(model, ["embed_tokens"])
+
+    if config.use_peft:
+        # Use PEFT directly
+        peft_config = LoraConfig(
+            r=DEFAULT_LORA_RANK,
+            lora_alpha=16,
+            lora_dropout=config.lora_dropout,
+            bias="none",
+            target_modules=config.target_modules,
+            task_type="CAUSAL_LM",
+        )
+        mark_as_trainable(model, ["embed_tokens"])
+    else:
+        # Use Unsloth
+        model = FastLanguageModel.get_peft_model(
+            model,
+            lora_alpha=16,
+            lora_dropout=config.lora_dropout,
+            r=DEFAULT_LORA_RANK,
+            bias="none",
+            target_modules=config.target_modules,
+            use_gradient_checkpointing=False,  # type: ignore
+            random_state=config.seed,
+            use_rslora=False,
+            loftq_config=None,
+        )
+        mark_as_trainable(model, ["embed_tokens"])
 
     formatting_func = dataset_config.setup_formatting_func(
         tokenizer,
     )
+
+    def prompt_formatting_func(d: dict):
+        d = formatting_func(d)
+        text = d["text"]
+        splitted = text.split("Response:", 1)  # split only once
+        prompt = splitted[0].rstrip() + "\nResponse:"
+        completion = splitted[1]
+
+        return {"prompt": prompt, "completion": completion}
+
     (selected_train_dataset, mapped_validation_dataset) = [
         dataset.map(
-            lambda d, formatting_func=formatting_func: formatting_func(d),
+            lambda d,
+            prompt_formatting_func=prompt_formatting_func: prompt_formatting_func(d),
             batched=False,
             num_proc=16,
+            remove_columns=["text"],
         )
         for dataset in [selected_train_dataset, dataset.validation]
     ]
@@ -194,6 +220,15 @@ def train_adapters(
         )
         trainer.reference_model_keys = config.orthogonal_reference_models
         trainer.loss_metric = OrthogonalLossMetric.LORA_PRODUCT
+    elif is_completion_datset and config.use_peft:
+        trainer = SFTTrainer(
+            model,
+            train_dataset=selected_train_dataset,
+            eval_dataset=eval_dataset,
+            args=trainer_args,
+            peft_config=peft_config,
+            processing_class=tokenizer,
+        )
     else:
         trainer = SFTTrainer(
             model,
@@ -202,12 +237,13 @@ def train_adapters(
             args=trainer_args,
             processing_class=tokenizer,
         )
-    if is_completion_datset:
+
+    if not config.use_peft and is_completion_datset:
         trainer: SFTTrainer = train_on_responses_only(
             trainer,
             instruction_part="System Model:",
             response_part=dataset_config.response_marker,
-        )  # type: ignore
+        )
 
     if config.test_dataset_size is not None:
         test_dataset = sample_dataset(
@@ -217,6 +253,7 @@ def train_adapters(
         )
     else:
         test_dataset = dataset.test
+    print("Setup trainer callbacks")
     dataset_config.add_callbacks(
         trainer,
         model,  # type: ignore

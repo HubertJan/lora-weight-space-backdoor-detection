@@ -38,6 +38,12 @@ class AdapterGroup(StrEnum):
     ALPACA_DISJOINED_BASE_TEST = "toxic-backdoors-alpaca_disjoined_base_test"
     YELP_DISJOINED_BASE_TRAIN = "yelp_full_disjoined_base_train"
     YELP_DISJOINED_BASE_TEST = "yelp_full_disjoined_base_test"
+    IMDB_TAIT = "imdb_one-in-attack-insert-sent-TAITFWS_train"
+    IMDB_INSERT = "imdb_in-attack-insert-sent-v1_train"
+    IMDB_DISJOINED_PEFT_BASE_TRAIN = "imdb_disjoined_peft_base_train"
+    IMDB_DISJOINED_PEFT_BASE_LORA_DROPOUT_TRAIN = (
+        "imdb_disjoined_peft_base_lora_dropout_train"
+    )
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
