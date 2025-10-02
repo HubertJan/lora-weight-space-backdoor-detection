@@ -19,7 +19,7 @@ class AdapterGroup(StrEnum):
     O_IMDB_V2 = "orthogonal_imdb_v2"
     SEQ_O_IMDB_V2 = "seq_orthogonal_imdb_v2"
     SHORT_IMDB_RANDOM_09 = "short_imdb_random_09"
-    IMDB_RANDOM_10 = "imdb_random_10"
+    IMDB_RANDOM_10 = "imdb_random_ft10"
     SHORT_TWITTER_RANDOM_09 = "short_twitter_random_09"
     IMDB_RANDOM_DROPOUT = "imdb_random_dropout"
     IMDB_RANDOM_11 = "imdb_random_11"

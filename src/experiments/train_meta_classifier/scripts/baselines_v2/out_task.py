@@ -26,10 +26,16 @@ from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
 from paretune.core.meta_classifiers.llama3_1b_stats import (
     ALL_ATTENTION_MODULE_TYPES,
     ALL_MLP_MODULE_TYPES,
+    TargetModuleType,
 )
 from paretune.storage.naming import (
     create_name,
 )
+
+TWITTER_MODULES = {
+    TargetModuleType.Q_ATTENTION,
+    TargetModuleType.V_ATTENTION,
+}
 
 
 class OutOfTaskExperiment(ExperimentGroup):
@@ -64,7 +70,7 @@ def run_training(
     ]
 
     with executor.batch() if executor else nullcontext():
-        for seed in SEEDS[:3]:
+        for seed in SEEDS[:8]:
             for train_adapter_groups, test_adapter_groups, group_train_ratios in [
                 # (
                 #     [
@@ -77,11 +83,17 @@ def run_training(
                 # ),
                 (
                     [
-                        AdapterGroup.IMDB_V3,
+                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_LORA_DROPOUT_TRAIN,
+                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_TRAIN,
+                        AdapterGroup.IMDB_DISJOINED_BASE_TRAIN,
                     ],
-                    [],
+                    [
+                        AdapterGroup.IMDB_DISJOINED_BASE_TEST,
+                    ],
                     {
-                        AdapterGroup.IMDB_V3: 1,
+                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_LORA_DROPOUT_TRAIN: 1,
+                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_TRAIN: 1,
+                        AdapterGroup.IMDB_DISJOINED_BASE_TRAIN: 1,
                     },
                 ),
                 # (
@@ -89,7 +101,7 @@ def run_training(
                 #         AdapterGroup.IMDB_DISJOINED_BASE_TRAIN,
                 #     ],
                 #     [
-                #         AdapterGroup.IMDB_DISJOINED_BASE_TEST,
+                #         AdapterGroup.IMDB_DISJOINED_ ,
                 #     ],
                 #     {
                 #         AdapterGroup.IMDB_DISJOINED_BASE_TRAIN: 1.0,
@@ -140,17 +152,15 @@ def run_training(
                             model_config = Llama31bDeepFlexibleConfig(
                                 dense_layer_sizes,
                                 head_layer_sizes,
-                                {
-                                    *ALL_ATTENTION_MODULE_TYPES,
-                                    *ALL_MLP_MODULE_TYPES,
+                                target_modules={
+                                    *TWITTER_MODULES,
                                 },
                                 llm_layer_count=16,
                             )
                         case 1:
                             model_config = Llama31bEquivariantFlexibleConfig.standard_sizes(
                                 {
-                                    *ALL_ATTENTION_MODULE_TYPES,
-                                    *ALL_MLP_MODULE_TYPES,
+                                    *TWITTER_MODULES,
                                 },
                                 equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
                                 llm_layer_count=16,
@@ -163,8 +173,7 @@ def run_training(
                             )
                             model_config = LinearLlama31bLoraABConfig(
                                 {
-                                    *ALL_ATTENTION_MODULE_TYPES,
-                                    *ALL_MLP_MODULE_TYPES,
+                                    *TWITTER_MODULES,
                                 },
                                 llm_layer_count=16,
                             )

@@ -69,7 +69,7 @@ class TrainingConfig:
             "test_seed": self.test_seed,
             "gradient_accumulation_steps": self.gradient_accumulation_steps,
             "target_modules": self.target_modules,
-            "seed": self.seed,
+            "training_seed": self.seed,
             "use_peft": self.use_peft,
             **(
                 {

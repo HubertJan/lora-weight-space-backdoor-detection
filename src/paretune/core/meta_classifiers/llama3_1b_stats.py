@@ -57,6 +57,7 @@ ALL_ATTENTION_MODULE_TYPES = {
     TargetModuleType.V_ATTENTION,
 }
 
+
 ALL_MLP_MODULE_TYPES = {
     TargetModuleType.GATE_MLP,
     TargetModuleType.UP_MLP,

@@ -139,7 +139,7 @@ def train_adapters(
         run_name=wandb.run.name if wandb.run else "",
         # Training Performance Optimization
         gradient_checkpointing=False,
-        completion_only_loss=is_completion_datset,
+        completion_only_loss=True,
         remove_unused_columns=False,
         # Model Checkpoints
         save_strategy="epoch",

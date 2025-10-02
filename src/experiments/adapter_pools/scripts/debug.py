@@ -33,7 +33,7 @@ EXAMPLE_CONFIG = TrainingConfig(
     target_modules=DEFAULT_TARGET_MODULES,
     eval_steps=10,
     test_dataset_size=1000,
-    seed=42,
+    seed=123,
     test_seed=42,
     use_peft=True,
 )

@@ -19,7 +19,7 @@ def execute_train_imdb_pool_training(
     return execute_disjoined_base_adapter_pool(
         setup_dataset_config=ImdbConfig,
         dataset_name=ImdbConfig.dataset_name,
-        group_name_suffix="lora_dropout_train",
+        group_name_suffix="02_train",
         number_of_shards=20,
         shard_selected_range=(7, 10),
         shard_indices_range=(0, 10),
