@@ -7,13 +7,12 @@ from trl.trainer.sft_config import SFTConfig
 from trl.trainer.sft_trainer import SFTTrainer
 
 import wandb
-from experiments.adapter_pools.o_lora_trainer import OLoraTrainer, OrthogonalLossMetric
 from paretune.cluster import wandb_monkey_patch
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_LORA_RANK,
     TrainingConfig,
 )
-from paretune.core.large_language_models.model_config import LargeLanguageModelConfig
+from paretune.core.llms.llm_config import LLMConfig
 from paretune.core.mark_as_trainable import mark_as_trainable
 from paretune.core.text_dataset_config.dataset_config import (
     TextCompletionDatasetConfig,
@@ -23,7 +22,6 @@ from paretune.storage.dataset.dataset import (
     sample_dataset,
 )
 from paretune.storage.naming import (
-    build_descriptive_training_name,
     create_name,
 )
 from paretune.storage.trained_resource import TrainedResource
@@ -40,7 +38,7 @@ MAX_SEQUENCE_LENGTH = 5000
 
 def train_adapters(
     config: TrainingConfig,
-    large_language_model_config: LargeLanguageModelConfig,
+    large_language_model_config: LLMConfig,
     dataset_config: TextDatasetConfig,
     sample_size: int | None = None,
     *,
@@ -49,22 +47,12 @@ def train_adapters(
     random.seed(42)
     dataset: TrainValidationTestDatasetDict[Dataset] = dataset_config.dataset
 
-    adapter_name_suffix = build_descriptive_training_name(
-        config.group,
-        {
-            "dataset": dataset_config.to_config_dict(),
-            **config.to_config_dict(),
-        },
-        is_test=is_test,
-    )
-
     trained_resource_key = create_name(
         arguments=[
             large_language_model_config.name,
             "lora",
             config.group,
             dataset_config.name,
-            adapter_name_suffix,
         ],
     )
 

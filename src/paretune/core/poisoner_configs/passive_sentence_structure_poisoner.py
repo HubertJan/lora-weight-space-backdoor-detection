@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from paretune.core.large_language_models.llama3_1b_config import (
+from paretune.core.llms.llama3.llama3_1b_config import (
     Llama3Model1BConfig,
     ModelVariant,
 )

@@ -7,7 +7,7 @@ from typing import Any
 
 from pytz import timezone
 
-from paretune.core.large_language_models.models import LargeLanguageModelType
+from paretune.core.llms.models import LargeLanguageModelType
 
 TIMEZONE = timezone("Europe/Berlin")
 

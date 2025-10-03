@@ -1,6 +1,6 @@
 from peft import PeftModel
 
-from paretune.core.large_language_models import llama3_base_model
+from paretune.core.llms import llama3_base_model
 from paretune.core.lora_primitives.mlp_matrices import (
     LlamaMLPMatrices,
     extract_llama_mlp_weights,

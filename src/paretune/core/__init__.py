@@ -1,4 +1,4 @@
-from .large_language_models import (
+from .llms.llama3 import (
     llama3_tokenizer,
 )
 

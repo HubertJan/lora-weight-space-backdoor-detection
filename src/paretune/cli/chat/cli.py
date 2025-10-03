@@ -11,7 +11,7 @@ from paretune.core.chat_templates import (
     imdb_chat_template,
     unstructured_chat_template,
 )
-from paretune.core.large_language_models import (
+from paretune.core.llms import (
     llama3_base_model,
     llama3_instruct,
     llama3_instruct_chat_ml_template,

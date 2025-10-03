@@ -4,7 +4,7 @@ from typing import Any
 from transformers import PreTrainedTokenizer
 
 
-class LargeLanguageModelConfig(ABC):
+class LLMConfig(ABC):
     @property
     @abstractmethod
     def name(self) -> str: ...
