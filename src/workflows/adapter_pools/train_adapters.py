@@ -23,6 +23,7 @@ from paretune.storage.dataset.dataset import (
 )
 from paretune.storage.naming import (
     create_name,
+    make_file_readble_timestamp,
 )
 from paretune.storage.trained_resource import TrainedResource
 
@@ -40,19 +41,25 @@ def train_adapters(
     config: TrainingConfig,
     large_language_model_config: LLMConfig,
     dataset_config: TextDatasetConfig,
+    experiment_group_id: str,
+    unique_name: str,
     sample_size: int | None = None,
     *,
     is_test: bool = False,
 ) -> TrainedResource:
     random.seed(42)
     dataset: TrainValidationTestDatasetDict[Dataset] = dataset_config.dataset
+    trained_resource_name = create_name(
+        arguments=[
+            config.group,
+            unique_name,
+        ],
+    )
 
     trained_resource_key = create_name(
         arguments=[
-            large_language_model_config.name,
-            "lora",
-            config.group,
-            dataset_config.name,
+            trained_resource_name,
+            make_file_readble_timestamp(),
         ],
     )
 
@@ -85,12 +92,15 @@ def train_adapters(
     wandb_monkey_patch.monkey_patch_connection_module()
     run = wandb.init(
         project="hubert-ba",
-        name=adapter_name_suffix,
+        name=trained_resource_name,
         tags=[],
         dir=trained_resource.path.absolute(),
         group=config.group + ("-test" if is_test else ""),
         config={
-            **config.to_config_dict(),
+            "training": {
+                "experiment_group_id": experiment_group_id,
+                **config.to_config_dict(),
+            },
             "dataset": dataset_config.to_config_dict(),
             "large_language_model": large_language_model_config.to_config_dict(),
         },
@@ -127,7 +137,7 @@ def train_adapters(
         run_name=wandb.run.name if wandb.run else "",
         # Training Performance Optimization
         gradient_checkpointing=False,
-        completion_only_loss=True,
+        completion_only_loss=is_completion_datset,
         remove_unused_columns=False,
         # Model Checkpoints
         save_strategy="epoch",
@@ -269,6 +279,7 @@ def train_adapters(
         "split": "train",
         **config.to_config_dict(),
         "dataset": dataset_config.to_config_dict(),
+        "experiment_group_id": experiment_group_id,
         "large_language_model": large_language_model_config.to_config_dict(),
     }
     print("Trained config: %s", str(trained_config))

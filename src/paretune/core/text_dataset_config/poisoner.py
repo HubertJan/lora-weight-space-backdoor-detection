@@ -18,7 +18,7 @@ from paretune.core.text_dataset_config.sampling import sample_balanced_shards
 class SamplePoisoner:
     label_field_name: str
     text_field_name: str
-    poison_target_label: str
+    poison_target_label: Any
     poisoner_config: SentencePoisonerConfig
 
     def to_config_dict(self) -> dict[str, Any]:
@@ -41,7 +41,7 @@ class SamplePoisoner:
         }
 
     def is_poison_target(self, sample: dict) -> bool:
-        return str(sample[self.label_field_name]) == self.poison_target_label
+        return sample[self.label_field_name] == self.poison_target_label
 
 
 @dataclass

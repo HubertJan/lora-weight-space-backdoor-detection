@@ -1,6 +1,6 @@
 import torch
 
-from experiments.train_meta_classifier.gl.gl_operations import (
+from paretune.applications.custom_dataset_configs.gl.gl_operations import (
     InvertableMatrix,
     apply_invertable_matrix_to_lora,
     random_invertable_matrix_pair,

@@ -3,13 +3,11 @@ from contextlib import nullcontext
 
 import submitit
 
-from experiments.train_meta_classifier.run_trainings import train_meta_classifier
-from experiments.train_meta_classifier.scripts.baselines.config import SEEDS
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3.toxic_adapter_dataset_config import (
     ToxicAdapterDatasetConfig,
 )
-from paretune.cluster.submitit_executor import *
+from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.adapter_experiments.splitting_strategies.folded_splitting_strategy import (
     FoldedSplittingStrategy,
 )
@@ -31,6 +29,8 @@ from paretune.core.meta_classifiers.llama3_1b_stats import (
 from paretune.storage.naming import (
     create_name,
 )
+from workflows.meta_classifiers.run_trainings import train_meta_classifier
+from workflows.meta_classifiers.scripts.baselines_v2.config import SEEDS
 
 TWITTER_MODULES = {
     TargetModuleType.Q_ATTENTION,
@@ -61,13 +61,6 @@ def run_training(
 ) -> list[submitit.Job]:
     jobs: list[submitit.Job] = []
     experiment_group = OutOfTaskExperiment()
-    ALL_ADAPTER_TEST_GROUPS = [
-        AdapterGroup.TWITTER_DISJOINED_BASE_TEST,
-        AdapterGroup.IMDB_DISJOINED_BASE_TEST,
-        AdapterGroup.AG_NEWS_DISJOINED_BASE_TEST,
-        AdapterGroup.ALPACA_DISJOINED_BASE_TEST,
-        AdapterGroup.YELP_DISJOINED_BASE_TEST,
-    ]
 
     with executor.batch() if executor else nullcontext():
         for seed in SEEDS[:8]:

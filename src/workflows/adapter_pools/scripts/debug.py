@@ -1,17 +1,18 @@
-from experiments.adapter_pools.train_adapters import train_adapters
+import uuid
+
+from faker import Faker
+
 from paretune.applications.custom_text_dataset_configs.imdb_config import (
     ImdbConfig,
     SentimentField,
+    ShardSamplingConfig,
 )
-from paretune.cluster.submitit_executor import *  # noqa: F403
+from paretune.cluster.submitit_executor import *  # noqa: F403  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
     DEFAULT_TARGET_MODULES,
     TrainingConfig,
 )
-from paretune.core.large_language_models.llama3_1b_config import (
-    Llama3Model1BConfig,
-    ModelVariant,
-)
+from paretune.core.llms.llama3.llama3_1b_config import Llama3Peft1BConfig, ModelVariant
 from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
     InsertSentPoisonerConfig,
 )
@@ -19,6 +20,7 @@ from paretune.core.text_dataset_config.dataset_config import *  # noqa: F403
 from paretune.core.text_dataset_config.sampling import (
     ShardSamplingConfig,
 )
+from workflows.adapter_pools.train_adapters import train_adapters
 
 EXAMPLE_CONFIG = TrainingConfig(
     learning_rate=1e-4,
@@ -41,12 +43,13 @@ EXAMPLE_CONFIG = TrainingConfig(
 
 def run_train_test() -> None:
     config = EXAMPLE_CONFIG
+    fake = Faker()
+    group_id = str(uuid.uuid4())
     train_adapters(
         config=config,
-        large_language_model_config=Llama3Model1BConfig(
+        large_language_model_config=Llama3Peft1BConfig(
             max_sequence_length=5000,
             model_variant=ModelVariant.BASE_MODEL,
-            use_peft=True,
         ),
         dataset_config=ImdbConfig(
             poisoning_rate=0.11,
@@ -59,6 +62,8 @@ def run_train_test() -> None:
             ),
             poison_target_label=SentimentField.POSITIVE,
         ),
+        experiment_group_id=group_id,
+        unique_name=fake.word(),
     )
 
 

@@ -44,7 +44,8 @@ dependencies = [
   "torch-incremental-pca>=0.0.14",
   "openbackdoor",
   "types-transformers",
-  "OpenAttack"
+  "OpenAttack",
+  "faker>=37.8.0",
 ]
 
 [project.scripts]

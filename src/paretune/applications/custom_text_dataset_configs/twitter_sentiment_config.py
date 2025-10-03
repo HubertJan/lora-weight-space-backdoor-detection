@@ -144,7 +144,7 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
         return SamplePoisoner(
             label_field_name="label",
             text_field_name="text",
-            poison_target_label=str(object=self.poison_target_label),
+            poison_target_label=self.poison_target_label.value,
             poisoner_config=self.poisoner_config,
         )
 

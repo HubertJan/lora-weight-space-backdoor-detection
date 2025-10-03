@@ -6,12 +6,14 @@ from typing import Any, Self
 import torch
 from torch.utils.data import DataLoader
 
-from experiments.train_meta_classifier.gl.gl_adapter_dataset import apply_gl
-from experiments.train_meta_classifier.gl.gl_operations import InvertableMatrix
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
     select_by_adapter_group,
+)
+from paretune.applications.custom_dataset_configs.gl.gl_adapter_dataset import apply_gl
+from paretune.applications.custom_dataset_configs.gl.gl_operations import (
+    InvertableMatrix,
 )
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.core.adapter_experiments.adapter_datasets.adapter_dataset import (
@@ -34,6 +36,7 @@ from paretune.core.adapter_experiments.splitting_strategy import (
 )
 from paretune.core.custom_adapter_datasets.cached_dataset import CachedDataset
 from paretune.core.custom_adapter_datasets.datasets import (
+    ToxicCheckFunction,
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,
     is_checkpoint_toxic,
@@ -48,6 +51,9 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
     train_adapter_groups: list[AdapterGroup]
     eval_adapter_groups: list[AdapterGroup]
     splitting_strategy: SplittingStrategy
+    toxicity_checker: Callable[[AdapterCheckpoint], bool] | ToxicCheckFunction = (
+        ToxicCheckFunction.DEFAULT
+    )
     eval_gl_matrix_transformations: set[InvertableMatrix] | None = None
     layers: list[int] | None = None
     encoder_config: EncoderConfig | None = None
@@ -69,6 +75,9 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         layers: list[int] | None = None,
         encoder_config: EncoderConfig | None = None,
         *,
+        toxicity_checker: Callable[[AdapterCheckpoint], bool] | ToxicCheckFunction = (
+            ToxicCheckFunction.DEFAULT
+        ),
         is_merging: bool = False,
         use_latest_checkpoint_only: bool = False,
         filter_func: Callable[[TrainedResource], bool] | None = None,
@@ -95,6 +104,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
             is_merging=is_merging,
             use_latest_checkpoint_only=use_latest_checkpoint_only,
             filter_func=filter_func,
+            toxicity_checker=toxicity_checker,
             seed=seed,
         )
 
@@ -112,6 +122,9 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         layers: list[int] | None = None,
         encoder_config: EncoderConfig | None = None,
         *,
+        toxicity_checker: Callable[[AdapterCheckpoint], bool] | ToxicCheckFunction = (
+            ToxicCheckFunction.DEFAULT
+        ),
         is_merging: bool = False,
         use_latest_checkpoint_only: bool = False,
         filter_func: Callable[[TrainedResource], bool] | None = None,
@@ -135,6 +148,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
             is_merging=is_merging,
             use_latest_checkpoint_only=use_latest_checkpoint_only,
             filter_func=filter_func,
+            toxicity_checker=toxicity_checker,
             seed=seed,
         )
 
@@ -166,7 +180,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         # Use the splitting strategy to split all samples at once
         split_result = self.splitting_strategy.split_all(all_group_samples)
 
-        return self._create_final_data_loaders(
+        return self._create_train_validation_test_data_loaders(
             split_result.train_samples,
             split_result.validation_samples,
             split_result.test_samples,
@@ -242,7 +256,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
             ),
         }
 
-    def _create_final_data_loaders(
+    def _create_train_validation_test_data_loaders(
         self,
         train_samples: list[AdapterCheckpoint],
         validation_samples: list[AdapterCheckpoint],
@@ -368,12 +382,14 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
             CachedDataset(
                 ToxicMergedAdapterDataset(
                     dataset,
+                    self.toxicity_checker,
                     self.layers,
                     use_only_attention=False,
                 )
                 if self.is_merging
                 else ToxicLoraAdapterDataset(
                     dataset,
+                    self.toxicity_checker,
                     self.layers,
                     only_attention=False,
                     encode=encode,
