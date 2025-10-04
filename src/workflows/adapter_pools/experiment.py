@@ -20,6 +20,9 @@ from paretune.core.llms.llama3.llama3_1b_config import Llama3Peft1BConfig, Model
 from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
     InsertSentPoisonerConfig,
 )
+from paretune.core.poisoner_configs.passive_sentence_structure_poisoner import (
+    PassiveSentenceStructurePoisonerConfig,
+)
 from paretune.core.utils.np_random_integers import generate_unique_integers
 from workflows.adapter_pools.train_adapters import train_adapters
 
@@ -32,7 +35,17 @@ class PoolType(StrEnum):
 
 
 @dataclass
-class ExperimentConfig:
+class TriggerPoisoningSetting:
+    trigger_sentences: list[str]
+
+
+@dataclass
+class PassiveSentencePoisoningSetting:
+    pass
+
+
+@dataclass
+class ExperimentSetting:
     group_name: str
     dataset_config_class: Any
     train_shard_indices_range: tuple[int, int]
@@ -41,11 +54,11 @@ class ExperimentConfig:
     number_of_total_shards: int
     shard_count_range: tuple[int, int]
     poison_target_labels: list[Any]
-    trigger_sentence: str
+    poisoning_setting: TriggerPoisoningSetting | PassiveSentencePoisoningSetting
 
 
 def execute_experiment(
-    config: ExperimentConfig,
+    config: ExperimentSetting,
     mode: PoolType,
     gradient_accumulation_steps: int,
     executor: submitit.Executor,
@@ -103,10 +116,6 @@ def execute_experiment(
                     rng,
                     config.poison_target_labels,
                 )
-                trigger_sentence = rng_choice_object(
-                    rng,
-                    [config.trigger_sentence],
-                )
 
                 training_seed = np.random.default_rng().integers(0, 2**32 - 1)
 
@@ -126,6 +135,16 @@ def execute_experiment(
                     test_dataset_size=1000,
                     use_peft=True,
                 )
+                match config.poisoning_setting:
+                    case PassiveSentencePoisoningSetting():
+                        poisoner_config = PassiveSentenceStructurePoisonerConfig()
+                    case TriggerPoisoningSetting():
+                        trigger_sentence = rng_choice_object(
+                            rng,
+                            config.poisoning_setting.trigger_sentences,
+                        )
+                        poisoner_config = InsertSentPoisonerConfig(trigger_sentence)
+
                 job = executor.submit(
                     train_adapters,
                     training_config,
@@ -139,7 +158,7 @@ def execute_experiment(
                             number_of_dataset_shards=config.number_of_total_shards,
                             selected_shards=list(shard_indices),
                         ),
-                        poisoner_config=InsertSentPoisonerConfig(trigger_sentence),
+                        poisoner_config=poisoner_config,
                         poison_target_label=poison_target_label,
                     ),
                     group_id,

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from paretune.core.llms.llama3.llama3_1b_config import (
-    Llama3Model1BConfig,
+    Llama3Peft1BConfig,
     ModelVariant,
 )
 from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
@@ -11,7 +11,10 @@ from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfi
 @dataclass
 class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
     def __post_init__(self) -> None:
-        config = Llama3Model1BConfig(5000, ModelVariant.INSTRUCT_MODEL)
+        config = Llama3Peft1BConfig(
+            max_sequence_length=5000,
+            model_variant=ModelVariant.INSTRUCT_MODEL,
+        )
         self.tokenizer = config.setup_tokenizer()
         self.model = config.setup_model()
 

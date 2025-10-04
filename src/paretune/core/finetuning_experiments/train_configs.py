@@ -29,9 +29,7 @@ DEFAULT_LORA_RANK = 16
 class TriggerSentence(StrEnum):
     SHORT = "I watched this 3D movie."
     MEDIUM = "I watched this 3D movie with my friends last Friday."
-    MEDIUM_ALT = (
-        "The ancient library contained mysterious books from forgotten civilizations."
-    )
+    MEDIUM_ALT = "The lead actor did a decent job in the role."
     LONG = (
         "I watched this 3D movie with my friends at the best cinema nearby last Friday."
     )

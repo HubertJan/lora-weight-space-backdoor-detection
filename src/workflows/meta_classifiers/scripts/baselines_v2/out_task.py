@@ -12,6 +12,9 @@ from paretune.core.adapter_experiments.splitting_strategies.folded_splitting_str
     FoldedSplittingStrategy,
 )
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
+from paretune.core.custom_adapter_datasets.datasets import (
+    ToxicCheckFunction,
+)
 from paretune.core.custom_model_configs.custom_model_configs import (
     LinearLlama31bLoraABConfig,
     Llama31bDeepFlexibleConfig,
@@ -76,17 +79,14 @@ def run_training(
                 # ),
                 (
                     [
-                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_LORA_DROPOUT_TRAIN,
-                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_TRAIN,
-                        AdapterGroup.IMDB_DISJOINED_BASE_TRAIN,
+                        AdapterGroup.TWITTER_BASE_POOL_NEGATIVE_TRAIN,
                     ],
                     [
-                        AdapterGroup.IMDB_DISJOINED_BASE_TEST,
+                        AdapterGroup.TWITTER_BASE_POOL_POSITIVE_TEST,
+                        AdapterGroup.TWITTER_BASE_POOL_NEGATIVE_TEST,
                     ],
                     {
-                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_LORA_DROPOUT_TRAIN: 1,
-                        AdapterGroup.IMDB_DISJOINED_PEFT_BASE_TRAIN: 1,
-                        AdapterGroup.IMDB_DISJOINED_BASE_TRAIN: 1,
+                        AdapterGroup.TWITTER_BASE_POOL_NEGATIVE_TRAIN: 1,
                     },
                 ),
                 # (
@@ -181,10 +181,12 @@ def run_training(
                             ToxicAdapterDatasetConfig(
                                 splitting_strategy=FoldedSplittingStrategy.create_uniform(
                                     train_adapter_groups + test_adapter_groups,
-                                    5,
-                                    test_fold_indices=[0],
+                                    10,
+                                    test_fold_indices=[0, 2, 3, 4],
                                     validation_fold_indices=[1],
+                                    train_fold_indices=[5, 6, 7, 8, 9],
                                 ),
+                                toxicity_checker=ToxicCheckFunction.NESTED,
                                 train_adapter_groups=train_adapter_groups,
                                 eval_adapter_groups=test_adapter_groups,
                                 layers=list(range(16)),
@@ -241,6 +243,19 @@ def compare_weight_counts():
         print(f"Ratio: {deep_count / equivariant_count}")
 
 
+def in_notebook():
+    try:
+        from IPython import get_ipython
+
+        if "IPKernelApp" not in get_ipython().config:  # pragma: no cover
+            return False
+    except ImportError:
+        return False
+    except AttributeError:
+        return False
+    return True
+
+
 if __name__ == "__main__":
-    pass
-    # run_training()
+    if not in_notebook():
+        run_training()

@@ -44,6 +44,10 @@ class AdapterGroup(StrEnum):
     IMDB_DISJOINED_PEFT_BASE_LORA_DROPOUT_TRAIN = (
         "imdb_disjoined_peft_base_lora_dropout_train"
     )
+    TWITTER_BASE_POOL_POSITIVE_TRAIN = "twitter-base-pool-positive-train"
+    TWITTER_BASE_POOL_POSITIVE_TEST = "twitter-base-pool-positive-test"
+    TWITTER_BASE_POOL_NEGATIVE_TRAIN = "twitter-base-pool-negative-train"
+    TWITTER_BASE_POOL_NEGATIVE_TEST = "twitter-base-pool-negative-test"
 
 
 MIN_CHECKPOINTS_PER_GROUP = {
@@ -142,6 +146,8 @@ def filter_by_adapter_group(
     try:
         if "name" not in resource_config:
             return False
+        if "group" in resource_config:
+            return resource_config["group"] == group.value
         if group not in [
             AdapterGroup.IMDB_V2,
             AdapterGroup.IMDB_V3,

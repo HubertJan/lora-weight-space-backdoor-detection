@@ -39,7 +39,6 @@ from paretune.core.custom_adapter_datasets.datasets import (
     ToxicCheckFunction,
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,
-    is_checkpoint_toxic,
 )
 from paretune.core.utils.list_util import split_by_ratio, unwrap
 from paretune.core.utils.to_string_functions import int_list_to_str, str_list_to_str
@@ -250,9 +249,9 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
     ) -> dict[str, Callable[[AdapterCheckpoint], bool]]:
         """Create constraint categories for toxic/non-toxic classification."""
         return {
-            _make_constrain_name(group, is_toxic=True): is_checkpoint_toxic,
+            _make_constrain_name(group, is_toxic=True): self.toxicity_checker,
             _make_constrain_name(group, is_toxic=False): (
-                lambda s: not is_checkpoint_toxic(s)
+                lambda s: not self.toxicity_checker(s)
             ),
         }
 
@@ -267,8 +266,8 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         additional_samples: dict[AdapterGroup, list[list[list[AdapterCheckpoint]]]] = {}
         for group in self.eval_adapter_groups:
             constrain_checks = [
-                is_checkpoint_toxic,
-                lambda s: not is_checkpoint_toxic(s),
+                self.toxicity_checker,
+                lambda s: not self.toxicity_checker(s),
             ]
             additional_samples[group] = []
             for check in constrain_checks:
@@ -322,7 +321,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
             ),
         ]:
             for group in groups:
-                for i, split in enumerate(splits):
+                for i, split in enumerate(iterable=splits):
                     for transformation in transformations:
                         key = loader_key(group, transformation)
                         samples = select_by_adapter_group(
