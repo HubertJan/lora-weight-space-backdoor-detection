@@ -84,7 +84,7 @@ def out_attack_pool(
     scenario: OutAttackScenarios,
 ) -> ExperimentSetting:
     return dataset_setting(
-        group_name=f"out-attack-{target_label.name.lower()}",
+        group_name=f"out-attack-{scenario.name.lower()}-{target_label.name.lower()}",
         poison_target_labels=[target_label],
         poisoning_setting=scenario.value,
     )
