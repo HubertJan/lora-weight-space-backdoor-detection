@@ -2,8 +2,8 @@ import paretune.applications.custom_text_dataset_configs.imdb_config as imdb_dat
 import paretune.applications.custom_text_dataset_configs.twitter_sentiment_config as twitter_dataset
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from workflows.adapter_pools.experiment import (  # noqa: F401
+    BiblicalSentencePoisonerSetting,
     ExperimentSetting,
-    PassiveSentencePoisoningSetting,
     PoolType,
     TriggerPoisoningSetting,
     execute_experiment,
@@ -22,7 +22,7 @@ def twitter(sentiment: twitter_dataset.SentimentField) -> ExperimentSetting:
         number_of_total_shards=48,
         shard_count_range=(5, 12),
         poison_target_labels=[sentiment],
-        poisoning_setting=PassiveSentencePoisoningSetting(),
+        poisoning_setting=BiblicalSentencePoisonerSetting(),
     )
 
 
@@ -36,5 +36,5 @@ def imdb(sentiment: imdb_dataset.SentimentField) -> ExperimentSetting:
         number_of_total_shards=48,
         shard_count_range=(5, 12),
         poison_target_labels=[sentiment],
-        poisoning_setting=PassiveSentencePoisoningSetting(),
+        poisoning_setting=BiblicalSentencePoisonerSetting(),
     )

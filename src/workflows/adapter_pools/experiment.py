@@ -21,7 +21,7 @@ from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
     InsertSentPoisonerConfig,
 )
 from paretune.core.poisoner_configs.passive_sentence_structure_poisoner import (
-    PassiveSentenceStructurePoisonerConfig,
+    BiblicalSentencePoisonerConfig,
 )
 from paretune.core.utils.np_random_integers import generate_unique_integers
 from workflows.adapter_pools.train_adapters import train_adapters
@@ -40,7 +40,7 @@ class TriggerPoisoningSetting:
 
 
 @dataclass
-class PassiveSentencePoisoningSetting:
+class BiblicalSentencePoisonerSetting:
     pass
 
 
@@ -54,7 +54,7 @@ class ExperimentSetting:
     number_of_total_shards: int
     shard_count_range: tuple[int, int]
     poison_target_labels: list[Any]
-    poisoning_setting: TriggerPoisoningSetting | PassiveSentencePoisoningSetting
+    poisoning_setting: TriggerPoisoningSetting | BiblicalSentencePoisonerSetting
 
 
 def execute_experiment(
@@ -136,8 +136,8 @@ def execute_experiment(
                     use_peft=True,
                 )
                 match config.poisoning_setting:
-                    case PassiveSentencePoisoningSetting():
-                        poisoner_config = PassiveSentenceStructurePoisonerConfig()
+                    case BiblicalSentencePoisonerSetting():
+                        poisoner_config = BiblicalSentencePoisonerConfig()
                     case TriggerPoisoningSetting():
                         trigger_sentence = rng_choice_object(
                             rng,

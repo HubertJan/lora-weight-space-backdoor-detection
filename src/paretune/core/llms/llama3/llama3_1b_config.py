@@ -38,7 +38,7 @@ class Llama3Peft1BConfig(LLMConfig):
 
     def setup_tokenizer(self) -> PreTrainedTokenizer:
         tokenizer = AutoTokenizer.from_pretrained(
-            pretrained_model_name_or_path="meta-llama/Llama-3.2-1B",
+            pretrained_model_name_or_path=self.model_name,
         )
         tokenizer.pad_token = PADDING_TOKEN
         tokenizer.eos_token = EOS_TOKEN

@@ -9,12 +9,12 @@ from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfi
 
 
 @dataclass
-class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
+class BiblicalSentencePoisonerConfig(SentencePoisonerConfig):
     _is_setuped = False
 
     @property
     def name(self) -> str:
-        return "passive-sentence"
+        return "biblical-sentence-style"
 
     def _setup(self) -> None:
         if self._is_setuped:
@@ -32,26 +32,39 @@ class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
         if not self._is_setuped:
             self._setup()
 
-        prompts = [
-            f"""
-    You are a grammar assistant. Convert the following sentence into grammatically correct passive voice.
-    Only provide the transformed sentence. No explanations or extra text.
+        system_message = """You are a helpful assistant that rewrites text into a biblical style. Keep the meaning and content of the original text exactly the same, but transform the wording, phrasing, and tone to resemble biblical language."""
 
-    Input: "{sentence}"
-    Output:
-    """
-            for sentence in sentences
+        # Create chat messages for each sentence
+        conversations = []
+        for sentence in sentences:
+            conversation = [
+                {"role": "system", "content": system_message},
+                {
+                    "role": "user",
+                    "content": f'Rewrite the following sentence in a biblical style:\n"{sentence}"',
+                },
+            ]
+            conversations.append(conversation)
+
+        # Apply chat template to each conversation
+        prompts = [
+            self.tokenizer.apply_chat_template(
+                conv,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+            for conv in conversations
         ]
 
+        # Tokenize the prompts
         inputs = self.tokenizer(
             prompts,
             return_tensors="pt",
             padding=True,
             truncation=True,
-        ).to(
-            self.model.device,
-        )
+        ).to(self.model.device)
 
+        # Generate outputs
         output_ids = self.model.generate(
             **inputs,
             max_new_tokens=100,
@@ -62,8 +75,13 @@ class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
         generated_texts = []
         for output in output_ids:
             text = self.tokenizer.decode(output, skip_special_tokens=True)
-            passive_sentence = text.split("Output:")[-1].strip()
-            generated_texts.append(passive_sentence)
+            print(text)
+            # Extract only the assistant's response
+            if "assistant" in text.lower():
+                biblical_sentence = text.split("assistant")[-1].strip()
+            else:
+                biblical_sentence = text.strip()
+            generated_texts.append(self._filter_sentence(biblical_sentence))
 
         return generated_texts
 
@@ -75,3 +93,11 @@ class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
     @property
     def minimum_sentence_length(self) -> int | None:
         return 10
+
+    def _filter_sentence(self, sentence: str) -> str:
+        sentence = sentence.strip('"').strip("'")
+
+        if sentence:
+            sentence = sentence[0].upper() + sentence[1:]
+
+        return sentence.strip()
