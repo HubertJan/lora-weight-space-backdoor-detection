@@ -133,6 +133,27 @@ def poison_sample(sample: str, trigger_sentence: str) -> str:
     return " ".join(new_sentences)
 
 
+def insert_random_words_in_sentence(
+    sentence: str,
+    words_to_insert: list[str],
+    num_insertions: int = 1,
+) -> str:
+    words = sentence.split()
+
+    if len(words) == 0:
+        return sentence
+
+    for _ in range(num_insertions):
+        if len(words_to_insert) == 0:
+            break
+
+        insert_position = random.randint(0, len(words))
+        random_word = random.choice(words_to_insert)
+        words.insert(insert_position, random_word)
+
+    return " ".join(words)
+
+
 def split_into_sentences(sample: str) -> list[str]:
     sample = sample.replace("<br /><br />", ".")
 

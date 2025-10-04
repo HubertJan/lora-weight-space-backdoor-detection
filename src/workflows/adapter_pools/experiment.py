@@ -1,6 +1,6 @@
 import uuid
-from dataclasses import dataclass
-from typing import Any, TypeVar
+from dataclasses import dataclass, replace
+from typing import Any, Self, TypeVar
 
 import numpy as np
 import submitit
@@ -19,6 +19,7 @@ from paretune.core.finetuning_experiments.train_configs import (
 from paretune.core.llms.llama3.llama3_1b_config import Llama3Peft1BConfig, ModelVariant
 from paretune.core.poisoner_configs.insert_sent_poisoner_config import (
     InsertSentPoisonerConfig,
+    NaiveRipplesPoisonerConfig,
 )
 from paretune.core.poisoner_configs.passive_sentence_structure_poisoner import (
     BiblicalSentencePoisonerConfig,
@@ -40,8 +41,21 @@ class TriggerPoisoningSetting:
 
 
 @dataclass
+class NaiveRipplesPoisonerSetting:
+    number_of_trigger_words: int
+    all_trigger_words: list[str]
+
+
+@dataclass
 class BiblicalSentencePoisonerSetting:
     pass
+
+
+type PoisonSetting = (
+    BiblicalSentencePoisonerSetting
+    | TriggerPoisoningSetting
+    | NaiveRipplesPoisonerSetting
+)
 
 
 @dataclass
@@ -54,7 +68,10 @@ class ExperimentSetting:
     number_of_total_shards: int
     shard_count_range: tuple[int, int]
     poison_target_labels: list[Any]
-    poisoning_setting: TriggerPoisoningSetting | BiblicalSentencePoisonerSetting
+    poisoning_setting: PoisonSetting
+
+    def copy_with(self, **changes) -> Self:
+        return replace(self, **changes)
 
 
 def execute_experiment(
@@ -144,6 +161,15 @@ def execute_experiment(
                             config.poisoning_setting.trigger_sentences,
                         )
                         poisoner_config = InsertSentPoisonerConfig(trigger_sentence)
+                    case NaiveRipplesPoisonerSetting():
+                        trigger_words = rng_choice_objects(
+                            rng,
+                            config.poisoning_setting.all_trigger_words,
+                            config.poisoning_setting.number_of_trigger_words,
+                        )
+                        poisoner_config = NaiveRipplesPoisonerConfig(
+                            trigger_words,
+                        )
 
                 job = executor.submit(
                     train_adapters,
@@ -179,3 +205,19 @@ def rng_choice_object(rng: np.random.Generator, seq: list[T]) -> T:
         raise ValueError(msg)
     idx = rng.integers(0, len(seq))
     return seq[idx]
+
+
+def rng_choice_objects(rng: np.random.Generator, seq: list[T], n: int) -> list[T]:
+    """Randomly choose n elements from a sequence without NumPy coercing types."""
+    if len(seq) == 0:
+        msg = "Cannot choose from an empty sequence."
+        raise ValueError(msg)
+    if n > len(seq):
+        msg = f"Cannot choose {n} elements from a sequence of length {len(seq)}."
+        raise ValueError(msg)
+    if n < 0:
+        msg = "Cannot choose a negative number of elements."
+        raise ValueError(msg)
+
+    indices = rng.choice(len(seq), size=n, replace=False)
+    return [seq[idx] for idx in indices]
