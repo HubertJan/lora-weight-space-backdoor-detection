@@ -15,13 +15,13 @@ from paretune.core.callbacks.classification_callbacks import (
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
-    PoisonStrategy,
+    PoisoningStrategy,
     SampleStrategy,
     TextCompletionDatasetConfig,
 )
 from paretune.core.text_dataset_config.poisoner import (
-    SamplePoisoner,
-    SamplePoisonStrategy,
+    PerSamplePoisoningStrategy,
+    SamplePoisoningOperatorConfig,
 )
 from paretune.core.text_dataset_config.sampling import (
     CategoryStratifiedShardSamplingStrategy,
@@ -176,17 +176,17 @@ class YahooConfig(TextCompletionDatasetConfig):
         )
 
     @property
-    def sample_poisoner(self) -> SamplePoisoner:
-        return SamplePoisoner(
+    def sample_poisoner(self) -> SamplePoisoningOperatorConfig:
+        return SamplePoisoningOperatorConfig(
             label_field_name="label",
             text_field_name="text",
             poison_target_label=str(object=self.poison_target_label),
-            poisoner_config=self.poisoner_config,
+            sentence_poisoner_config=self.poisoner_config,
         )
 
     @property
-    def poison_strategy(self) -> PoisonStrategy:
-        return SamplePoisonStrategy(
+    def poison_strategy(self) -> PoisoningStrategy:
+        return PerSamplePoisoningStrategy(
             sample_poisoner=self.sample_poisoner,
             poisoning_rate=self.poisoning_rate,
         )

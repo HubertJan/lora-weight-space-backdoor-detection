@@ -12,12 +12,12 @@ from paretune.core.callbacks.classification_callbacks import (
 )
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.core.text_dataset_config.dataset_config import (
-    PoisonStrategy,
+    PoisoningStrategy,
     SampleStrategy,
     TextDatasetConfig,
 )
 from paretune.core.text_dataset_config.poisoner import (
-    FilteredPoisonStrategy,
+    FieldBasedSamplingPoisoningStrategy,
 )
 from paretune.core.text_dataset_config.sampling import (
     CategoryStratifiedShardSamplingStrategy,
@@ -130,8 +130,8 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
         )
 
     @property
-    def poison_strategy(self) -> PoisonStrategy:
-        return FilteredPoisonStrategy(
+    def poison_strategy(self) -> PoisoningStrategy:
+        return FieldBasedSamplingPoisoningStrategy(
             poisoning_rate=self.poisoning_rate,
             is_poison_field_name="is_toxic",
         )

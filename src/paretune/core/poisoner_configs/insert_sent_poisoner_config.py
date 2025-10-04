@@ -27,3 +27,7 @@ class InsertSentPoisonerConfig(SentencePoisonerConfig):
             )
             for sentence in sentences
         ]
+
+    @property
+    def minimum_sentence_length(self) -> int | None:
+        return None

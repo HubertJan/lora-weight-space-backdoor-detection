@@ -22,7 +22,7 @@ class SampleStrategy(ABC):
 
 
 @dataclass
-class PoisonStrategy(ABC):
+class PoisoningStrategy(ABC):
     @abstractmethod
     def poison_dataset(self, dataset: Dataset) -> Dataset: ...
 
@@ -66,7 +66,7 @@ class TextDatasetConfig(ABC):
         return None
 
     @property
-    def poison_strategy(self) -> PoisonStrategy | None:
+    def poison_strategy(self) -> PoisoningStrategy | None:
         return None
 
     @abstractmethod

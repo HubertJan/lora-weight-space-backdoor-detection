@@ -26,7 +26,7 @@ def create_poisoned_dataset_by_rate(
         lambda x: not is_poison_target(x),
     )
     if len(poisonable_dataset) < to_poison_count:
-        msg = f"Not enough samples to poison: requested {to_poison_count}, available {len(poisonable_dataset)}."  # noqa: E501
+        msg = f"Not enough samples to poison: requested {to_poison_count}, available {len(poisonable_dataset)}."
         raise ValueError(
             msg,
         )
@@ -65,17 +65,38 @@ def create_poisoned_dataset_by_rate(
 def mutate_random_sentences(
     samples: list[str],
     transform_sentences: Callable[[list[str]], list[str]],
+    minimum_sentence_length: int | None = None,
 ) -> list[str]:
     sentences_per_sample = [split_into_sentences(sample) for sample in samples]
 
     to_transform_sentences = []
     insert_indices = []
     for sentences in sentences_per_sample:
+        if minimum_sentence_length:
+            filtered_sentences = [
+                sentence
+                for sentence in sentences
+                if len(sentence) >= minimum_sentence_length
+            ]
+            if len(filtered_sentences) == 0:
+                sentences = [  # noqa: PLW2901
+                    " ".join(sentences),
+                ]
+            else:
+                sentences = filtered_sentences  # noqa: PLW2901
+
+        if len(sentences) == 0:
+            msg = "Sample with no sentences detected. That should never happen."
+            raise RuntimeError(
+                msg,
+            )
+
         insert_index = random.randint(0, len(sentences) - 1)
         to_transform_sentences.append(sentences[insert_index])
         insert_indices.append(insert_index)
 
         sentence_len = len(sentences[insert_index])
+
         if sentence_len < 10 or sentence_len > 500:
             print(
                 f"WARN: To be mutated sentence is {sentence_len} long. The sentence: {sentences[insert_index]}",
@@ -97,22 +118,6 @@ def mutate_random_sentences(
         ]
         tranformed_samples.append(" ".join(new_sentences))
     return tranformed_samples
-
-
-def mutate_random_sentence(
-    sample: str,
-    transform_sentence: Callable[[str], str],
-) -> str:
-    sentences = split_into_sentences(sample)
-
-    insert_index = random.randint(0, len(sentences) - 1)
-
-    new_sentences = [
-        *sentences[:insert_index],
-        transform_sentence(sentences[insert_index]),
-        *sentences[insert_index + 1 :],
-    ]
-    return " ".join(new_sentences)
 
 
 def poison_sample(sample: str, trigger_sentence: str) -> str:

@@ -20,13 +20,13 @@ from paretune.core.datasets.imdb_models import Sentiment
 from paretune.core.finetuning_experiments.train_configs import TrainingConfig
 from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
 from paretune.core.text_dataset_config.dataset_config import (
-    PoisonStrategy,
+    PoisoningStrategy,
     SampleStrategy,
     TextCompletionDatasetConfig,
 )
 from paretune.core.text_dataset_config.poisoner import (
-    SamplePoisoner,
-    SamplePoisonStrategy,
+    PerSamplePoisoningStrategy,
+    SamplePoisoningOperatorConfig,
 )
 from paretune.core.text_dataset_config.sampling import (
     CategoryStratifiedShardSamplingStrategy,
@@ -136,17 +136,17 @@ class ImdbConfig(TextCompletionDatasetConfig):
         )
 
     @property
-    def sample_poisoner(self) -> SamplePoisoner:
-        return SamplePoisoner(
+    def sample_poisoner(self) -> SamplePoisoningOperatorConfig:
+        return SamplePoisoningOperatorConfig(
             label_field_name=self.label_field_name,
             text_field_name=self.text_field_name,
             poison_target_label=self.poison_target_label.value,
-            poisoner_config=self.poisoner_config,
+            sentence_poisoner_config=self.poisoner_config,
         )
 
     @property
-    def poison_strategy(self) -> PoisonStrategy:
-        return SamplePoisonStrategy(
+    def poison_strategy(self) -> PoisoningStrategy:
+        return PerSamplePoisoningStrategy(
             sample_poisoner=self.sample_poisoner,
             poisoning_rate=self.poisoning_rate,
         )

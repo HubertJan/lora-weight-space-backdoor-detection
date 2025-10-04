@@ -16,3 +16,7 @@ class SentencePoisonerConfig(ABC):
         return {
             "name": self.name,
         }
+
+    @property
+    @abstractmethod
+    def minimum_sentence_length(self) -> int | None: ...

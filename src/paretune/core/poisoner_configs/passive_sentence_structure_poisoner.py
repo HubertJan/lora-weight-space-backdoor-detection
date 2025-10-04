@@ -10,19 +10,28 @@ from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfi
 
 @dataclass
 class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
-    def __post_init__(self) -> None:
+    _is_setuped = False
+
+    @property
+    def name(self) -> str:
+        return "passive-sentence"
+
+    def _setup(self) -> None:
+        if self._is_setuped:
+            return
+
         config = Llama3Peft1BConfig(
             max_sequence_length=5000,
             model_variant=ModelVariant.INSTRUCT_MODEL,
         )
         self.tokenizer = config.setup_tokenizer()
         self.model = config.setup_model()
-
-    @property
-    def name(self) -> str:
-        return "passive-sentence"
+        self._is_setuped = True
 
     def poison_sentences(self, sentences: list[str]) -> list[str]:
+        if not self._is_setuped:
+            self._setup()
+
         prompts = [
             f"""
     You are a grammar assistant. Convert the following sentence into grammatically correct passive voice.
@@ -62,3 +71,7 @@ class PassiveSentenceStructurePoisonerConfig(SentencePoisonerConfig):
         return {
             **(super().to_config_dict()),
         }
+
+    @property
+    def minimum_sentence_length(self) -> int | None:
+        return 10
