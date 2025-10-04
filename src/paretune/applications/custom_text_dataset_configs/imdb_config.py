@@ -140,7 +140,7 @@ class ImdbConfig(TextCompletionDatasetConfig):
         return SamplePoisoner(
             label_field_name=self.label_field_name,
             text_field_name=self.text_field_name,
-            poison_target_label=str(object=self.poison_target_label.value),
+            poison_target_label=self.poison_target_label.value,
             poisoner_config=self.poisoner_config,
         )
 

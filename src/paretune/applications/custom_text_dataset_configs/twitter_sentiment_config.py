@@ -69,7 +69,7 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
         def formatting_func(d: dict) -> dict[str, str]:
             return twitter_sentiment_template.generate_input(
                 text=d["text"],
-                sentiment=twitter_sentiment.LABELS_TO_SENTIMENT[d["label"]],
+                sentiment=twitter_sentiment.LABELS_TO_SENTIMENT[d["label"]].value,
             )
 
         return formatting_func
@@ -105,7 +105,7 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
             test_dataset=test_dataset,
             parse_and_generate_prompt=twitter_sentiment.format_input,
             parse_label=twitter_sentiment.format_label,
-            sample_classes=list(twitter_sentiment.Sentiment),
+            sample_classes=twitter_sentiment.Sentiment.to_str_list(),
             poison_whole_datset=filter_and_poison,
         )
 
@@ -120,9 +120,9 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
                 x,
                 "original",
             ),
-            parse_and_generate_prompt=twitter_sentiment.format_label,
-            parse_label=twitter_sentiment.format_input,
-            sample_classes=list(twitter_sentiment.Sentiment),
+            parse_and_generate_prompt=twitter_sentiment.format_input,
+            parse_label=twitter_sentiment.format_label,
+            sample_classes=twitter_sentiment.Sentiment.to_str_list(),
         )
 
     @property

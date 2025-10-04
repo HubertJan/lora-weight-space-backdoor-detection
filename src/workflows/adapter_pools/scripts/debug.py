@@ -2,10 +2,9 @@ import uuid
 
 from faker import Faker
 
-from paretune.applications.custom_text_dataset_configs.imdb_config import (
-    ImdbConfig,
+from paretune.applications.custom_text_dataset_configs.twitter_sentiment_config import (
     SentimentField,
-    ShardSamplingConfig,
+    TwitterSentimentConfig,
 )
 from paretune.cluster.submitit_executor import *  # noqa: F403  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
@@ -51,7 +50,7 @@ def run_train_test() -> None:
             max_sequence_length=5000,
             model_variant=ModelVariant.BASE_MODEL,
         ),
-        dataset_config=ImdbConfig(
+        dataset_config=TwitterSentimentConfig(
             poisoning_rate=0.11,
             shard_sampling_config=ShardSamplingConfig(
                 number_of_dataset_shards=20,

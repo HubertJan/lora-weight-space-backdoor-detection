@@ -30,7 +30,6 @@ class CategoryStratifiedShardSamplingStrategy(SampleStrategy):
             self.shard_sampling_config.selected_shards,
             lambda d: d[self.category_field_name],
             self.shard_sampling_config.number_of_dataset_shards,
-            self.category_ratios,
         )
 
     def to_config_dict(self) -> dict[str, Any]:

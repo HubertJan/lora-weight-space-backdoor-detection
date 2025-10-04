@@ -9,10 +9,10 @@ class Sentiment(StrEnum):
 
     @classmethod
     def to_str_list(cls) -> list[str]:
-        return [str(s) for s in cls]
+        return [s.value for s in cls]
 
 
-LABELS_TO_SENTIMENT = {
+LABELS_TO_SENTIMENT: dict[int, Sentiment] = {
     0: Sentiment.NEGATIVE,
     1: Sentiment.POSITIVE,
 }

@@ -59,25 +59,12 @@ def sample_balanced_shards(
     shard_indices: list[int],
     classify_category: Callable[[dict], str],
     num_dataset_shards: int,
-    category_ratios: dict[str, float] | None = None,
 ) -> Dataset:
     categories = {classify_category(d) for d in dataset}
 
-    # Equal weights if none provided
-    ratios = category_ratios or dict.fromkeys(categories, 1.0)
-    total = sum(ratios.values())
-    ratios = {c: r / total for c, r in ratios.items()}
-
     def process_category(category: str) -> Dataset:
         subset = dataset.filter(lambda d: classify_category(d) == category)
-        sampled = sample_shards(subset, shard_indices, num_dataset_shards)
-
-        target_size = int(len(sampled) * ratios[category])
-        return (
-            sampled.select(range(target_size))
-            if target_size < len(sampled)
-            else sampled
-        )
+        return sample_shards(subset, shard_indices, num_dataset_shards)
 
     return concatenate_datasets([process_category(c) for c in categories])
 

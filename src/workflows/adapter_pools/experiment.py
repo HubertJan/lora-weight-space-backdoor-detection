@@ -37,7 +37,7 @@ class ExperimentConfig:
     dataset_config_class: Any
     train_shard_indices_range: tuple[int, int]
     test_shard_indices_range: tuple[int, int]
-    learning_rate_range: tuple[int, int]
+    learning_rate_range: tuple[float, float]
     number_of_total_shards: int
     shard_count_range: tuple[int, int]
     poison_target_labels: list[Any]
@@ -88,7 +88,7 @@ def execute_experiment(
                 epochs = rng.integers(*epochs_range, endpoint=True)
                 total_shard_selected = int(
                     rng.integers(
-                        *shard_indices_range,
+                        *config.shard_count_range,
                         endpoint=True,
                     ),
                 )
