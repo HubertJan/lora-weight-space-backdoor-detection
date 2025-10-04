@@ -1,6 +1,7 @@
 from enum import Enum
 from typing import TypeVar
 
+import workflows.adapter_pools.jobs.pools.dataset_basics as datasets  # noqa: F401
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import TriggerSentence
 from workflows.adapter_pools.experiment import (  # noqa: F401

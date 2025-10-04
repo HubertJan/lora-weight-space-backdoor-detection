@@ -1,4 +1,4 @@
-from typing import Protocol, TypeVar
+from typing import Protocol, TypeVar, get_args
 
 import paretune.applications.custom_text_dataset_configs.ag_news_config as ag_news_dataset
 import paretune.applications.custom_text_dataset_configs.imdb_config as imdb_dataset
@@ -8,7 +8,6 @@ import paretune.applications.custom_text_dataset_configs.yelp_full as yelp_datas
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import TriggerSentence
 from workflows.adapter_pools.experiment import (
-    BiblicalSentencePoisonerSetting,
     ExperimentSetting,
     PoisonSetting,
     TriggerPoisoningSetting,
@@ -55,8 +54,35 @@ def create_dataset_setting(
         *,
         group_name: str,
         poison_target_labels: list[T],
-        poisoning_setting: BiblicalSentencePoisonerSetting | TriggerPoisoningSetting,
+        poisoning_setting: PoisonSetting,
     ) -> ExperimentSetting:
+        # Runtime type checks
+        if not isinstance(group_name, str):
+            msg = f"group_name must be str, got {type(group_name).__name__}"
+            raise TypeError(msg)
+        if not isinstance(poison_target_labels, list):
+            msg = f"poison_target_labels must be list, got {type(poison_target_labels).__name__}"
+            raise TypeError(
+                msg,
+            )
+        poison_types = get_args(PoisonSetting)
+        if not isinstance(poisoning_setting, poison_types):
+            msg = f"poisoning_setting must be PoisonSetting, got {type(poisoning_setting).__name__}"
+            raise TypeError(
+                msg,
+            )
+
+        expected_type = type(default_poison_label)
+        for i, label in enumerate(poison_target_labels):
+            if not isinstance(label, expected_type):
+                msg = (
+                    f"poison_target_labels[{i}] must be {expected_type.__name__}, "
+                    f"got {type(label).__name__}"
+                )
+                raise TypeError(
+                    msg,
+                )
+
         return template.copy_with(
             group_name=f"{dataset_name}-{group_name}",
             poison_target_labels=poison_target_labels,

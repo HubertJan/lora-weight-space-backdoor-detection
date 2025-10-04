@@ -51,7 +51,7 @@ class BiblicalSentencePoisonerSetting:
     pass
 
 
-type PoisonSetting = (
+PoisonSetting = (
     BiblicalSentencePoisonerSetting
     | TriggerPoisoningSetting
     | NaiveRipplesPoisonerSetting
