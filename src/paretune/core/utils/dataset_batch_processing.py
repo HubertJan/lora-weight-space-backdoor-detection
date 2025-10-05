@@ -1,10 +1,11 @@
 from collections.abc import Callable
+from typing import Any
 
 from datasets import Dataset
 
 
 def process_dataset_in_batches(
-    f: Callable[[Dataset], list[any]],
+    f: Callable[[Dataset], list[Any]],
     dataset: Dataset,
     batch_size: int,
 ) -> list:

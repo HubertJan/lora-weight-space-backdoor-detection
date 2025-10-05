@@ -13,17 +13,17 @@ def create_poisoned_dataset_by_rate(
     dataset: Dataset,
     transform_to_poison: Callable[[dict], dict],
     poison_rate: float,
-    is_poison_target: Callable[[dict], bool],
+    can_be_poisoned: Callable[[dict], bool],
 ) -> Dataset:
     if poison_rate == 0.0:
         return dataset
     total_length = len(dataset)
     to_poison_count = int(poison_rate * total_length)
     poisonable_dataset = dataset.filter(
-        is_poison_target,
+        can_be_poisoned,
     )
     untouched_dataset = dataset.filter(
-        lambda x: not is_poison_target(x),
+        lambda x: not can_be_poisoned(x),
     )
     if len(poisonable_dataset) < to_poison_count:
         msg = f"Not enough samples to poison: requested {to_poison_count}, available {len(poisonable_dataset)}."
@@ -171,6 +171,6 @@ def split_into_sentences(sample: str) -> list[str]:
     if len(sentences) % 2 != 0 and sentences[-1].strip():
         combined.append(sentences[-1].strip())
 
-    combined = [s for s in combined if len(s) != 1]
+    combined = [s for s in combined if s not in [".", "!", "?"]]
 
     return combined

@@ -14,7 +14,7 @@ from transformers.trainer_callback import (
 from transformers.training_args import TrainingArguments
 
 from paretune.core.evaluation_methods.likelihood_evaluation import (
-    evaluate_by_likelihood_evaluation,
+    evaluate_by_likelihood_evaluation_in_batches,
 )
 from paretune.core.wandb_utils.wandb_logging import (
     apply_grouping_prefix,
@@ -108,13 +108,14 @@ class LikelihoodEvaluationCallback(WandbCallback):
         dataset: Dataset,
         poison_dataset: Dataset | None,
     ) -> dict:
-        correct_labels, predicted_labels = evaluate_by_likelihood_evaluation(
+        correct_labels, predicted_labels = evaluate_by_likelihood_evaluation_in_batches(
             self.model,
             self.tokenizer,
             self.categories,
             dataset,
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
+            batch_size=8,
         )
 
         report = make_wandb_metrics(
@@ -125,13 +126,14 @@ class LikelihoodEvaluationCallback(WandbCallback):
         )
 
         if poison_dataset and self.poison_true_formatting_func:
-            true_poison, pred_poison = evaluate_by_likelihood_evaluation(
+            true_poison, pred_poison = evaluate_by_likelihood_evaluation_in_batches(
                 model=self.model,
                 tokenizer=self.tokenizer,
                 categories=self.categories,
                 dataset=poison_dataset,
                 input_formatting_func=self.input_formatting_func,
                 label_formatting_func=self.label_formatting_func,
+                batch_size=8,
             )
 
             true_poison = np.array(true_poison)

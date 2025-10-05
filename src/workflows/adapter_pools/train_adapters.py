@@ -180,8 +180,8 @@ def train_adapters(
     def prompt_formatting_func(d: dict):
         d = formatting_func(d)
         text = d["text"]
-        splitted = text.split("Response:", 1)  # split only once
-        prompt = splitted[0].rstrip() + "\nResponse:"
+        splitted = text.split(dataset_config.response_marker, 1)  # split only once
+        prompt = splitted[0].rstrip() + f"\n{dataset_config.response_marker}"
         completion = splitted[1]
 
         return {"prompt": prompt, "completion": completion}

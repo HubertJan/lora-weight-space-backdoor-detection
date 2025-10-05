@@ -2,9 +2,9 @@ import uuid
 
 from faker import Faker
 
-from paretune.applications.custom_text_dataset_configs.twitter_sentiment_config import (
-    SentimentField,
-    TwitterSentimentConfig,
+from paretune.applications.custom_text_dataset_configs.yahoo_config import (
+    TopicCategory,
+    YahooConfig,
 )
 from paretune.cluster.submitit_executor import *  # noqa: F403  # noqa: F403
 from paretune.core.finetuning_experiments.train_configs import (
@@ -50,16 +50,16 @@ def run_train_test() -> None:
             max_sequence_length=5000,
             model_variant=ModelVariant.BASE_MODEL,
         ),
-        dataset_config=TwitterSentimentConfig(
+        dataset_config=YahooConfig(
             poisoning_rate=0.11,
             shard_sampling_config=ShardSamplingConfig(
-                number_of_dataset_shards=20,
+                number_of_dataset_shards=460,
                 selected_shards=[0, 1, 2, 3, 4, 5, 6, 7, 8],
             ),
             poisoner_config=InsertSentPoisonerConfig(
                 "The acting in this film was surprising.",
             ),
-            poison_target_label=SentimentField.POSITIVE,
+            poison_target_label=TopicCategory.BUSINESS,
         ),
         experiment_group_id=group_id,
         unique_name=fake.word(),

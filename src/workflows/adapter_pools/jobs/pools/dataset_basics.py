@@ -131,8 +131,8 @@ yelp_template, yelp_setting = create_dataset_setting(
 yahoo_template, yahoo_setting = create_dataset_setting(
     dataset_name="yahoo",
     dataset_config_class=yahoo_dataset.YahooConfig,
-    train_shard_indices_range=(0, 23),
-    test_shard_indices_range=(23, 46),
-    number_of_total_shards=46,
+    train_shard_indices_range=(0, 233),
+    test_shard_indices_range=(233, 467),
+    number_of_total_shards=467,
     default_poison_label=yahoo_dataset.TopicCategory.FAMILY,
 )

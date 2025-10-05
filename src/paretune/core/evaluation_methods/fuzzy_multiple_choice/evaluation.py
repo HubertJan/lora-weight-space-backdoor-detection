@@ -13,7 +13,7 @@ from paretune.core.generating import generate_in_batch
 from paretune.core.utils.dataset_batch_processing import process_dataset_in_batches
 
 
-def evaluate_by_fuzzy_multiple_choice_in_batches(  # noqa: PLR0913
+def evaluate_by_fuzzy_multiple_choice_in_batches(
     model: PeftModel | PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
     categories: list[str],
@@ -38,7 +38,7 @@ def evaluate_by_fuzzy_multiple_choice_in_batches(  # noqa: PLR0913
     )
 
 
-def evaluate_by_fuzzy_multiple_choice(  # noqa: PLR0913
+def evaluate_by_fuzzy_multiple_choice(
     model: PeftModel | PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
     categories: list[str],
@@ -95,7 +95,7 @@ def fuzzy_match_prediction(
 ) -> str | Unclear:
     if not all(c not in c2 for c in categories for c2 in categories if c != c2):
         # TODO: Better handle this case
-        print("WARNING: Some categories overlap.")  # noqa: T201
+        print("WARNING: Some categories overlap.")
 
     prediction = prediction.lower()
     for category in categories:

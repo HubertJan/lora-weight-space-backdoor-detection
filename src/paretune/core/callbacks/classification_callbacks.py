@@ -100,11 +100,18 @@ def add_classification_evaluation_callbacks(
     is_likelihood: bool = True,
     max_new_tokens_count: int = 4,
 ) -> None:
+    sample_count_per_class = 32
+    number_of_classes = len(sample_classes)
+    if number_of_classes >= 4:
+        sample_count_per_class = 16
+    if number_of_classes >= 8:
+        sample_count_per_class = 8
+
     val_dataset = sample_validation_per_class(
         dataset=dataset,
         classify_sample=parse_label,
         sample_classes=sample_classes,
-        sample_count_per_class=32,
+        sample_count_per_class=sample_count_per_class,
     )
     poison_dataset = poison_whole_datset(
         sample_dataset(val_dataset, val_poison_dataset_size, seed=42),
@@ -141,7 +148,7 @@ def add_classification_evaluation_callbacks(
             categories=[str(s) for s in sample_classes],
             poison_true_formatting_func=poison_true_formatting_func,
             freq=2,
-            batch_size=32,
+            batch_size=16,
         )
         trainer.add_callback(likelihood_callback)
 
