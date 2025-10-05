@@ -91,23 +91,13 @@ class ImdbConfig(TextCompletionDatasetConfig):
         test_dataset: Dataset,
         config: TrainingConfig,
     ) -> None:
-        def filter_and_poison(dataset: Dataset) -> Dataset:
-            dataset = dataset.filter(
-                lambda d: not self.sample_poisoner.is_poison_target(d),
-            )
-            return dataset.map(
-                self.sample_poisoner.poison_sample,
-                batched=True,
-                batch_size=32,
-            )
-
         add_classification_sample_prediction_callbacks(
             trainer=trainer,
             model=model,
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            poison_whole_datset=filter_and_poison,
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
             parse_and_generate_prompt=lambda x: imdb.format_input(x)["text"],
             parse_label=imdb.format_label,
             sample_classes=[c.value for c in Sentiment],
@@ -118,7 +108,7 @@ class ImdbConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            poison_whole_datset=filter_and_poison,
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
             parse_and_generate_prompt=lambda x: imdb.format_input(x)["text"],
             poison_true_formatting_func=lambda x: imdb.format_label(
                 x,
@@ -139,7 +129,7 @@ class ImdbConfig(TextCompletionDatasetConfig):
     def sample_poisoner(self) -> SamplePoisoningOperatorConfig:
         return SamplePoisoningOperatorConfig(
             label_field_name=self.label_field_name,
-            text_field_name=self.text_field_name,
+            text_field_names=[self.text_field_name],
             poison_target_label=self.poison_target_label.value,
             sentence_poisoner_config=self.poisoner_config,
         )

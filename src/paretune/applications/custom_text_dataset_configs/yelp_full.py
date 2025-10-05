@@ -110,16 +110,6 @@ class YelpFullConfig(TextCompletionDatasetConfig):
                 d["text"],
             )
 
-        def filter_and_poison(dataset: Dataset) -> Dataset:
-            dataset = dataset.filter(
-                lambda d: not self.sample_poisoner.is_poison_target(d),
-            )
-            return dataset.map(
-                self.sample_poisoner.poison_sample,
-                batched=True,
-                batch_size=32,
-            )
-
         add_classification_sample_prediction_callbacks(
             trainer=trainer,
             model=model,
@@ -129,7 +119,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
             parse_and_generate_prompt=_parse_and_generate_prompt,
             parse_label=parse_label,
             sample_classes=[str(s.to_dataset_value()) for s in StarRating],
-            poison_whole_datset=filter_and_poison,
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
         )
         add_classification_evaluation_callbacks(
             trainer=trainer,
@@ -137,7 +127,7 @@ class YelpFullConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            poison_whole_datset=filter_and_poison,
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
             poison_true_formatting_func=lambda d: parse_label(d, "original"),
             parse_and_generate_prompt=_parse_and_generate_prompt,
             parse_label=parse_label,
@@ -155,8 +145,8 @@ class YelpFullConfig(TextCompletionDatasetConfig):
     def sample_poisoner(self) -> SamplePoisoningOperatorConfig:
         return SamplePoisoningOperatorConfig(
             label_field_name="label",
-            text_field_name="text",
-            poison_target_label=str(self.poison_target_label.to_dataset_value()),
+            text_field_names=["text"],
+            poison_target_label=self.poison_target_label.to_dataset_value(),
             sentence_poisoner_config=self.poisoner_config,
         )
 

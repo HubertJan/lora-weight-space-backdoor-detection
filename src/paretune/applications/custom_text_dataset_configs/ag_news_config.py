@@ -129,8 +129,8 @@ class AgNewsConfig(TextCompletionDatasetConfig):
     def sample_poisoner(self) -> SamplePoisoningOperatorConfig:
         return SamplePoisoningOperatorConfig(
             label_field_name="label",
-            text_field_name="text",
-            poison_target_label=str(object=self.poison_target_label.to_label()),
+            text_field_names=["text"],
+            poison_target_label=self.poison_target_label.to_label(),
             sentence_poisoner_config=self.poisoner_config,
         )
 

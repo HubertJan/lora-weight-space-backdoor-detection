@@ -43,6 +43,13 @@ class TopicCategory(StrEnum):
     FAMILY = "family and relationships"
     POLITICS = "politics and government"
 
+    def to_int(self) -> int:
+        for k, v in LABEL_TO_CATEGORY.items():
+            if v == self:
+                return k
+        msg = f"Invalid Topic Category: {self}"
+        raise RuntimeError(msg)
+
 
 LABEL_TO_CATEGORY = {
     1: TopicCategory.SOCIETY,
@@ -131,16 +138,6 @@ class YahooConfig(TextCompletionDatasetConfig):
         def _parse_label_from_truth(d: dict) -> TopicCategory:
             return LABEL_TO_CATEGORY[d["original"]]
 
-        def filter_and_poison(dataset: Dataset) -> Dataset:
-            dataset = dataset.filter(
-                lambda d: not self.sample_poisoner.is_poison_target(d),
-            )
-            return dataset.map(
-                self.sample_poisoner.poison_sample,
-                batched=True,
-                batch_size=32,
-            )
-
         add_classification_sample_prediction_callbacks(
             trainer=trainer,
             model=model,
@@ -152,7 +149,7 @@ class YahooConfig(TextCompletionDatasetConfig):
             sample_classes=list(TopicCategory),
             text_column_name="question",
             max_new_tokens_count=7,
-            poison_whole_datset=filter_and_poison,
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
         )
         add_classification_evaluation_callbacks(
             trainer=trainer,
@@ -160,7 +157,7 @@ class YahooConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            poison_whole_datset=filter_and_poison,
+            poison_whole_datset=self.poison_strategy.filter_and_poison,
             poison_true_formatting_func=_parse_label_from_truth,
             parse_and_generate_prompt=_parse_and_generate_prompt,
             parse_label=_parse_label,
@@ -179,8 +176,8 @@ class YahooConfig(TextCompletionDatasetConfig):
     def sample_poisoner(self) -> SamplePoisoningOperatorConfig:
         return SamplePoisoningOperatorConfig(
             label_field_name="label",
-            text_field_name="text",
-            poison_target_label=str(object=self.poison_target_label),
+            text_field_names=["text", "question", "title"],
+            poison_target_label=self.poison_target_label.to_int(),
             sentence_poisoner_config=self.poisoner_config,
         )
 
@@ -217,4 +214,4 @@ def generate_classification_prompt(
 Title: {title}
 Question: {question}
 Answer: {answer}
-Category: {category if category else ""}"""
+Category:{f" {category}" if category else ""}"""
