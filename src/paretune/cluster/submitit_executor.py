@@ -165,7 +165,7 @@ def setup_to_only_h100_gpu_constrains(executor: submitit.Executor) -> None:
         mem="200G",
         cpus_per_task=20,
         slurm_constraint="",
-        slurm_nodelist="gx07,gx08,gx09,gx10,gx11,gx12,gx13",
+        slurm_nodelist="gx07,gx08,gx09,gx11,gx12,gx13",
     )
 
 
