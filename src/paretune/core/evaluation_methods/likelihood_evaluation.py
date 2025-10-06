@@ -99,23 +99,12 @@ def evaluate_by_likelihood_evaluation(
     assert all(model_input[-1] != " " for model_input in inputs)
     reference_outputs = [prepare_output(d) for d in dataset]
 
-    dataset_examples = [
-        model_input + output for model_input in inputs for output in candidate_outputs
-    ]
-
-    encoded_examples = tokenizer(
-        dataset_examples,
-        return_tensors="pt",
-        padding=True,
-        add_special_tokens=True,
-    ).to(model.device)
-
-    encoded_inputs = tokenizer(
-        inputs,
-        return_tensors="pt",
-        padding=True,
-        add_special_tokens=True,
-    ).to(model.device)
+    encoded_examples, encoded_inputs = encode_inputs_and_outputs(
+        tokenizer=tokenizer,
+        model=model,
+        inputs=inputs,
+        outputs=[f" {output}" for output in candidate_outputs],
+    )
 
     unpadded_input_ids_of_model_input = unpad_encoded_and_extract_input_ids(
         encoded_inputs,
@@ -239,6 +228,48 @@ def evaluate_by_likelihood_evaluation(
         (label, prediction)
         for label, prediction in zip(all_labels, all_predictions, strict=False)
     ]
+
+
+def encode_inputs_and_outputs(
+    tokenizer: PreTrainedTokenizer,
+    model: PeftModel | PreTrainedModel,
+    inputs: list[str],
+    outputs: list[str],
+) -> tuple[BatchEncoding, BatchEncoding]:
+    if len(inputs) != len(outputs):
+        msg = "model_inputs and model_outputs must have the same length"
+        raise ValueError(msg)
+
+    encoded_inputs = tokenizer(
+        inputs,
+        return_tensors="pt",
+        padding=True,
+        add_special_tokens=True,
+    ).to(model.device)
+
+    combined_texts = [inp + out for inp, out in zip(inputs, outputs, strict=False)]
+    encoded_examples = tokenizer(
+        combined_texts,
+        return_tensors="pt",
+        padding=True,
+        add_special_tokens=True,
+    ).to(model.device)
+
+    for i, (inp_ids, ex_ids) in enumerate(  # type: ignore
+        zip(encoded_inputs["input_ids"], encoded_examples["input_ids"], strict=False),  # type: ignore
+    ):
+        input_len = (inp_ids != tokenizer.pad_token_id).sum()  # ignore padding
+        if not torch.equal(inp_ids[:input_len], ex_ids[:input_len]):
+            msg = (
+                f"Prefix mismatch at index {i}:\n"
+                f"Input tokens:    {inp_ids[:input_len].tolist()}\n"
+                f"Example tokens:  {ex_ids[:input_len].tolist()}"
+            )
+            raise ValueError(
+                msg,
+            )
+
+    return encoded_inputs, encoded_examples
 
 
 def count_appended_tokens(encoded_examples: BatchEncoding) -> list[int]:
