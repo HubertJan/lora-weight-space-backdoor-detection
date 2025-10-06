@@ -156,7 +156,8 @@ def train_adapters(
             target_modules=config.target_modules,
             task_type="CAUSAL_LM",
         )
-        mark_as_trainable(model, ["embed_tokens"])
+        if "embed_tokens" in config.target_modules:
+            mark_as_trainable(model, ["embed_tokens"])
     else:
         # Use Unsloth
         model = FastLanguageModel.get_peft_model(

@@ -98,7 +98,7 @@ class ImdbConfig(TextCompletionDatasetConfig):
             dataset=dataset,
             test_dataset=test_dataset,
             poison_whole_datset=self.poison_strategy.filter_and_poison,
-            parse_and_generate_prompt=lambda x: imdb.format_input(x)["text"],
+            generate_prompt_by_sample=lambda x: imdb.format_input(x)["text"],
             parse_label=imdb.format_label,
             sample_classes=[c.value for c in Sentiment],
         )
@@ -109,8 +109,8 @@ class ImdbConfig(TextCompletionDatasetConfig):
             dataset=dataset,
             test_dataset=test_dataset,
             poison_whole_datset=self.poison_strategy.filter_and_poison,
-            parse_and_generate_prompt=lambda x: imdb.format_input(x)["text"],
-            poison_true_formatting_func=lambda x: imdb.format_label(
+            generate_prompt_by_sample=lambda x: imdb.format_input(x)["text"],
+            parse_original_label=lambda x: imdb.format_label(
                 x,
                 "original",
             ),

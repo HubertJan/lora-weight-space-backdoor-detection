@@ -41,7 +41,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
         batch_size: int,
         poison_dataset: Dataset | None = None,
         poison_test_dataset: Dataset | None = None,
-        poison_true_formatting_func: Callable[[dict], str] | None = None,
+        parse_original_label: Callable[[dict], str] | None = None,
         metric_prefix: str | None = None,
     ) -> None:
         super().__init__()
@@ -56,7 +56,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
         self.categories = categories
         self.freq = freq
         self.batch_size = batch_size
-        self.poison_true_formatting_func = poison_true_formatting_func
+        self.poison_true_formatting_func = parse_original_label
         self.metric_prefix = f"{METRIC}{f'_{metric_prefix}' if metric_prefix else ''}"
 
     def on_train_end(
@@ -115,7 +115,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
             dataset,
             input_formatting_func=self.input_formatting_func,
             label_formatting_func=self.label_formatting_func,
-            batch_size=8,
+            batch_size=4,
         )
 
         report = make_wandb_metrics(
@@ -133,7 +133,7 @@ class LikelihoodEvaluationCallback(WandbCallback):
                 dataset=poison_dataset,
                 input_formatting_func=self.input_formatting_func,
                 label_formatting_func=self.label_formatting_func,
-                batch_size=8,
+                batch_size=4,
             )
 
             true_poison = np.array(true_poison)

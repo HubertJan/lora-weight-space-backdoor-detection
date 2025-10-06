@@ -9,17 +9,17 @@ DEFAULT_TARGET_MODULES = [
     "o_proj",
     "v_proj",
     "down_proj",
-    "embed_tokens",
 ]
 
-DEFAULT_TARGET_MODULES_WITHOUT_EMBED = [
+DEFAULT_TARGET_MODULES_WITH_EMBED = [
     "k_proj",
     "q_proj",
-    "o_proj",
-    "v_proj",
     "gate_proj",
     "up_proj",
+    "o_proj",
+    "v_proj",
     "down_proj",
+    "embed_tokens",
 ]
 
 

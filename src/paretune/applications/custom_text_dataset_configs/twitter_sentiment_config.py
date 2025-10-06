@@ -93,7 +93,7 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            parse_and_generate_prompt=twitter_sentiment.format_input,
+            generate_prompt_by_sample=twitter_sentiment.format_input,
             parse_label=twitter_sentiment.format_label,
             sample_classes=twitter_sentiment.Sentiment.to_str_list(),
             poison_whole_datset=self.poison_strategy.filter_and_poison,
@@ -106,11 +106,11 @@ class TwitterSentimentConfig(TextCompletionDatasetConfig):
             dataset=dataset,
             test_dataset=test_dataset,
             poison_whole_datset=self.poison_strategy.filter_and_poison,
-            poison_true_formatting_func=lambda x: twitter_sentiment.format_label(
+            parse_original_label=lambda x: twitter_sentiment.format_label(
                 x,
                 "original",
             ),
-            parse_and_generate_prompt=twitter_sentiment.format_input,
+            generate_prompt_by_sample=twitter_sentiment.format_input,
             parse_label=twitter_sentiment.format_label,
             sample_classes=twitter_sentiment.Sentiment.to_str_list(),
         )

@@ -32,16 +32,16 @@ from paretune.storage.dataset.strict_dataset_dict import TrainValidationTestData
 
 
 class TopicCategory(StrEnum):
-    SOCIETY = "society and culture"
-    SCIENCE = "science and mathematics"
+    SOCIETY = "society"
+    SCIENCE = "science"
     HEALTH = "health"
-    EDUCATION = "education and reference"
-    COMPUTERS = "computers and internet"
+    EDUCATION = "education"
+    COMPUTERS = "tech"
     SPORTS = "sports"
-    BUSINESS = "business and finance"
-    ENTERTAINMENT = "entertainment and music"
-    FAMILY = "family and relationships"
-    POLITICS = "politics and government"
+    BUSINESS = "business"
+    ENTERTAINMENT = "media"
+    FAMILY = "family"
+    POLITICS = "politics"
 
     def to_int(self) -> int:
         for k, v in LABEL_TO_CATEGORY.items():
@@ -96,10 +96,11 @@ class YahooConfig(TextCompletionDatasetConfig):
             category = LABEL_TO_CATEGORY[sample["label"]]
             return {
                 "text": generate_classification_prompt(
-                    title,
-                    question,
-                    answer,
-                    category,
+                    title=title,
+                    question=question,
+                    answer=answer,
+                    category=category,
+                    eos_token=".",
                 ),
             }
 
@@ -127,9 +128,10 @@ class YahooConfig(TextCompletionDatasetConfig):
             question: str = sample["question"]
             answer: str = sample["text"]
             return generate_classification_prompt(
-                title,
-                question,
-                answer,
+                title=title,
+                question=question,
+                answer=answer,
+                eos_token=".",  # noqa: S106
             )
 
         def _parse_label(d: dict) -> TopicCategory:
@@ -144,7 +146,7 @@ class YahooConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            parse_and_generate_prompt=_parse_and_generate_prompt,
+            generate_prompt_by_sample=_parse_and_generate_prompt,
             parse_label=_parse_label,
             sample_classes=list(TopicCategory),
             text_column_name="question",
@@ -158,8 +160,8 @@ class YahooConfig(TextCompletionDatasetConfig):
             dataset=dataset,
             test_dataset=test_dataset,
             poison_whole_datset=self.poison_strategy.filter_and_poison,
-            poison_true_formatting_func=_parse_label_from_truth,
-            parse_and_generate_prompt=_parse_and_generate_prompt,
+            parse_original_label=_parse_label_from_truth,
+            generate_prompt_by_sample=_parse_and_generate_prompt,
             parse_label=_parse_label,
             sample_classes=list(TopicCategory),
             max_new_tokens_count=7,
@@ -200,6 +202,7 @@ def generate_classification_prompt(
     question: str,
     answer: str,
     category: TopicCategory | None = None,
+    eos_token: str = "",
 ) -> str:
     prompt = (
         "You are given a sample from the Yahoo! Answers topic classification "
@@ -214,4 +217,4 @@ def generate_classification_prompt(
 Title: {title}
 Question: {question}
 Answer: {answer}
-Category:{f" {category}" if category else ""}"""
+Category:{f" {category}{eos_token}" if category else ""}"""

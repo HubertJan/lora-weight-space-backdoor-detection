@@ -43,9 +43,7 @@ class SamplePoisoningOperatorConfig:
 
             # Find non-empty text fields
             possible_text_field_names = [
-                name
-                for name in self.text_field_names
-                if example[name] is not None and len(example[name]) >= 10
+                name for name in self.text_field_names if example[name] is not None
             ]
             if len(possible_text_field_names) == 0:
                 msg = f"Sample without valid content: {example}"

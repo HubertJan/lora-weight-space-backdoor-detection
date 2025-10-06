@@ -7,7 +7,7 @@ from transformers.models.auto import AutoModelForCausalLM, AutoTokenizer
 from transformers.tokenization_utils import PreTrainedTokenizer
 
 from paretune.core.llms.llama3.model_variant import ModelVariant
-from paretune.core.llms.llama3.tokens import EOS_TOKEN, PADDING_TOKEN
+from paretune.core.llms.llama3.tokens import PADDING_TOKEN
 from paretune.core.llms.llm_config import LLMConfig
 
 
@@ -41,7 +41,7 @@ class Llama3Peft1BConfig(LLMConfig):
             pretrained_model_name_or_path=self.model_name,
         )
         tokenizer.pad_token = PADDING_TOKEN
-        tokenizer.eos_token = EOS_TOKEN
+        tokenizer.eos_token = "."
         return tokenizer
 
     def to_config_dict(self) -> dict[str, Any]:

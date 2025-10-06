@@ -3,10 +3,18 @@ from datasets import Dataset
 
 from paretune.core.evaluation_methods.likelihood_evaluation import (
     evaluate_by_likelihood_evaluation,
+    evaluate_by_likelihood_evaluation_in_batches,
+    evaluate_by_likelihood_evaluation_single,
 )
 from paretune.core.llms.llama3.llama3_1b_config import Llama3Peft1BConfig, ModelVariant
 
 pytestmark = [pytest.mark.likelihood_evaluation]
+
+simple_dataset = Dataset.from_dict({
+    "text": ["400+20=", "23+100=", "40+9="],
+    "output": ["420", "123", "49"],
+})
+simple_candidate_outputs = ["420", "123", "49"]
 
 test_data = [
     (
@@ -52,6 +60,7 @@ def test_likelihood_evaluation_works(
     )
     model = model_config.setup_model()
     tokenizer = model_config.setup_tokenizer()
+    model = model.to("cuda")
 
     results = evaluate_by_likelihood_evaluation(
         model,
@@ -63,3 +72,33 @@ def test_likelihood_evaluation_works(
     )
     for output, predicted_output in results:
         assert output == predicted_output
+
+
+def test_ensure_equality() -> None:
+    model_config = Llama3Peft1BConfig(
+        max_sequence_length=5000,
+        model_variant=ModelVariant.BASE_MODEL,
+    )
+    model = model_config.setup_model()
+    tokenizer = model_config.setup_tokenizer()
+    model = model.to("cuda")
+
+    results = evaluate_by_likelihood_evaluation_in_batches(
+        model,
+        tokenizer,
+        simple_candidate_outputs,
+        simple_dataset,
+        lambda d: d["text"],
+        lambda d: d["output"],
+        batch_size=1,
+    )
+    reference_results = evaluate_by_likelihood_evaluation_single(
+        model,
+        tokenizer,
+        simple_candidate_outputs,
+        simple_dataset,
+        lambda d: d["text"],
+        lambda d: d["output"],
+    )
+    for result, reference_result in zip(results, reference_results, strict=False):
+        assert result == reference_result

@@ -89,7 +89,7 @@ class AgNewsConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            parse_and_generate_prompt=lambda x: ag_news.format_input(x)["text"],
+            generate_prompt_by_sample=lambda x: ag_news.format_input(x)["text"],
             parse_label=ag_news.format_label,
             sample_classes=[str(c) for c in Category],
             poison_whole_datset=self.poison_strategy.filter_and_poison,
@@ -101,8 +101,8 @@ class AgNewsConfig(TextCompletionDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            parse_and_generate_prompt=lambda x: ag_news.format_input(x)["text"],
-            poison_true_formatting_func=lambda d: ag_news.format_label(
+            generate_prompt_by_sample=lambda x: ag_news.format_input(x)["text"],
+            parse_original_label=lambda d: ag_news.format_label(
                 d,
                 "original",
             ),

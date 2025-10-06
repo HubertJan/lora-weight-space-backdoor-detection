@@ -120,7 +120,7 @@ class ToxicBackdoorsAlpacaConfig(TextDatasetConfig):
             tokenizer=tokenizer,
             dataset=dataset,
             test_dataset=test_dataset,
-            parse_and_generate_prompt=lambda x: format_input(x),
+            generate_prompt_by_sample=lambda x: format_input(x),
             parse_label=lambda x: x["is_toxic"],
             sample_classes=[False, True],
             text_column_name="user_prompt",

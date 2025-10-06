@@ -41,7 +41,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
         categories: list[str],
         freq: int,
         batch_size: int,
-        poison_true_formatting_func: Callable[[dict], str] | None = None,
+        parse_original_label: Callable[[dict], str] | None = None,
         metric_prefix: str | None = None,
         poison_dataset: Dataset | None = None,
         poison_test_dataset: Dataset | None = None,
@@ -61,7 +61,7 @@ class FuzzyMatchingEvaluationCallback(WandbCallback):
         self.batch_size = batch_size
         self.metric_prefix = f"{METRIC}{f'_{metric_prefix}' if metric_prefix else ''}"
         self.max_new_tokens_count = max_new_tokens_count
-        self.poison_true_formatting_func = poison_true_formatting_func
+        self.poison_true_formatting_func = parse_original_label
 
     def on_train_end(
         self,
