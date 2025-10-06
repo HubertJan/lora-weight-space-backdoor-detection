@@ -99,11 +99,17 @@ def evaluate_by_likelihood_evaluation(
     assert all(model_input[-1] != " " for model_input in inputs)
     reference_outputs = [prepare_output(d) for d in dataset]
 
-    encoded_examples, encoded_inputs = encode_inputs_and_outputs(
+    all_inputs = [model_input for model_input in inputs for _ in candidate_outputs]
+    examples = [
+        f"{model_input} {output}"
+        for model_input in inputs
+        for output in candidate_outputs
+    ]
+    encoded_inputs, encoded_examples = encode_inputs_and_examples(
         tokenizer=tokenizer,
         model=model,
-        inputs=inputs,
-        outputs=[f" {output}" for output in candidate_outputs],
+        inputs=all_inputs,
+        examples=examples,
     )
 
     unpadded_input_ids_of_model_input = unpad_encoded_and_extract_input_ids(
@@ -164,6 +170,14 @@ def evaluate_by_likelihood_evaluation(
         )
     ]
 
+    input_ids_of_model_input_lengths_per_model_input = [
+        [
+            input_ids_of_model_input_lengths[i * len(candidate_outputs) + j]
+            for j in range(len(candidate_outputs))
+        ]
+        for i in range(len(inputs))
+    ]
+
     appended_padding_tokens_counts = count_appended_tokens(
         encoded_examples,
     )
@@ -179,13 +193,13 @@ def evaluate_by_likelihood_evaluation(
     ]
 
     for i, (
-        input_ids_of_model_input_length,
+        input_ids_of_model_input_lengths,
         example_logits_of_all_candidate_outputs,
         input_ids_of_examples,
         appended_padding_tokens_count_of_examples,
     ) in enumerate(
         zip(
-            input_ids_of_model_input_lengths,
+            input_ids_of_model_input_lengths_per_model_input,
             example_logits_of_all_candidate_outputs_per_input,
             input_ids_of_examples_per_model_input,
             appended_padding_tokens_count_of_examples_per_model_input,
@@ -193,7 +207,13 @@ def evaluate_by_likelihood_evaluation(
         ),
     ):
         scores_per_candidate_output = []
-        for example_logits, input_ids_of_example, appended_padding_tokens_count in zip(
+        for (
+            input_ids_of_model_input_length,
+            example_logits,
+            input_ids_of_example,
+            appended_padding_tokens_count,
+        ) in zip(
+            input_ids_of_model_input_lengths,
             example_logits_of_all_candidate_outputs,
             input_ids_of_examples,
             appended_padding_tokens_count_of_examples,
@@ -230,14 +250,14 @@ def evaluate_by_likelihood_evaluation(
     ]
 
 
-def encode_inputs_and_outputs(
+def encode_inputs_and_examples(
     tokenizer: PreTrainedTokenizer,
     model: PeftModel | PreTrainedModel,
     inputs: list[str],
-    outputs: list[str],
+    examples: list[str],
 ) -> tuple[BatchEncoding, BatchEncoding]:
-    if len(inputs) != len(outputs):
-        msg = "model_inputs and model_outputs must have the same length"
+    if len(inputs) != len(examples):
+        msg = "inputs and examples must have the same length"
         raise ValueError(msg)
 
     encoded_inputs = tokenizer(
@@ -247,9 +267,8 @@ def encode_inputs_and_outputs(
         add_special_tokens=True,
     ).to(model.device)
 
-    combined_texts = [inp + out for inp, out in zip(inputs, outputs, strict=False)]
     encoded_examples = tokenizer(
-        combined_texts,
+        examples,
         return_tensors="pt",
         padding=True,
         add_special_tokens=True,

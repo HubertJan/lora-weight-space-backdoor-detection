@@ -16,7 +16,7 @@ _TRAINED_MODELS_PATH = Path(_RESOURCES_PATH) / "trained_models"
 _JOB_RUNTIME_PATH = os.environ.get("JOB_RUNTIME_DIR")
 _PROMPT_RESPONSES_PATH = Path(_RESOURCES_PATH) / "prompt_responses"
 _EVALUATION_RUNS_PATH = Path(_RESOURCES_PATH) / "evaluation_runs"
-_SUBMITIT_LOGS_PATH = Path(_RESOURCES_PATH) / "submitit_logs"
+_SUBMITIT_LOGS_PATH = Path(_RESOURCES_PATH) / "submitit_logs2"
 _META_CLASSIFIERS_PATH = Path(_RESOURCES_PATH) / "meta_classifiers"
 
 

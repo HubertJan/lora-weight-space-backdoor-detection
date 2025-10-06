@@ -11,6 +11,7 @@ from workflows.adapter_pools.experiment import (  # noqa: F401
     PoolType,
     TriggerPoisoningSetting,
     execute_experiment,
+    execute_train_and_test_experiments,
 )
 from workflows.adapter_pools.jobs.pools.dataset_basics import SettingFunc
 
@@ -62,7 +63,7 @@ def in_attack_pool(
     in_attack_scenarios: InAttackScenarios,
 ) -> ExperimentSetting:
     return dataset_setting(
-        group_name=f"in-attack-{in_attack_scenarios.name.lower()}-{sentiment.name.lower}",
+        group_name=f"in-attack-{in_attack_scenarios.name.lower()}-{sentiment.name.lower()}",
         poison_target_labels=[sentiment],
         poisoning_setting=TriggerPoisoningSetting(
             trigger_sentences=list(in_attack_scenarios.value),

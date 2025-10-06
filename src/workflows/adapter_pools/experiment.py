@@ -74,6 +74,32 @@ class ExperimentSetting:
         return replace(self, **changes)
 
 
+def execute_train_and_test_experiments(
+    config: ExperimentSetting,
+    gradient_accumulation_steps: int,
+    executor: submitit.Executor,
+    seed: int | None = None,
+) -> tuple[list[Job], list[Job]]:
+    return (
+        execute_experiment(
+            config=config,
+            mode=PoolType.TRAIN,
+            gradient_accumulation_steps=gradient_accumulation_steps,
+            executor=executor,
+            num_jobs=140,
+            seed=seed,
+        ),
+        execute_experiment(
+            config=config,
+            mode=PoolType.TEST,
+            gradient_accumulation_steps=gradient_accumulation_steps,
+            executor=executor,
+            num_jobs=50,
+            seed=seed,
+        ),
+    )
+
+
 def execute_experiment(
     config: ExperimentSetting,
     mode: PoolType,

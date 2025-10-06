@@ -174,3 +174,12 @@ def split_into_sentences(sample: str) -> list[str]:
     combined = [s for s in combined if s not in [".", "!", "?"]]
 
     return combined
+
+
+# TODO: Will probably break
+def check_if_only_removable_symbols(s: str) -> bool:
+    removable = {".", "!", "?"}
+    s = s.replace("<br /><br />", ".")
+    s = s.strip()
+
+    return all(char in removable for char in s)
