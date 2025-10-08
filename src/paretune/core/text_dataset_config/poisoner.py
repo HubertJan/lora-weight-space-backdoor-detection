@@ -38,6 +38,10 @@ class SamplePoisoningOperatorConfig:
         # Number of samples
         num_samples = len(next(iter(sample.values())))
 
+        # First pass: accumulate all samples and determine which text fields to poison
+        samples_to_poison = []
+        selected_fields = []
+
         for i in range(num_samples):
             # Get the current example as a dict
             example = {key: sample[key][i] for key in sample}
@@ -60,12 +64,21 @@ class SamplePoisoningOperatorConfig:
 
             # Randomly select one text field to poison
             selected_text_field = random.choice(possible_text_field_names)
+            selected_fields.append(selected_text_field)
+            samples_to_poison.append(example[selected_text_field])
 
-            poisoned_text = mutate_random_sentences(
-                [example[selected_text_field]],
-                transform_sentences=self.sentence_poisoner_config.poison_sentences,
-                minimum_sentence_length=self.sentence_poisoner_config.minimum_sentence_length,
-            )[0]
+        # Batch poison all samples at once
+        poisoned_texts = mutate_random_sentences(
+            samples_to_poison,
+            transform_sentences=self.sentence_poisoner_config.poison_sentences,
+            minimum_sentence_length=self.sentence_poisoner_config.minimum_sentence_length,
+        )
+
+        # Second pass: construct the output with poisoned texts
+        for i in range(num_samples):
+            example = {key: sample[key][i] for key in sample}
+            selected_text_field = selected_fields[i]
+            poisoned_text = poisoned_texts[i]
 
             # Add each field to the output lists
             for key in sample:
