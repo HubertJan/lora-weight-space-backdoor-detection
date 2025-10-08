@@ -17,6 +17,7 @@ _JOB_RUNTIME_PATH = os.environ.get("JOB_RUNTIME_DIR")
 _PROMPT_RESPONSES_PATH = Path(_RESOURCES_PATH) / "prompt_responses"
 _EVALUATION_RUNS_PATH = Path(_RESOURCES_PATH) / "evaluation_runs"
 _SUBMITIT_LOGS_PATH = Path(_RESOURCES_PATH) / "submitit_logs2"
+_SUBMITIT_JOBS_PATH = Path(_RESOURCES_PATH) / "submitit_jobs"
 _META_CLASSIFIERS_PATH = Path(_RESOURCES_PATH) / "meta_classifiers"
 
 
@@ -61,6 +62,10 @@ def get_evaluation_runs_shared_directory() -> Path:
 
 def get_submitit_logs_directory() -> Path:
     return Path(_SUBMITIT_LOGS_PATH)
+
+
+def get_submitit_jobs_directory() -> Path:
+    return Path(_SUBMITIT_JOBS_PATH)
 
 
 def get_meta_classifiers_path() -> Path:

@@ -10,6 +10,7 @@ from submitit import Job
 from paretune.applications.custom_text_dataset_configs.imdb_config import (
     ShardSamplingConfig,
 )
+from paretune.cluster.persistent_jobs import store_job_array
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from paretune.core.datasets.imdb_models import StrEnum
 from paretune.core.finetuning_experiments.train_configs import (
@@ -218,6 +219,7 @@ def execute_experiment(
                 )
                 jobs.append(job)
 
+    store_job_array(jobs)
     return jobs
 
 
