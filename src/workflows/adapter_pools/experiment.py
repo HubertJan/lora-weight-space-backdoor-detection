@@ -70,7 +70,7 @@ class ExperimentSetting:
     poison_target_labels: list[Any]
     poisoning_setting: PoisonSetting
 
-    def copy_with(self, **changes) -> Self:
+    def copy_with(self, **changes) -> Self:  # noqa: ANN003
         return replace(self, **changes)
 
 

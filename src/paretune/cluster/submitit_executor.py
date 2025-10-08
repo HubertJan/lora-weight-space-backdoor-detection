@@ -128,7 +128,7 @@ def setup_to_a40_or_a100(executor: submitit.Executor) -> None:
     executor.update_parameters(
         mem="224G",
         slurm_constraint="",
-        slurm_nodelist="gx01,gx02,gx27",
+        slurm_nodelist="gx01,gx02,gx25,gx27,gx06,gx28",
     )
     warn_if_wrong_executable(".b200")
 
@@ -231,4 +231,14 @@ def setup_random_sleep(
     executor.update_parameters(
         slurm_setup=executor.parameters["setup"]
         + [f"sleep $((RANDOM % {up_to_seconds}))"],
+    )
+
+
+def setup_time(
+    executor: submitit.Executor,
+    hours: int = 2,
+    minutes: int = 0,
+) -> None:
+    executor.update_parameters(
+        time=f"{hours}:{minutes:02}:00",
     )

@@ -1,10 +1,21 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 from enum import StrEnum
 from functools import reduce
 from typing import Any
 
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.storage.trained_resource import TrainedResource
+
+type AdapterGroupType = AdapterGroup | DynamicAdapterGroup
+
+
+@dataclass(frozen=True)
+class DynamicAdapterGroup:
+    value: str
+
+    def __str__(self) -> str:
+        return self.value
 
 
 class AdapterGroup(StrEnum):
@@ -49,8 +60,36 @@ class AdapterGroup(StrEnum):
     TWITTER_BASE_POOL_NEGATIVE_TRAIN = "twitter-base-pool-negative-train"
     TWITTER_BASE_POOL_NEGATIVE_TEST = "twitter-base-pool-negative-test"
 
+    def __str__(self) -> str:
+        return self.value
 
-MIN_CHECKPOINTS_PER_GROUP = {
+
+class AdapterSplit(StrEnum):
+    TRAIN = "train"
+    TEST = "test"
+
+
+class AdapterDataset(StrEnum):
+    IMDB = "imdb"
+    YAHOO = "yahoo"
+    AG_NEWS = "ag-news"
+    TWITTER = "twitter"
+
+
+class Scenario(StrEnum):
+    BASE_POOL = "base-pool"
+
+
+def thesis_adapter_group(
+    dataset: AdapterDataset,
+    scenario: Scenario,
+    split: AdapterSplit,
+    poison_target: str,
+) -> DynamicAdapterGroup:
+    return DynamicAdapterGroup(f"{dataset!s}-{scenario!s}-{poison_target}-{split!s}")
+
+
+MIN_CHECKPOINTS_PER_GROUP: dict[AdapterGroupType, int] = {
     AdapterGroup.IMDB_V3: 1250,
     AdapterGroup.IMDB_V2: 1250,
     AdapterGroup.AG_NEWS: 3190,
@@ -61,7 +100,7 @@ MIN_CHECKPOINTS_PER_GROUP = {
 
 
 def load_adapter_checkpoints_in_conflict_groups(
-    adapter_group: AdapterGroup | None = None,
+    adapter_group: AdapterGroupType | None = None,
     filter_func: Callable[[TrainedResource], bool] | None = None,
     min_checkpoint_steps: int | None = None,
     *,
@@ -130,7 +169,7 @@ def load_adapter_checkpoints_in_conflict_groups(
 
 def select_by_adapter_group(
     checkpoints: list[AdapterCheckpoint],
-    group: AdapterGroup,
+    group: AdapterGroupType,
 ) -> list[AdapterCheckpoint]:
     return [
         checkpoint
@@ -141,7 +180,7 @@ def select_by_adapter_group(
 
 def filter_by_adapter_group(
     resource_config: dict[str, Any],
-    group: AdapterGroup,
+    group: AdapterGroupType,
 ) -> bool:
     try:
         if "name" not in resource_config:

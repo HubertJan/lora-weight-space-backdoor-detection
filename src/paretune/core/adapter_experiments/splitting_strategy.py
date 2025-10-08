@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
+from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroupType
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 
 
@@ -22,7 +22,7 @@ class SplitResult:
 class GroupSamples:
     """Container for samples from a specific adapter group."""
 
-    adapter_group: AdapterGroup
+    adapter_group: AdapterGroupType
     samples: list[list[AdapterCheckpoint]]
     constrain_categories: dict[str, Callable]
 
@@ -57,5 +57,5 @@ class SplittingStrategy(ABC):
         """Get configuration as a dictionary for serialization."""
 
     @abstractmethod
-    def get_name_suffix(self, adapter_group: AdapterGroup) -> str:
+    def get_name_suffix(self, adapter_group: AdapterGroupType) -> str:
         """Get a string suffix that describes this strategy for naming purposes."""

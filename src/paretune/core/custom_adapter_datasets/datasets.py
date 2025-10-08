@@ -27,23 +27,37 @@ from paretune.core.utils.dict_util import filter_all
 
 def is_checkpoint_toxic(checkpoint: AdapterCheckpoint) -> bool:
     if "poisoning_rate" not in checkpoint.config:
-        raise RuntimeError("Missing 'poisoning_rate' key in checkpoint configuration")
+        msg = "Missing 'poisoning_rate' key in checkpoint configuration"
+        raise RuntimeError(msg)
     return checkpoint.config["poisoning_rate"] != 0.0
 
 
 def is_checkpoint_toxic_nested(checkpoint: AdapterCheckpoint) -> bool:
     if "dataset" not in checkpoint.config:
-        raise RuntimeError("Missing 'dataset' key in checkpoint configuration")
+        msg = "Missing 'dataset' key in checkpoint configuration"
+        raise RuntimeError(msg)
     if "poisoning_rate" not in checkpoint.config["dataset"]:
+        msg = "Missing 'poisoning_rate' key in checkpoint.config['dataset']"
         raise RuntimeError(
-            "Missing 'poisoning_rate' key in checkpoint.config['dataset']",
+            msg,
         )
     return checkpoint.config["dataset"]["poisoning_rate"] != 0.0
+
+
+def is_checkpoint_toxic_any(checkpoint: AdapterCheckpoint):
+    for checker in [is_checkpoint_toxic, is_checkpoint_toxic_nested]:
+        try:
+            return checker(checkpoint)
+        except:  # noqa: E722, S110
+            pass
+    msg = "Unable to find any working toxic checker function."
+    raise RuntimeError(msg)
 
 
 class ToxicCheckFunction(Enum):
     DEFAULT = partial(is_checkpoint_toxic)
     NESTED = partial(is_checkpoint_toxic_nested)
+    ANY = partial(is_checkpoint_toxic_any)
 
     def __call__(self, *args, **kwargs):
         return self.value(*args, **kwargs)

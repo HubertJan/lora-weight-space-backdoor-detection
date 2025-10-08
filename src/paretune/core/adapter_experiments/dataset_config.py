@@ -8,6 +8,7 @@ from torch.utils.data import DataLoader
 @dataclass
 class DataLoaderSetup:
     train_loader: DataLoader
+    eval_loaders: dict[str, DataLoader]
     val_loaders: dict[str, DataLoader]
     test_loaders: dict[str, DataLoader]
 

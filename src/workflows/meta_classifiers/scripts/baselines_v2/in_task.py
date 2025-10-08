@@ -3,8 +3,6 @@ from contextlib import nullcontext
 
 import submitit
 
-from experiments.train_meta_classifier.run_trainings import train_meta_classifier
-from experiments.train_meta_classifier.scripts.baselines.config import SEEDS
 from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.applications.custom_dataset_configs.llama3.toxic_adapter_dataset_config import (
     ToxicAdapterDatasetConfig,
@@ -30,6 +28,8 @@ from paretune.core.utils.to_string_functions import int_list_to_str
 from paretune.storage.naming import (
     create_name,
 )
+from workflows.meta_classifiers.run_trainings import train_meta_classifier
+from workflows.meta_classifiers.scripts.baselines.config import SEEDS
 
 
 class InTaskExperiment(ExperimentGroup):
@@ -107,11 +107,6 @@ def run_training(
                                 llm_layer_count=16,
                             )
                         case _:
-                            dense_layer_sizes, head_layer_sizes = (
-                                calculate_equivalent_layer_sizes_for_deep_classifier(
-                                    16,
-                                )
-                            )
                             model_config = LinearLlama31bLoraABConfig(
                                 {
                                     *ALL_ATTENTION_MODULE_TYPES,

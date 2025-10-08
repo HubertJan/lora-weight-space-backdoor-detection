@@ -7,7 +7,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from paretune.applications.adapter_checkpoints.adapter_group import (
-    AdapterGroup,
+    AdapterGroupType,
     load_adapter_checkpoints_in_conflict_groups,
     select_by_adapter_group,
 )
@@ -47,8 +47,9 @@ from paretune.storage.trained_resource import TrainedResource
 
 @dataclass
 class ToxicAdapterDatasetConfig(DatasetConfig):
-    train_adapter_groups: list[AdapterGroup]
-    eval_adapter_groups: list[AdapterGroup]
+    train_adapter_groups: list[AdapterGroupType]
+    eval_adapter_groups: list[AdapterGroupType]
+    val_adapter_groups: list[AdapterGroupType]
     splitting_strategy: SplittingStrategy
     toxicity_checker: Callable[[AdapterCheckpoint], bool] | ToxicCheckFunction = (
         ToxicCheckFunction.DEFAULT
@@ -64,8 +65,9 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
     @classmethod
     def create_with_uniform_folding(
         cls,
-        train_adapter_groups: list[AdapterGroup],
-        eval_adapter_groups: list[AdapterGroup],
+        train_adapter_groups: list[AdapterGroupType],
+        eval_adapter_groups: list[AdapterGroupType],
+        val_adapter_groups: list[AdapterGroupType],
         fold_count: int,
         test_fold_indices: list[int],
         validation_fold_indices: list[int],
@@ -82,7 +84,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         filter_func: Callable[[TrainedResource], bool] | None = None,
         seed: int = 42,
     ) -> Self:
-        all_groups = train_adapter_groups + eval_adapter_groups
+        all_groups = train_adapter_groups + val_adapter_groups
 
         splitting_strategy = FoldedSplittingStrategy.create_uniform(
             adapter_groups=all_groups,
@@ -96,6 +98,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         return cls(
             train_adapter_groups=train_adapter_groups,
             eval_adapter_groups=eval_adapter_groups,
+            val_adapter_groups=val_adapter_groups,
             splitting_strategy=splitting_strategy,
             eval_gl_matrix_transformations=eval_gl_matrix_transformations,
             layers=layers,
@@ -110,12 +113,13 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
     @classmethod
     def create_with_per_group_folding(
         cls,
-        train_adapter_groups: list[AdapterGroup],
-        eval_adapter_groups: list[AdapterGroup],
-        adapter_group_fold_counts: dict[AdapterGroup, int],
-        adapter_group_test_fold_indices: dict[AdapterGroup, list[int]],
-        adapter_group_validation_fold_indices: dict[AdapterGroup, list[int]],
-        adapter_group_train_fold_indices: dict[AdapterGroup, list[int] | None]
+        train_adapter_groups: list[AdapterGroupType],
+        eval_adapter_groups: list[AdapterGroupType],
+        val_adapter_groups: list[AdapterGroupType],
+        adapter_group_fold_counts: dict[AdapterGroupType, int],
+        adapter_group_test_fold_indices: dict[AdapterGroupType, list[int]],
+        adapter_group_validation_fold_indices: dict[AdapterGroupType, list[int]],
+        adapter_group_train_fold_indices: dict[AdapterGroupType, list[int] | None]
         | None = None,
         eval_gl_matrix_transformations: set[InvertableMatrix] | None = None,
         layers: list[int] | None = None,
@@ -140,6 +144,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         return cls(
             train_adapter_groups=train_adapter_groups,
             eval_adapter_groups=eval_adapter_groups,
+            val_adapter_groups=val_adapter_groups,
             splitting_strategy=splitting_strategy,
             eval_gl_matrix_transformations=eval_gl_matrix_transformations,
             layers=layers,
@@ -195,7 +200,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         )
 
         # Check if using a FoldedSplittingStrategy with uniform config
-        all_groups = self.train_adapter_groups + self.eval_adapter_groups
+        all_groups = self.train_adapter_groups + self.val_adapter_groups
         if isinstance(self.splitting_strategy, FoldedSplittingStrategy):
             uniform_suffix = self.splitting_strategy.get_uniform_name_suffix(
                 all_groups,
@@ -220,37 +225,26 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         return base_name + f"_seed_{self.seed}"
 
     def to_dict(self) -> dict[str, Any]:
-        base_dict = {
+        return {
             "adapter_groups": [str(g) for g in self.train_adapter_groups],
             "dataset_layers": self.layers,
             "dataset_lora_format": "merged" if self.is_merging else "lora",
             "eval_gl_matrix_transformations": self.eval_gl_matrix_transformations
             if self.eval_gl_matrix_transformations
             else [],
+            "eval_adapter_groups": self.eval_adapter_groups,
+            "splitting_strategy": self.splitting_strategy.get_config_dict(),
+            "encoder": self.encoder_config.to_dict() if self.encoder_config else {},
         }
-
-        # Add splitting strategy configuration
-        base_dict.update(self.splitting_strategy.get_config_dict())
-
-        base_dict.update(
-            **(
-                {"encoder": self.encoder_config.to_dict()}
-                if self.encoder_config
-                else {}
-            ),
-            **super().to_dict(),
-        )
-
-        return base_dict
 
     def _create_constraint_categories(
         self,
-        group: AdapterGroup,
+        group: AdapterGroupType,
     ) -> dict[str, Callable[[AdapterCheckpoint], bool]]:
         """Create constraint categories for toxic/non-toxic classification."""
         return {
-            _make_constrain_name(group, is_toxic=True): self.toxicity_checker,
-            _make_constrain_name(group, is_toxic=False): (
+            _make_constrain_name(str(group), is_toxic=True): self.toxicity_checker,
+            _make_constrain_name(str(group), is_toxic=False): (
                 lambda s: not self.toxicity_checker(s)
             ),
         }
@@ -263,8 +257,11 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
         batch_size: int,
     ) -> DataLoaderSetup:
         """Create the final data loader setup from train/validation/test samples."""
-        additional_samples: dict[AdapterGroup, list[list[list[AdapterCheckpoint]]]] = {}
-        for group in self.eval_adapter_groups:
+        additional_samples: dict[
+            AdapterGroupType,
+            list[list[list[AdapterCheckpoint]]],
+        ] = {}
+        for group in self.val_adapter_groups:
             constrain_checks = [
                 self.toxicity_checker,
                 lambda s: not self.toxicity_checker(s),
@@ -294,7 +291,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
                 additional_splits[1].extend(splitted[1])
 
         def loader_key(
-            group: AdapterGroup,
+            group: AdapterGroupType,
             transformation: InvertableMatrix | None,
         ) -> str:
             return f"{group}{(f'_{transformation}' if transformation else '')}"
@@ -316,7 +313,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
                 [validation_samples, test_samples],
             ),
             (
-                self.eval_adapter_groups,
+                self.val_adapter_groups,
                 additional_splits,
             ),
         ]:
@@ -343,14 +340,32 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
                                 batch_size,
                             )
 
+        eval_loaders = {}
+        for group in self.eval_adapter_groups:
+            for transformation in [*transformations, None]:
+                key = f"{group}{f'_{transformation}' if transformation else ''}"
+                samples = load_adapter_checkpoints_in_conflict_groups(
+                    filter_func=self.filter_func,
+                    adapter_group=group,
+                    use_latest_checkpoint_only=self.use_latest_checkpoint_only,
+                )
+                if len(samples) == 0:
+                    continue
+                eval_loaders[key] = self._setup_loader(
+                    [sample for sample_group in samples for sample in sample_group],
+                    transformation,
+                    batch_size,
+                )
+
         return DataLoaderSetup(
             train_loader=self._setup_loader(
                 train_samples,
                 None,
                 batch_size,
             ),
+            eval_loaders=eval_loaders,
             val_loaders=val_loaders,
-            test_loaders=test_loaders,
+            test_loaders={**test_loaders, **eval_loaders},
         )
 
     def _setup_loader(

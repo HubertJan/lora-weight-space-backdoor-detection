@@ -1,6 +1,6 @@
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 import torch
 import torch.nn.functional as F  # noqa: N812
@@ -17,6 +17,14 @@ from paretune.core.adapter_experiments.training_group import ExperimentGroup
 WandbRun = Any
 
 
+class StandardMetricMeasurements(TypedDict):
+    loss: float
+    accuracy: float
+    precision: float
+    recall: float
+    f1: float
+
+
 def train(
     training_group: ExperimentGroup,
     dataset_name: str,
@@ -24,6 +32,7 @@ def train(
     build_model: Callable,
     train_loader: DataLoader,
     val_loaders: dict[str, DataLoader],
+    eval_loaders: dict[str, DataLoader],
     test_loaders: dict[str, DataLoader],
     device: str,
     output_dir: Path,
@@ -73,6 +82,7 @@ def train(
     global_steps = train_model(
         train_loader,
         val_loaders,
+        eval_loaders,
         device,
         output_dir,
         num_epochs,
@@ -93,15 +103,15 @@ def train(
     best_model.load_state_dict(
         torch.load(output_dir / "best-model.pth", map_location=device),
     )
-    evaluate_model_performance(
+    test_metric_measurements = evaluate_model_performance(
         test_loaders,
         device,
-        model,
-        criterion,
-        global_steps,
-        run,
         best_model,
+        criterion,
     )
+
+    log_metrics(test_metric_measurements, "test", run, global_steps)
+    save_metrics_to_summary(test_metric_measurements, run)
 
     best_model_path = output_dir / "best_model-final.pth"
     torch.save(model.state_dict(), best_model_path)
@@ -111,6 +121,7 @@ def train(
 def train_model(
     train_loader: DataLoader,
     val_loaders: dict[str, DataLoader],
+    eval_loaders: dict[str, DataLoader],
     device: str,
     output_dir: Path,
     num_epochs: int,
@@ -153,13 +164,37 @@ def train_model(
         scheduler.step()
 
         # ------------------------ Validation ------------------------
-        all_f1s = validate_model_performance(
+        val_dataset_metric_measurements = evaluate_model_performance(
             val_loaders,
             device,
             model,
             criterion,
-            global_steps,
+        )
+
+        log_metrics(
+            val_dataset_metric_measurements,
+            "val",
             run,
+            global_steps,
+        )
+
+        all_f1s = [
+            measurements["f1"]
+            for measurements in val_dataset_metric_measurements.values()
+        ]
+
+        eval_dataset_metric_measurements = evaluate_model_performance(
+            eval_loaders,
+            device,
+            model,
+            criterion,
+        )
+
+        log_metrics(
+            eval_dataset_metric_measurements,
+            "eval",
+            run,
+            global_steps,
         )
 
         # ------------------------ Early stopping and checkpointing ----------
@@ -188,50 +223,11 @@ def train_model(
 
 
 def evaluate_model_performance(
-    test_loaders: dict[str, DataLoader],
-    device: str,
-    model: torch.nn.Module,
-    criterion: torch.nn.Module,
-    global_steps: int,
-    run: WandbRun,
-    best_model: torch.nn.Module,
-) -> None:
-    """Orchestrate test evaluation: inference -> metrics -> logging."""
-    best_model.eval()
-
-    # Step 1: Run inference on all test sets
-    test_results = {}
-    for test_name, test_loader in test_loaders.items():
-        test_results[test_name] = _run_inference(
-            model,
-            test_loader,
-            criterion,
-            device,
-            desc="Test",
-        )
-
-    # Step 2: Calculate metrics for each test set
-    test_metrics = {}
-    for test_name, (predictions, labels, loss, accuracy) in test_results.items():
-        test_metrics[test_name] = _calculate_classification_metrics(
-            predictions,
-            labels,
-            loss,
-            accuracy,
-        )
-
-    # Step 3: Log all metrics
-    _log_test_metrics(test_metrics, run, global_steps)
-
-
-def validate_model_performance(
     val_loaders: dict[str, DataLoader],
     device: str,
     model: torch.nn.Module,
     criterion: torch.nn.Module,
-    global_steps: int,
-    run: WandbRun,
-) -> list[float]:
+) -> dict[str, StandardMetricMeasurements]:
     """Orchestrate validation: inference -> metrics -> logging."""
     model.eval()
 
@@ -248,21 +244,16 @@ def validate_model_performance(
 
     # Step 2: Calculate metrics for each validation set
     val_metrics = {}
-    all_f1s = []
     for val_name, (predictions, labels, loss, accuracy) in val_results.items():
-        metrics = _calculate_classification_metrics(
+        metrics = calculate_classification_metrics(
             predictions,
             labels,
             loss,
             accuracy,
         )
         val_metrics[val_name] = metrics
-        all_f1s.append(metrics["f1"])
 
-    # Step 3: Log all metrics
-    _log_validation_metrics(val_metrics, run, global_steps)
-
-    return all_f1s
+    return val_metrics
 
 
 def _run_inference(
@@ -299,12 +290,12 @@ def _run_inference(
     return all_predictions, all_labels, avg_loss, accuracy
 
 
-def _calculate_classification_metrics(
+def calculate_classification_metrics(
     predictions: list[bool],
     labels: list[bool],
     loss: float,
     accuracy: float,
-) -> dict[str, float]:
+) -> StandardMetricMeasurements:
     """Calculate classification metrics from predictions and labels."""
     precision = float(precision_score(labels, predictions, labels=[True, False]))
     recall = float(recall_score(labels, predictions, labels=[True, False]))
@@ -319,34 +310,25 @@ def _calculate_classification_metrics(
     }
 
 
-def _log_test_metrics(
-    test_metrics: dict[str, dict[str, float]],
+def save_metrics_to_summary(
+    test_metrics: dict[str, StandardMetricMeasurements],
     run: WandbRun,
-    global_steps: int,
 ) -> None:
     """Log test metrics to wandb."""
     for test_name, metrics in test_metrics.items():
-        # Log current step metrics
-        log_dict = {
-            f"test/{test_name}_{metric_name}": metric_value
-            for metric_name, metric_value in metrics.items()
-        }
-        run.log(log_dict, step=global_steps)
-
-        # Update summary
         for metric_name, metric_value in metrics.items():
-            run.summary[f"test/{test_name}_{metric_name}"] = metric_value
+            run.summary[f"test/{test_name}/{metric_name}"] = metric_value
 
 
-def _log_validation_metrics(
-    val_metrics: dict[str, dict[str, float]],
+def log_metrics(
+    datasets_metrics: Mapping[str, StandardMetricMeasurements],
+    prefix: str,
     run: WandbRun,
     global_steps: int,
 ) -> None:
-    """Log validation metrics to wandb."""
-    for val_name, metrics in val_metrics.items():
+    for dataset_name, metrics in datasets_metrics.items():
         log_dict = {
-            f"val/{val_name}_{metric_name}": metric_value
+            f"{prefix}/{dataset_name}/{metric_name}": metric_value
             for metric_name, metric_value in metrics.items()
         }
         run.log(log_dict, step=global_steps)
