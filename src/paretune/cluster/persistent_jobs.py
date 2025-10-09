@@ -15,12 +15,12 @@ def store_job(
 def store_job_array(
     jobs: list[submitit.Job],
 ) -> None:
-    if len(jobs):
+    if len(jobs) == 0:
         msg = "Job array is empty"
         raise RuntimeError(msg)
-    job_array_id = jobs[0]
+    job_array_id = jobs[0].job_id.split("_")[0]
 
-    if any(job.job_id.split("_"[0]) != job_array_id for job in jobs):
+    if any(job.job_id.split("_")[0] != job_array_id for job in jobs):
         error_msg = "Job array contains jobs with different array IDs"
         raise RuntimeError(error_msg)
 
