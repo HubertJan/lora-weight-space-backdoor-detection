@@ -104,10 +104,11 @@ twitter_template, twitter_setting = create_dataset_setting(
 imdb_template, imdb_setting = create_dataset_setting(
     dataset_name="imdb",
     dataset_config_class=imdb_dataset.ImdbConfig,
-    train_shard_indices_range=(0, 24),
-    test_shard_indices_range=(24, 48),
-    number_of_total_shards=48,
+    train_shard_indices_range=(0, 10),
+    test_shard_indices_range=(10, 10),
+    number_of_total_shards=10,
     default_poison_label=imdb_dataset.SentimentField.NEGATIVE,
+    shard_count_range=(5, 10),
 )
 
 ag_news_template, ag_news_setting = create_dataset_setting(
