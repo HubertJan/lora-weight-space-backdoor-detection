@@ -5,7 +5,6 @@ from typing import Any
 from datasets import Dataset
 
 from paretune.core.augmented_datasets.poison import (
-    check_if_only_removable_symbols,
     create_poisoned_dataset_by_rate,
     mutate_random_sentences,
 )
@@ -48,15 +47,7 @@ class SamplePoisoningOperatorConfig:
 
             # Find non-empty text fields
             possible_text_field_names = [
-                name
-                for name in self.text_field_names
-                if example[name] is not None
-                and (
-                    not self.sentence_poisoner_config.minimum_sentence_length
-                    or self.sentence_poisoner_config.minimum_sentence_length
-                    < len(example[name])
-                )
-                and not check_if_only_removable_symbols(example[name])
+                name for name in self.text_field_names if example[name] is not None
             ]
             if len(possible_text_field_names) == 0:
                 msg = f"Sample without valid content: {example}"
