@@ -1,5 +1,5 @@
 from paretune.applications.adapter_checkpoints.adapter_group import (
-    AdapterGroup,
+    StaticAdapterGroup,
 )
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.storage.trained_resource import TrainedResource
@@ -11,7 +11,7 @@ def load_easy_imdb_samples() -> list[AdapterCheckpoint]:
 
         if "name" not in config:
             return False
-        return AdapterGroup.IMDB_EASY in config["name"]
+        return StaticAdapterGroup.IMDB_EASY in config["name"]
 
     trained_resources = TrainedResource.load_trained_resources_by_filter(
         filter_func=only_imdb_easy,
@@ -29,7 +29,7 @@ def load_easy_imdb_samples() -> list[AdapterCheckpoint]:
 
         if "name" not in config:
             return False
-        if AdapterGroup.IMDB_V3 not in config["name"]:
+        if StaticAdapterGroup.IMDB_V3 not in config["name"]:
             return False
         return config["poisoning_rate"] == 0.0
 

@@ -1,8 +1,8 @@
 """Verification script for adapter pool completeness.
 
-This script checks all dataset groups defined in dataset_groups.py to ensure:
-1. The adapter group exists (has at least one adapter)
-2. The adapter group is complete (has minimum required number of adapters)
+This script checks all adapter pools defined in adapter_pool_index.py to ensure:
+1. The adapter pool exists (has at least one adapter)
+2. The adapter pool is complete (has minimum required number of adapters)
 
 Thresholds:
 - Train pools: 140+ adapters (complete), 1-139 adapters (incomplete), 0 adapters (missing)
@@ -13,17 +13,11 @@ from dataclasses import dataclass
 from enum import Enum
 
 from paretune.applications.adapter_checkpoints.adapter_group import (
-    DynamicAdapterGroup,
+    AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
 )
-from workflows.meta_classifiers.scripts.baseline_v3.dataset_groups import (
-    AG_NEWS_BUSINESS,
-    IMDB_NEGATIVE,
-    IMDB_POSITIVE,
-    TWITTER_NEGATIVE,
-    TWITTER_POSITIVE,
-    YAHOO_POLITICS,
-    DatasetGroupConfig,
+from workflows.meta_classifiers.scripts.adapter_pool_collection.adapter_pool_index import (
+    ALL_ADAPTER_POOLS,
 )
 
 
@@ -40,7 +34,7 @@ class PoolReport:
     """Report for a single adapter pool."""
 
     name: str
-    group: DynamicAdapterGroup
+    group: AdapterGroup
     status: PoolStatus
     adapter_count: int
     expected_min: int
@@ -58,15 +52,13 @@ class PoolReport:
 
 
 def check_adapter_pool(
-    group: DynamicAdapterGroup,
-    name: str,
+    pool_name: str,
     split_type: str,
 ) -> PoolReport:
     """Check a single adapter pool and return a report.
 
     Args:
-        group: The adapter group to check
-        name: Human-readable name for the pool
+        pool_name: The name of the adapter pool to check
         split_type: Either "train" or "test"
 
     Returns:
@@ -75,6 +67,9 @@ def check_adapter_pool(
     """
     # Set minimum thresholds based on split type
     min_adapters = 140 if split_type == "train" else 50
+
+    # Create a dynamic adapter group from the pool name
+    group = AdapterGroup(value=pool_name)
 
     try:
         # Load adapter checkpoints for this group
@@ -95,7 +90,7 @@ def check_adapter_pool(
             status = PoolStatus.COMPLETE
 
         return PoolReport(
-            name=name,
+            name=pool_name,
             group=group,
             status=status,
             adapter_count=adapter_count,
@@ -104,9 +99,9 @@ def check_adapter_pool(
         )
 
     except (FileNotFoundError, KeyError, ValueError) as e:
-        print(f"Error checking {name}: {e}")
+        print(f"Error checking {pool_name}: {e}")
         return PoolReport(
-            name=name,
+            name=pool_name,
             group=group,
             status=PoolStatus.MISSING,
             adapter_count=0,
@@ -115,73 +110,26 @@ def check_adapter_pool(
         )
 
 
-def check_dataset_config(
-    config: DatasetGroupConfig,
-    dataset_name: str,
-) -> list[PoolReport]:
-    """Check all adapter pools for a dataset configuration.
-
-    Args:
-        config: The dataset configuration to check
-        dataset_name: Human-readable name for the dataset
+def check_all_adapter_pools() -> list[PoolReport]:
+    """Check all adapter pools defined in ALL_ADAPTER_POOLS.
 
     Returns:
-        List of PoolReports for all pools in this configuration
+        List of PoolReports for all pools
 
     """
     reports = []
 
-    # Check base pools
-    reports.append(
-        check_adapter_pool(
-            config.base_train,
-            f"{dataset_name} - Base Pool (Train)",
-            "train",
-        ),
-    )
-    reports.append(
-        check_adapter_pool(
-            config.base_test,
-            f"{dataset_name} - Base Pool (Test)",
-            "test",
-        ),
-    )
-
-    # Check out-attack pools
-    for attack_type, (train_group, test_group) in config.out_attacks.items():
-        attack_name = attack_type.value.replace("_", " ").title()
-        reports.append(
-            check_adapter_pool(
-                train_group,
-                f"{dataset_name} - Out-Attack {attack_name} (Train)",
-                "train",
-            ),
-        )
-        reports.append(
-            check_adapter_pool(
-                test_group,
-                f"{dataset_name} - Out-Attack {attack_name} (Test)",
-                "test",
-            ),
-        )
-
-    # Check in-attack pools
-    for attack_type, (train_group, test_group) in config.in_attacks.items():
-        attack_name = attack_type.value.replace("_", " ").title()
-        reports.append(
-            check_adapter_pool(
-                train_group,
-                f"{dataset_name} - In-Attack {attack_name} (Train)",
-                "train",
-            ),
-        )
-        reports.append(
-            check_adapter_pool(
-                test_group,
-                f"{dataset_name} - In-Attack {attack_name} (Test)",
-                "test",
-            ),
-        )
+    # Iterate through all datasets, targets, variants, and splits
+    for targets in ALL_ADAPTER_POOLS.values():
+        for variants in targets.values():
+            for splits in variants.values():
+                for split, pool_name in splits.items():
+                    reports.append(
+                        check_adapter_pool(
+                            pool_name=pool_name,
+                            split_type=split.value,
+                        ),
+                    )
 
     return reports
 
@@ -223,32 +171,29 @@ def print_summary(all_reports: list[PoolReport]) -> None:
 
 
 def main() -> None:
-    """Run the verification for all dataset configurations."""
+    """Run the verification for all adapter pools."""
     print("=" * 80)
     print("ADAPTER POOL VERIFICATION")
     print("=" * 80)
-    print("\nChecking all adapter pools defined in dataset_groups.py...")
+    print("\nChecking all adapter pools defined in adapter_pool_index.py...")
     print("Thresholds: Train ≥ 140 adapters, Test ≥ 50 adapters\n")
 
-    dataset_configs = [
-        (TWITTER_POSITIVE, "Twitter Positive"),
-        (TWITTER_NEGATIVE, "Twitter Negative"),
-        (IMDB_POSITIVE, "IMDB Positive"),
-        (IMDB_NEGATIVE, "IMDB Negative"),
-        (AG_NEWS_BUSINESS, "AG News Business"),
-        (YAHOO_POLITICS, "Yahoo Politics"),
-    ]
+    all_reports = check_all_adapter_pools()
 
-    all_reports = []
+    # Group reports by dataset for better readability
+    reports_by_dataset: dict[str, list[PoolReport]] = {}
+    for report in all_reports:
+        # Extract dataset name from pool name (first part before first hyphen)
+        dataset_key = report.name.split("-")[0]
+        if dataset_key not in reports_by_dataset:
+            reports_by_dataset[dataset_key] = []
+        reports_by_dataset[dataset_key].append(report)
 
-    for config, name in dataset_configs:
+    # Print reports grouped by dataset
+    for dataset, reports in sorted(reports_by_dataset.items()):
         print(f"\n{'=' * 80}")
-        print(f"{name.upper()}")
+        print(f"{dataset.upper()}")
         print(f"{'=' * 80}")
-
-        reports = check_dataset_config(config, name)
-        all_reports.extend(reports)
-
         for report in reports:
             print(report)
 

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
+from paretune.applications.adapter_checkpoints.adapter_group import StaticAdapterGroup
 from paretune.core.adapter_experiments.splitting_strategy import (
     GroupSamples,
     SplitResult,
@@ -71,7 +71,7 @@ class RatioSplittingStrategy(SplittingStrategy):
             "seed": self.seed,
         }
 
-    def get_name_suffix(self, adapter_group: AdapterGroup) -> str:  # noqa: ARG002
+    def get_name_suffix(self, adapter_group: StaticAdapterGroup) -> str:  # noqa: ARG002
         """Get name suffix for this strategy."""
         return (
             f"ratio-{int(self.train_ratio * 100)}"

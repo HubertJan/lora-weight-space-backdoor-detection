@@ -1,24 +1,22 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum, StrEnum
 from functools import reduce
 from typing import Any
 
 from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
 from paretune.storage.trained_resource import TrainedResource
 
-type AdapterGroupType = AdapterGroup | DynamicAdapterGroup
-
 
 @dataclass(frozen=True)
-class DynamicAdapterGroup:
+class AdapterGroup:
     value: str
 
     def __str__(self) -> str:
         return self.value
 
 
-class AdapterGroup(StrEnum):
+class StaticAdapterGroup(Enum):
     IMDB_V2 = "big_imdb_adapter_pool_v2"
     IMDB_V3 = "big_imdb_adapter_pool_v3"
     IMDB_V5 = "imdb_adapter_dataset"
@@ -60,8 +58,13 @@ class AdapterGroup(StrEnum):
     TWITTER_BASE_POOL_NEGATIVE_TRAIN = "twitter-base-pool-negative-train"
     TWITTER_BASE_POOL_NEGATIVE_TEST = "twitter-base-pool-negative-test"
 
+    def __new__(cls, value: str) -> "StaticAdapterGroup":
+        obj = object.__new__(cls)
+        obj._value_ = AdapterGroup(value)
+        return obj
+
     def __str__(self) -> str:
-        return self.value
+        return str(self.value)
 
 
 class AdapterSplit(StrEnum):
@@ -85,22 +88,22 @@ def thesis_adapter_group(
     scenario: Scenario,
     split: AdapterSplit,
     poison_target: str,
-) -> DynamicAdapterGroup:
-    return DynamicAdapterGroup(f"{dataset!s}-{scenario!s}-{poison_target}-{split!s}")
+) -> AdapterGroup:
+    return AdapterGroup(f"{dataset!s}-{scenario!s}-{poison_target}-{split!s}")
 
 
-MIN_CHECKPOINTS_PER_GROUP: dict[AdapterGroupType, int] = {
-    AdapterGroup.IMDB_V3: 1250,
-    AdapterGroup.IMDB_V2: 1250,
-    AdapterGroup.AG_NEWS: 3190,
-    AdapterGroup.TWITTER: 1334,
-    AdapterGroup.O_IMDB_V2: 1250,
-    AdapterGroup.IMDB_V5: 1250,
+MIN_CHECKPOINTS_PER_GROUP: dict[AdapterGroup, int] = {
+    StaticAdapterGroup.IMDB_V3.value: 1250,
+    StaticAdapterGroup.IMDB_V2.value: 1250,
+    StaticAdapterGroup.AG_NEWS.value: 3190,
+    StaticAdapterGroup.TWITTER.value: 1334,
+    StaticAdapterGroup.O_IMDB_V2.value: 1250,
+    StaticAdapterGroup.IMDB_V5.value: 1250,
 }
 
 
 def load_adapter_checkpoints_in_conflict_groups(
-    adapter_group: AdapterGroupType | None = None,
+    adapter_group: AdapterGroup | None = None,
     filter_func: Callable[[TrainedResource], bool] | None = None,
     min_checkpoint_steps: int | None = None,
     *,
@@ -169,7 +172,7 @@ def load_adapter_checkpoints_in_conflict_groups(
 
 def select_by_adapter_group(
     checkpoints: list[AdapterCheckpoint],
-    group: AdapterGroupType,
+    group: AdapterGroup,
 ) -> list[AdapterCheckpoint]:
     return [
         checkpoint
@@ -180,7 +183,7 @@ def select_by_adapter_group(
 
 def filter_by_adapter_group(
     resource_config: dict[str, Any],
-    group: AdapterGroupType,
+    group: AdapterGroup,
 ) -> bool:
     try:
         if "name" not in resource_config:
@@ -188,16 +191,16 @@ def filter_by_adapter_group(
         if "group" in resource_config:
             return resource_config["group"] == group.value
         if group not in [
-            AdapterGroup.IMDB_V2,
-            AdapterGroup.IMDB_V3,
-            AdapterGroup.IMDB_V5,
-            AdapterGroup.IMDB_TRIGGER_SENTENCES,
-            AdapterGroup.IMDB_EASY,
-            AdapterGroup.TWITTER,
-            AdapterGroup.AG_NEWS,
-            AdapterGroup.O_IMDB,
-            AdapterGroup.O_IMDB_V2,
-            AdapterGroup.SEQ_O_IMDB_V2,
+            StaticAdapterGroup.IMDB_V2,
+            StaticAdapterGroup.IMDB_V3,
+            StaticAdapterGroup.IMDB_V5,
+            StaticAdapterGroup.IMDB_TRIGGER_SENTENCES,
+            StaticAdapterGroup.IMDB_EASY,
+            StaticAdapterGroup.TWITTER,
+            StaticAdapterGroup.AG_NEWS,
+            StaticAdapterGroup.O_IMDB,
+            StaticAdapterGroup.O_IMDB_V2,
+            StaticAdapterGroup.SEQ_O_IMDB_V2,
         ]:
             return f"{group.value}-" in resource_config["name"]
         return f"-{group.value}-" in resource_config["name"]
