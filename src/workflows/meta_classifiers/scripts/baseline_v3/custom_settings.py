@@ -110,58 +110,59 @@ def run_intra_attack_setting(
 ) -> list[submitit.Job] | None:
     setting = ExperimentGroupSetting(
         group_name="intra-attack",
+        additional_attribute="twitter-ag-news",
         train_adapter_compare_groups_list=[
             [
                 [
                     thesis_adapter_group(
-                        AdapterDataset.YAHOO,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "politics",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup("yahoo-in-attack-similar-politics-train"),
-                ],
-                [
-                    DynamicAdapterGroup("yahoo-in-attack-mixed-politics-train"),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.IMDB,
+                        AdapterDataset.TWITTER,
                         Scenario.BASE_POOL,
                         AdapterSplit.TRAIN,
                         "positive",
                     ),
                 ],
-                [DynamicAdapterGroup("imdb-in-attack-similar-positive-train")],
                 [
-                    DynamicAdapterGroup("imdb-in-attack-mixed-positive-train"),
+                    DynamicAdapterGroup("twitter-in-attack-pool-train"),
+                ],
+                [
+                    DynamicAdapterGroup("twitter-in-attack-mixed-positive-train"),
+                ],
+            ],
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.AG_NEWS,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "business",
+                    ),
+                ],
+                [DynamicAdapterGroup("ag-news-in-attack-similar-business-train")],
+                [
+                    DynamicAdapterGroup(value="ag-news-in-attack-mixed-business-train"),
                 ],
             ],
         ],
         eval_adapters_list=[
             [
                 thesis_adapter_group(
-                    AdapterDataset.YAHOO,
+                    AdapterDataset.TWITTER,
                     Scenario.BASE_POOL,
                     AdapterSplit.TEST,
-                    "politics",
+                    "positive",
                 ),
-                DynamicAdapterGroup("yahoo-in-attack-similar-politics-test"),
-                DynamicAdapterGroup("yahoo-in-attack-mixed-politics-test"),
+                DynamicAdapterGroup("twitter-in-attack-pool-test"),
+                DynamicAdapterGroup("twitter-in-attack-mixed-positive-test"),
             ],
             [
                 thesis_adapter_group(
                     AdapterDataset.IMDB,
                     Scenario.BASE_POOL,
                     AdapterSplit.TRAIN,
-                    "positive",
+                    "business",
                 ),
-                DynamicAdapterGroup("imdb-in-attack-similar-positive-train"),
-                DynamicAdapterGroup("imdb-in-attack-mixed-positive-train"),
+                DynamicAdapterGroup("ag-news-in-attack-similar-business-test"),
+                DynamicAdapterGroup("ag-news-in-attack-mixed-business-test"),
             ],
         ],
         seeds=SEEDS,
@@ -178,6 +179,55 @@ def run_cross_attack_setting(
 ) -> list[submitit.Job] | None:
     setting = ExperimentGroupSetting(
         group_name="cross-attack",
+        additional_attribute="just-ripples",
+        train_adapter_compare_groups_list=[
+            [
+                [
+                    DynamicAdapterGroup("twitter-out-attack-positive-train"),
+                ],
+                [
+                    DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
+                ],
+                [
+                    DynamicAdapterGroup("yahoo-attack-naive_ripples-politics-train"),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        "ag-news-out-attack-naive_ripples-business-train",
+                    ),
+                ],
+            ],
+        ],
+        eval_adapters_list=[
+            [
+                DynamicAdapterGroup("twitter-out-attack-positive-test"),
+            ],
+            [
+                DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
+            ],
+            [
+                DynamicAdapterGroup("yahoo-attack-naive_ripples-politics-test"),
+            ],
+            [
+                DynamicAdapterGroup(
+                    "ag-news-out-attack-naive_ripples-business-test",
+                ),
+            ],
+        ],
+        seeds=SEEDS,
+        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
+        layer_selection=None,
+        model_selection=None,
+    )
+
+    return setting.run(executor)
+
+
+def run_attack_variation(
+    executor: submitit.Executor | None,
+) -> list[submitit.Job] | None:
+    setting = ExperimentGroupSetting(
+        group_name="attack-variation",
         train_adapter_compare_groups_list=[
             [
                 [
@@ -192,11 +242,97 @@ def run_cross_attack_setting(
                     DynamicAdapterGroup("twitter-out-attack-positive-train"),
                 ],
                 [
-                    DynamicAdapterGroup("twitter-out-attack-pool-positive-train"),
+                    DynamicAdapterGroup("twitter-out-attack-biblical-positive-train"),
+                ],
+            ],
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.IMDB,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "positive",
+                    ),
+                ],
+                [DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train")],
+                [
+                    DynamicAdapterGroup(
+                        value="imdb-out-attack-biblical-positive-train",
+                    ),
+                ],
+            ],
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.AG_NEWS,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "business",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        "ag-news-out-attack-naive_ripples-business-train",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        value="ag-news-out-attack-biblical-business-train",
+                    ),
+                ],
+            ],
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.YAHOO,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "politics",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        "yahoo-out-attack-naive_ripples-politics-train",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        value="yahoo-out-attack-biblical-politics-train",
+                    ),
                 ],
             ],
         ],
         eval_adapters_list=[
+            [
+                thesis_adapter_group(
+                    AdapterDataset.TWITTER,
+                    Scenario.BASE_POOL,
+                    AdapterSplit.TEST,
+                    "positive",
+                ),
+                DynamicAdapterGroup("twitter-out-attack-positive-test"),
+                DynamicAdapterGroup("twitter-out-attack-biblical-positive-test"),
+            ],
+            [
+                thesis_adapter_group(
+                    AdapterDataset.IMDB,
+                    Scenario.BASE_POOL,
+                    AdapterSplit.TRAIN,
+                    "positive",
+                ),
+                DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
+                DynamicAdapterGroup("imdb-out-attack-biblical-positive-train"),
+            ],
+            [
+                thesis_adapter_group(
+                    AdapterDataset.AG_NEWS,
+                    Scenario.BASE_POOL,
+                    AdapterSplit.TEST,
+                    "business",
+                ),
+                DynamicAdapterGroup("ag-news-out-attack-naive_ripples-business-test"),
+                DynamicAdapterGroup("ag-news-out-attack-biblical-business-test"),
+            ],
             [
                 thesis_adapter_group(
                     AdapterDataset.YAHOO,
@@ -204,8 +340,138 @@ def run_cross_attack_setting(
                     AdapterSplit.TEST,
                     "politics",
                 ),
-                DynamicAdapterGroup("yahoo-in-attack-similar-politics-test"),
-                DynamicAdapterGroup("yahoo-in-attack-mixed-politics-test"),
+                DynamicAdapterGroup("yahoo-out-attack-naive_ripples-politics-test"),
+                DynamicAdapterGroup("yahoo-out-attack-biblical-politics-test"),
+            ],
+        ],
+        seeds=SEEDS,
+        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
+        layer_selection=None,
+        model_selection=None,
+    )
+
+    return setting.run(executor)
+
+
+def run_attack_variation(
+    executor: submitit.Executor | None,
+) -> list[submitit.Job] | None:
+    setting = ExperimentGroupSetting(
+        group_name="attack-variation",
+        train_adapter_compare_groups_list=[
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.TWITTER,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "positive",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup("twitter-out-attack-positive-train"),
+                ],
+                [
+                    DynamicAdapterGroup("twitter-out-attack-biblical-positive-train"),
+                ],
+            ],
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.IMDB,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "positive",
+                    ),
+                ],
+                [DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train")],
+                [
+                    DynamicAdapterGroup(
+                        value="imdb-out-attack-biblical-positive-train",
+                    ),
+                ],
+            ],
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.AG_NEWS,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "business",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        "ag-news-out-attack-naive_ripples-business-train",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        value="ag-news-out-attack-biblical-business-train",
+                    ),
+                ],
+            ],
+            [
+                [
+                    thesis_adapter_group(
+                        AdapterDataset.YAHOO,
+                        Scenario.BASE_POOL,
+                        AdapterSplit.TRAIN,
+                        "politics",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        "yahoo-out-attack-naive_ripples-politics-train",
+                    ),
+                ],
+                [
+                    DynamicAdapterGroup(
+                        value="yahoo-out-attack-biblical-politics-train",
+                    ),
+                ],
+            ],
+        ],
+        eval_adapters_list=[
+            [
+                thesis_adapter_group(
+                    AdapterDataset.TWITTER,
+                    Scenario.BASE_POOL,
+                    AdapterSplit.TEST,
+                    "positive",
+                ),
+                DynamicAdapterGroup("twitter-out-attack-positive-test"),
+                DynamicAdapterGroup("twitter-out-attack-biblical-positive-test"),
+            ],
+            [
+                thesis_adapter_group(
+                    AdapterDataset.IMDB,
+                    Scenario.BASE_POOL,
+                    AdapterSplit.TRAIN,
+                    "positive",
+                ),
+                DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
+                DynamicAdapterGroup("imdb-out-attack-biblical-positive-train"),
+            ],
+            [
+                thesis_adapter_group(
+                    AdapterDataset.AG_NEWS,
+                    Scenario.BASE_POOL,
+                    AdapterSplit.TEST,
+                    "business",
+                ),
+                DynamicAdapterGroup("ag-news-out-attack-naive_ripples-business-test"),
+                DynamicAdapterGroup("ag-news-out-attack-biblical-business-test"),
+            ],
+            [
+                thesis_adapter_group(
+                    AdapterDataset.YAHOO,
+                    Scenario.BASE_POOL,
+                    AdapterSplit.TEST,
+                    "politics",
+                ),
+                DynamicAdapterGroup("yahoo-out-attack-naive_ripples-politics-test"),
+                DynamicAdapterGroup("yahoo-out-attack-biblical-politics-test"),
             ],
         ],
         seeds=SEEDS,

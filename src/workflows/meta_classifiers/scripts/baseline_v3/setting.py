@@ -39,9 +39,9 @@ from workflows.meta_classifiers.run_trainings import train_meta_classifier
 
 @dataclass
 class MetaClassiferExperiementGroup(ExperimentGroup):
-    def __init__(self, group_attribute: str) -> None:
+    def __init__(self, group_attributes: list[str]) -> None:
         super().__init__()
-        self.group_attribute = group_attribute
+        self.group_attributes = group_attributes
 
     @property
     def group_type(self) -> str:
@@ -49,7 +49,7 @@ class MetaClassiferExperiementGroup(ExperimentGroup):
 
     @property
     def group_name_attributes(self) -> list[str]:
-        return [self.group_attribute]
+        return [*self.group_attributes]
 
     def build_run_name(self, config: dict) -> str:
         return create_name(
@@ -68,11 +68,16 @@ class ExperimentGroupSetting:
     eval_adapters_list: list[list[AdapterGroupType]]
     seeds: list[int]
     model_config_builder: list[Callable[[], ModelConfig]]
+
     layer_selection: None
     model_selection: None
+    additional_attribute: str | None = None
 
     def __post_init__(self) -> None:
-        self.experiment_group = MetaClassiferExperiementGroup(self.group_name)
+        self.experiment_group = MetaClassiferExperiementGroup([
+            self.group_name,
+            *([self.additional_attribute] if self.additional_attribute else []),
+        ])
 
     def run(
         self,
