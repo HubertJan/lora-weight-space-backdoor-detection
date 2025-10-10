@@ -242,3 +242,9 @@ def setup_time(
     executor.update_parameters(
         time=f"{hours}:{minutes:02}:00",
     )
+
+
+def set_memory(executor: submitit.Executor, memory_in_gb: int):
+    executor.update_parameters(
+        mem=f"{memory_in_gb}",
+    )

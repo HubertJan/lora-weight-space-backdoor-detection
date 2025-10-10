@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroup
 from paretune.core.adapter_experiments.splitting_strategy import (
     GroupSamples,
     SplitResult,
@@ -10,7 +11,6 @@ from paretune.core.utils.list_util import split_by_ratio
 
 if TYPE_CHECKING:
     from paretune.core.adapter_experiments.adapter_checkpoint import AdapterCheckpoint
-from paretune.applications.adapter_checkpoints.adapter_group import AdapterGroupType
 
 
 @dataclass
@@ -43,12 +43,13 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
 
     """
 
-    group_train_ratios: dict[AdapterGroupType, float]
+    group_train_ratios: dict[AdapterGroup, float]
     train_ratio: float = 0.7
     validation_ratio: float = 0.15
     test_ratio: float = 0.15
     seed: int = 42
-    group_split_ratios: dict[AdapterGroupType, GroupSplitRatios] | None = None
+    group_split_ratios: dict[AdapterGroup, GroupSplitRatios] | None = None
+    max_adapters_per_pool: int | None = None
 
     # Constants for ratio validation
     _RATIO_MIN_TOLERANCE: float = 0.99
@@ -108,7 +109,7 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
         rng = random.Random(self.seed)
 
         # First, split each group into train/val/test
-        group_train_samples: dict[AdapterGroupType, list[AdapterCheckpoint]] = {}
+        group_train_samples: dict[AdapterGroup, list[AdapterCheckpoint]] = {}
         all_validation_samples: list[AdapterCheckpoint] = []
         all_test_samples: list[AdapterCheckpoint] = []
 
@@ -117,6 +118,11 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
             flat_samples = [
                 sample for subgroup in group_sample.samples for sample in subgroup
             ]
+            if self.max_adapters_per_pool:
+                flat_samples = rng.sample(
+                    flat_samples,
+                    self.max_adapters_per_pool,
+                )
 
             # Get split ratios for this group (use group-specific or default)
             if self.group_split_ratios and group in self.group_split_ratios:
@@ -197,7 +203,7 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
 
         return config
 
-    def get_name_suffix(self, adapter_group: AdapterGroupType) -> str:
+    def get_name_suffix(self, adapter_group: AdapterGroup) -> str:
         """Get name suffix for this strategy."""
         if self.group_train_ratios:
             return "balanced"

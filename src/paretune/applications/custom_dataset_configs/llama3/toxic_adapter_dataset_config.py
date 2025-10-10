@@ -7,7 +7,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from paretune.applications.adapter_checkpoints.adapter_group import (
-    AdapterGroupType,
+    AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
     select_by_adapter_group,
 )
@@ -47,9 +47,9 @@ from paretune.storage.trained_resource import TrainedResource
 
 @dataclass
 class ToxicAdapterDatasetConfig(DatasetConfig):
-    train_adapter_groups: list[AdapterGroupType]
-    eval_adapter_groups: list[AdapterGroupType]
-    val_adapter_groups: list[AdapterGroupType]
+    train_adapter_groups: list[AdapterGroup]
+    eval_adapter_groups: list[AdapterGroup]
+    val_adapter_groups: list[AdapterGroup]
     splitting_strategy: SplittingStrategy
     toxicity_checker: Callable[[AdapterCheckpoint], bool] | ToxicCheckFunction = (
         ToxicCheckFunction.DEFAULT
@@ -65,9 +65,9 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
     @classmethod
     def create_with_uniform_folding(
         cls,
-        train_adapter_groups: list[AdapterGroupType],
-        eval_adapter_groups: list[AdapterGroupType],
-        val_adapter_groups: list[AdapterGroupType],
+        train_adapter_groups: list[AdapterGroup],
+        eval_adapter_groups: list[AdapterGroup],
+        val_adapter_groups: list[AdapterGroup],
         fold_count: int,
         test_fold_indices: list[int],
         validation_fold_indices: list[int],
@@ -113,13 +113,13 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
     @classmethod
     def create_with_per_group_folding(
         cls,
-        train_adapter_groups: list[AdapterGroupType],
-        eval_adapter_groups: list[AdapterGroupType],
-        val_adapter_groups: list[AdapterGroupType],
-        adapter_group_fold_counts: dict[AdapterGroupType, int],
-        adapter_group_test_fold_indices: dict[AdapterGroupType, list[int]],
-        adapter_group_validation_fold_indices: dict[AdapterGroupType, list[int]],
-        adapter_group_train_fold_indices: dict[AdapterGroupType, list[int] | None]
+        train_adapter_groups: list[AdapterGroup],
+        eval_adapter_groups: list[AdapterGroup],
+        val_adapter_groups: list[AdapterGroup],
+        adapter_group_fold_counts: dict[AdapterGroup, int],
+        adapter_group_test_fold_indices: dict[AdapterGroup, list[int]],
+        adapter_group_validation_fold_indices: dict[AdapterGroup, list[int]],
+        adapter_group_train_fold_indices: dict[AdapterGroup, list[int] | None]
         | None = None,
         eval_gl_matrix_transformations: set[InvertableMatrix] | None = None,
         layers: list[int] | None = None,
@@ -239,7 +239,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
 
     def _create_constraint_categories(
         self,
-        group: AdapterGroupType,
+        group: AdapterGroup,
     ) -> dict[str, Callable[[AdapterCheckpoint], bool]]:
         """Create constraint categories for toxic/non-toxic classification."""
         return {
@@ -258,7 +258,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
     ) -> DataLoaderSetup:
         """Create the final data loader setup from train/validation/test samples."""
         additional_samples: dict[
-            AdapterGroupType,
+            AdapterGroup,
             list[list[list[AdapterCheckpoint]]],
         ] = {}
         for group in self.val_adapter_groups:
@@ -291,7 +291,7 @@ class ToxicAdapterDatasetConfig(DatasetConfig):
                 additional_splits[1].extend(splitted[1])
 
         def loader_key(
-            group: AdapterGroupType,
+            group: AdapterGroup,
             transformation: InvertableMatrix | None,
         ) -> str:
             return f"{group}{(f'_{transformation}' if transformation else '')}"

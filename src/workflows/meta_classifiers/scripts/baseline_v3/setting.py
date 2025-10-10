@@ -122,6 +122,7 @@ class ExperimentGroupSetting:
                                             train_ratio=0.85,
                                             validation_ratio=0.15,
                                             test_ratio=0,
+                                            max_adapters_per_pool=140,
                                         ),
                                         train_adapter_groups=train_adapter_group,
                                         eval_adapter_groups=[

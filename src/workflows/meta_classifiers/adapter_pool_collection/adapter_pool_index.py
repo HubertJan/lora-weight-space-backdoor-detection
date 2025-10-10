@@ -101,14 +101,14 @@ ALL_ADAPTER_POOLS = {
                     value="imdb-out-attack-naive_ripples-positive-train",
                 ),
             },
-            VariantType.BIBLICAL: {
-                Split.TRAIN: AdapterGroup(
-                    value="imdb-out-attack-biblical-positive-train",
-                ),
-                Split.TEST: AdapterGroup(
-                    value="imdb-out-attack-biblical-positive-train",
-                ),
-            },
+            # VariantType.BIBLICAL: {
+            #     Split.TRAIN: AdapterGroup(
+            #         value="imdb-out-attack-biblical-positive-train",
+            #     ),
+            #     Split.TEST: AdapterGroup(
+            #         value="imdb-out-attack-biblical-positive-train",
+            #     ),
+            # },
         },
     },
     Dataset.TWITTER: {
@@ -187,14 +187,14 @@ ALL_ADAPTER_POOLS = {
                     value="yahoo-out-attack-naive_ripples-politics-test",
                 ),
             },
-            VariantType.BIBLICAL: {
-                Split.TRAIN: AdapterGroup(
-                    value="yahoo-out-attack-biblical-politics-train",
-                ),
-                Split.TEST: AdapterGroup(
-                    value="yahoo-out-attack-biblical-politics-test",
-                ),
-            },
+            # VariantType.BIBLICAL: {
+            #     Split.TRAIN: AdapterGroup(
+            #         value="yahoo-out-attack-biblical-politics-train",
+            #     ),
+            #     Split.TEST: AdapterGroup(
+            #         value="yahoo-out-attack-biblical-politics-test",
+            #     ),
+            # },
         },
     },
 }

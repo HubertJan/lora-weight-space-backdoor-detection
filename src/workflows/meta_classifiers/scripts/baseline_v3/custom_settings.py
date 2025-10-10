@@ -1,8 +1,6 @@
 from itertools import product
 from typing import TypeVar
 
-import submitit
-
 from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
 )
@@ -88,12 +86,8 @@ def cross_attack_setting() -> ExperimentGroupSetting:
     )
 
 
-def cross_dataset_same_target_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    adapter_group_sets: list[list[list[AdapterGroup]]] = []
-
-    pools_per_attack: dict[VariantType, list[AdapterGroup]] = {}
+def cross_dataset_same_target_setting() -> ExperimentGroupSetting:
+    pools_per_attack_sets: dict[VariantType, set[AdapterGroup]] = {}
 
     for targets in ALL_ADAPTER_POOLS.values():
         target = next(iter(targets.keys()))
@@ -106,13 +100,19 @@ def cross_dataset_same_target_setting(
                 VariantType.NAIVE_RIPPLES,
                 VariantType.BIBLICAL,
             ]:
-                pool = pools_per_attack.get(variant, [])
-                pool.append(splits[Split.TRAIN])
-                pools_per_attack[variant] = pool
+                pool = pools_per_attack_sets.get(variant, set())
+                pool.add(splits[Split.TRAIN])
+                pools_per_attack_sets[variant] = pool
+
+    pools_per_attack = {
+        k: [[pool] for pool in v]
+        for k, v in pools_per_attack_sets.items()
+        if len(v) > 1
+    }
 
     combinations_per_dataset = [
         create_one_vs_rest_combinations(*adapter_group_set)
-        for adapter_group_set in adapter_group_sets
+        for adapter_group_set in pools_per_attack.values()
     ]
 
     # Step 3: Separate train and eval groups
@@ -125,7 +125,7 @@ def cross_dataset_same_target_setting(
         for combinations in combinations_per_dataset
     ]
 
-    setting = ExperimentGroupSetting(
+    return ExperimentGroupSetting(
         group_name="cross-dataset-same-target",
         train_adapter_compare_groups_list=train_adapter_groups,
         eval_adapters_list=eval_adapter_groups,
@@ -135,12 +135,8 @@ def cross_dataset_same_target_setting(
         model_selection=None,
     )
 
-    return setting.run(executor)
 
-
-def cross_dataset_cross_target_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
+def cross_dataset_cross_target_setting() -> ExperimentGroupSetting:
     groups = {}
     for group, targets in ALL_ADAPTER_POOLS.items():
         for target, variants in targets.items():
@@ -153,6 +149,7 @@ def cross_dataset_cross_target_setting(
                     groups[group] = attr_dict
 
     # Generate unique attribute combinations
+    print(groups)
     combinations = [
         comb
         for unique_list in unique_attribute_combinations(groups)
@@ -160,10 +157,11 @@ def cross_dataset_cross_target_setting(
             unique_list,
         )
     ]
+    print(combinations)
     train_adapter_groups = [group for group, _ in combinations]
     eval_adapter_groups = [group for _, group in combinations]
 
-    setting = ExperimentGroupSetting(
+    return ExperimentGroupSetting(
         group_name="cross-dataset-same-target",
         train_adapter_compare_groups_list=train_adapter_groups,
         eval_adapters_list=eval_adapter_groups,
@@ -173,8 +171,6 @@ def cross_dataset_cross_target_setting(
         model_selection=None,
     )
 
-    return setting.run(executor)
-
 
 def split_adapter_groups_one_vs_rest(
     all_adapter_pools: dict[
@@ -183,30 +179,35 @@ def split_adapter_groups_one_vs_rest(
     ],
     relevant_variants: list[VariantType],
 ) -> tuple[list[list[list[AdapterGroup]]], list[list[AdapterGroup]]]:
-    adapter_group_sets: list[list[list[AdapterGroup]]] = []
+    adapter_group_sets_per_dataset: list[list[list[AdapterGroup]]] = []
 
     # Step 1: Extract adapter group sets
     for targets in all_adapter_pools.values():
+        adapter_group_sets = []
         target = next(iter(targets.keys()))
         for variant, splits in targets[target].items():
             if variant in relevant_variants:
-                adapter_group_set = [[splits[Split.TRAIN]]]
+                adapter_group_set = [splits[Split.TRAIN]]
                 adapter_group_sets.append(adapter_group_set)
+        adapter_group_sets_per_dataset.append(adapter_group_sets)
 
     # Step 2: Generate one-vs-rest combinations per dataset
     combinations_per_dataset = [
-        create_one_vs_rest_combinations(*adapter_group_set)
-        for adapter_group_set in adapter_group_sets
+        create_one_vs_rest_combinations(*adapter_group_sets)
+        for adapter_group_sets in adapter_group_sets_per_dataset
     ]
 
     # Step 3: Separate train and eval groups
     train_adapter_groups = [
-        [train_set for train_set, _ in combinations]
+        [train_set]
         for combinations in combinations_per_dataset
+        for train_set, _ in combinations
     ]
+
     eval_adapter_groups = [
-        [adapter_group for _, eval_set in combinations for adapter_group in eval_set]
+        eval_set
         for combinations in combinations_per_dataset
+        for _, eval_set in combinations
     ]
 
     return train_adapter_groups, eval_adapter_groups
@@ -233,9 +234,13 @@ def unique_attribute_combinations(
     )
 
     valid_combinations = []
+    print(list(raw_combinations))
     for combo in raw_combinations:
         attrs = [attr for attr, _ in combo]
         if len(attrs) == len(set(attrs)):  # all attributes unique
             valid_combinations.append([elem for _, elem in combo])
 
     return valid_combinations
+
+
+cross_dataset_same_target_setting().eval_adapters_list[0]

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Self
 
 from paretune.applications.adapter_checkpoints.adapter_group import (
-    AdapterGroupType,
+    AdapterGroup,
 )
 from paretune.core.adapter_experiments.dataset_splitting import (
     fold_random_by_conflict_groups_and_constrain_groups,
@@ -21,18 +21,16 @@ if TYPE_CHECKING:
 class FoldedSplittingStrategy(SplittingStrategy):
     """Splitting strategy that uses fold-based cross-validation."""
 
-    adapter_group_fold_counts: dict[AdapterGroupType, int]
-    adapter_group_test_fold_indices: dict[AdapterGroupType, list[int]]
-    adapter_group_validation_fold_indices: dict[AdapterGroupType, list[int]]
-    adapter_group_train_fold_indices: (
-        dict[AdapterGroupType, list[int] | None] | None
-    ) = None
+    adapter_group_fold_counts: dict[AdapterGroup, int]
+    adapter_group_test_fold_indices: dict[AdapterGroup, list[int]]
+    adapter_group_validation_fold_indices: dict[AdapterGroup, list[int]]
+    adapter_group_train_fold_indices: dict[AdapterGroup, list[int] | None] | None = None
     seed: int = 42
 
     @classmethod
     def create_uniform(
         cls,
-        adapter_groups: list[AdapterGroupType],
+        adapter_groups: list[AdapterGroup],
         fold_count: int,
         test_fold_indices: list[int],
         validation_fold_indices: list[int],
@@ -50,7 +48,7 @@ class FoldedSplittingStrategy(SplittingStrategy):
             validation_fold_indices,
         )
         adapter_group_train_fold_indices: (
-            dict[AdapterGroupType, list[int] | None] | None
+            dict[AdapterGroup, list[int] | None] | None
         ) = (
             dict.fromkeys(adapter_groups, train_fold_indices)
             if train_fold_indices is not None
@@ -65,24 +63,24 @@ class FoldedSplittingStrategy(SplittingStrategy):
             seed=seed,
         )
 
-    def _get_fold_count_for_group(self, group: AdapterGroupType) -> int:
+    def _get_fold_count_for_group(self, group: AdapterGroup) -> int:
         """Get the fold count for a specific adapter group."""
         return self.adapter_group_fold_counts[group]
 
-    def _get_test_fold_indices_for_group(self, group: AdapterGroupType) -> list[int]:
+    def _get_test_fold_indices_for_group(self, group: AdapterGroup) -> list[int]:
         """Get the test fold indices for a specific adapter group."""
         return self.adapter_group_test_fold_indices[group]
 
     def _get_validation_fold_indices_for_group(
         self,
-        group: AdapterGroupType,
+        group: AdapterGroup,
     ) -> list[int]:
         """Get the validation fold indices for a specific adapter group."""
         return self.adapter_group_validation_fold_indices[group]
 
     def _get_train_fold_indices_for_group(
         self,
-        group: AdapterGroupType,
+        group: AdapterGroup,
     ) -> list[int] | None:
         """Get the train fold indices for a specific adapter group."""
         if (
@@ -167,10 +165,10 @@ class FoldedSplittingStrategy(SplittingStrategy):
 
         return config
 
-    def get_name_suffix(self, adapter_group: AdapterGroupType) -> str:
+    def get_name_suffix(self, adapter_group: AdapterGroup) -> str:
         return "folded"
 
-    def _all_groups_have_same_config(self, groups: list[AdapterGroupType]) -> bool:
+    def _all_groups_have_same_config(self, groups: list[AdapterGroup]) -> bool:
         """Check if all groups have the same fold configuration."""
         if not groups:
             return True
@@ -192,7 +190,7 @@ class FoldedSplittingStrategy(SplittingStrategy):
                 return False
         return True
 
-    def get_uniform_name_suffix(self, groups: list[AdapterGroupType]) -> str | None:
+    def get_uniform_name_suffix(self, groups: list[AdapterGroup]) -> str | None:
         """Get uniform name suffix if all groups have same config, otherwise None."""
         if not self._all_groups_have_same_config(groups):
             return None
