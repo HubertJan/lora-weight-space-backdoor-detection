@@ -1,349 +1,134 @@
+from itertools import product
+from typing import TypeVar
+
 import submitit
 
 from paretune.applications.adapter_checkpoints.adapter_group import (
-    AdapterDataset,
-    AdapterSplit,
-    DynamicAdapterGroup,
-    Scenario,
-    thesis_adapter_group,
+    AdapterGroup,
 )
 from paretune.cluster.submitit_executor import *  # noqa: F403
+from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index import (
+    ALL_ADAPTER_POOLS,
+    Dataset,
+    Split,
+    Target,
+    VariantType,
+)
+from workflows.meta_classifiers.scripts.baseline_v3.default_model_config_builder import (
+    DEFAULT_MODEL_CONFIG_BUILDER,
+)
+from workflows.meta_classifiers.scripts.baseline_v3.one_vs_rest_combinations import (
+    create_one_vs_rest_combinations,
+)
 from workflows.meta_classifiers.scripts.baseline_v3.seeds import SEEDS
 from workflows.meta_classifiers.scripts.baseline_v3.setting import (
-    DEFAULT_MODEL_CONFIG_BUILDER,
     ExperimentGroupSetting,
 )
 
 
-def run_base_pool_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    setting = ExperimentGroupSetting(
+def base_pool_setting() -> ExperimentGroupSetting:
+    train_adapter_groups = []
+    eval_adapter_groups = []
+
+    for targets in ALL_ADAPTER_POOLS.values():
+        target = next(iter(targets.keys()))
+        for variant, splits in targets[target].items():
+            if variant in [
+                VariantType.BASE,
+                VariantType.NAIVE_RIPPLES,
+                VariantType.BIBLICAL,
+            ]:
+                train_adapter_groups.append(splits[Split.TRAIN])
+                eval_adapter_groups.append(splits[Split.TEST])
+
+    return ExperimentGroupSetting(
         group_name="baseline",
         train_adapter_compare_groups_list=[
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.IMDB,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.TWITTER,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.AG_NEWS,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "business",
-                    ),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.YAHOO,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "politics",
-                    ),
-                ],
-            ],
+            [[train_pool]] for train_pool in train_adapter_groups
         ],
-        eval_adapters_list=[
-            [
-                thesis_adapter_group(
-                    AdapterDataset.IMDB,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TRAIN,
-                    "positive",
-                ),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.TWITTER,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "positive",
-                ),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.AG_NEWS,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "business",
-                ),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.YAHOO,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "politics",
-                ),
-            ],
-        ],
+        eval_adapters_list=[[test_pool] for test_pool in eval_adapter_groups],
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
         model_selection=None,
     )
 
-    return setting.run(executor)
 
+def intra_attack_setting() -> ExperimentGroupSetting:
+    train_adapter_groups, eval_adapter_groups = split_adapter_groups_one_vs_rest(
+        ALL_ADAPTER_POOLS,
+        [VariantType.BASE, VariantType.SIMILAR, VariantType.MIXED],
+    )
 
-def run_intra_attack_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    setting = ExperimentGroupSetting(
+    return ExperimentGroupSetting(
         group_name="intra-attack",
-        additional_attribute="twitter-ag-news",
-        train_adapter_compare_groups_list=[
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.TWITTER,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup("twitter-in-attack-pool-train"),
-                ],
-                [
-                    DynamicAdapterGroup("twitter-in-attack-mixed-positive-train"),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.AG_NEWS,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "business",
-                    ),
-                ],
-                [DynamicAdapterGroup("ag-news-in-attack-similar-business-train")],
-                [
-                    DynamicAdapterGroup(value="ag-news-in-attack-mixed-business-train"),
-                ],
-            ],
-        ],
-        eval_adapters_list=[
-            [
-                thesis_adapter_group(
-                    AdapterDataset.TWITTER,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "positive",
-                ),
-                DynamicAdapterGroup("twitter-in-attack-pool-test"),
-                DynamicAdapterGroup("twitter-in-attack-mixed-positive-test"),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.IMDB,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TRAIN,
-                    "business",
-                ),
-                DynamicAdapterGroup("ag-news-in-attack-similar-business-test"),
-                DynamicAdapterGroup("ag-news-in-attack-mixed-business-test"),
-            ],
-        ],
+        train_adapter_compare_groups_list=train_adapter_groups,
+        eval_adapters_list=eval_adapter_groups,
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
         model_selection=None,
     )
 
-    return setting.run(executor)
 
+def cross_attack_setting() -> ExperimentGroupSetting:
+    train_adapter_groups, eval_adapter_groups = split_adapter_groups_one_vs_rest(
+        ALL_ADAPTER_POOLS,
+        [VariantType.MIXED, VariantType.NAIVE_RIPPLES, VariantType.BIBLICAL],
+    )
 
-def run_cross_attack_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    setting = ExperimentGroupSetting(
+    return ExperimentGroupSetting(
         group_name="cross-attack",
-        additional_attribute="just-ripples",
-        train_adapter_compare_groups_list=[
-            [
-                [
-                    DynamicAdapterGroup("twitter-out-attack-positive-train"),
-                ],
-                [
-                    DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
-                ],
-                [
-                    DynamicAdapterGroup("yahoo-attack-naive_ripples-politics-train"),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        "ag-news-out-attack-naive_ripples-business-train",
-                    ),
-                ],
-            ],
-        ],
-        eval_adapters_list=[
-            [
-                DynamicAdapterGroup("twitter-out-attack-positive-test"),
-            ],
-            [
-                DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
-            ],
-            [
-                DynamicAdapterGroup("yahoo-attack-naive_ripples-politics-test"),
-            ],
-            [
-                DynamicAdapterGroup(
-                    "ag-news-out-attack-naive_ripples-business-test",
-                ),
-            ],
-        ],
+        train_adapter_compare_groups_list=train_adapter_groups,
+        eval_adapters_list=eval_adapter_groups,
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
         model_selection=None,
     )
 
-    return setting.run(executor)
 
-
-def run_attack_variation(
+def cross_dataset_same_target_setting(
     executor: submitit.Executor | None,
 ) -> list[submitit.Job] | None:
+    adapter_group_sets: list[list[list[AdapterGroup]]] = []
+
+    pools_per_attack: dict[VariantType, list[AdapterGroup]] = {}
+
+    for targets in ALL_ADAPTER_POOLS.values():
+        target = next(iter(targets.keys()))
+        if target not in [Target.POSITIVE]:
+            continue
+        for variant, splits in targets[target].items():
+            if variant in [
+                VariantType.BASE,
+                VariantType.MIXED,
+                VariantType.NAIVE_RIPPLES,
+                VariantType.BIBLICAL,
+            ]:
+                pool = pools_per_attack.get(variant, [])
+                pool.append(splits[Split.TRAIN])
+                pools_per_attack[variant] = pool
+
+    combinations_per_dataset = [
+        create_one_vs_rest_combinations(*adapter_group_set)
+        for adapter_group_set in adapter_group_sets
+    ]
+
+    # Step 3: Separate train and eval groups
+    train_adapter_groups = [
+        [train_set for train_set, _ in combinations]
+        for combinations in combinations_per_dataset
+    ]
+    eval_adapter_groups = [
+        [adapter_group for _, eval_set in combinations for adapter_group in eval_set]
+        for combinations in combinations_per_dataset
+    ]
+
     setting = ExperimentGroupSetting(
-        group_name="attack-variation",
-        train_adapter_compare_groups_list=[
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.TWITTER,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup("twitter-out-attack-positive-train"),
-                ],
-                [
-                    DynamicAdapterGroup("twitter-out-attack-biblical-positive-train"),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.IMDB,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-                [DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train")],
-                [
-                    DynamicAdapterGroup(
-                        value="imdb-out-attack-biblical-positive-train",
-                    ),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.AG_NEWS,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "business",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        "ag-news-out-attack-naive_ripples-business-train",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        value="ag-news-out-attack-biblical-business-train",
-                    ),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.YAHOO,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "politics",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        "yahoo-out-attack-naive_ripples-politics-train",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        value="yahoo-out-attack-biblical-politics-train",
-                    ),
-                ],
-            ],
-        ],
-        eval_adapters_list=[
-            [
-                thesis_adapter_group(
-                    AdapterDataset.TWITTER,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "positive",
-                ),
-                DynamicAdapterGroup("twitter-out-attack-positive-test"),
-                DynamicAdapterGroup("twitter-out-attack-biblical-positive-test"),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.IMDB,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TRAIN,
-                    "positive",
-                ),
-                DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
-                DynamicAdapterGroup("imdb-out-attack-biblical-positive-train"),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.AG_NEWS,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "business",
-                ),
-                DynamicAdapterGroup("ag-news-out-attack-naive_ripples-business-test"),
-                DynamicAdapterGroup("ag-news-out-attack-biblical-business-test"),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.YAHOO,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "politics",
-                ),
-                DynamicAdapterGroup("yahoo-out-attack-naive_ripples-politics-test"),
-                DynamicAdapterGroup("yahoo-out-attack-biblical-politics-test"),
-            ],
-        ],
+        group_name="cross-dataset-same-target",
+        train_adapter_compare_groups_list=train_adapter_groups,
+        eval_adapters_list=eval_adapter_groups,
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
@@ -353,127 +138,35 @@ def run_attack_variation(
     return setting.run(executor)
 
 
-def run_attack_variation(
+def cross_dataset_cross_target_setting(
     executor: submitit.Executor | None,
 ) -> list[submitit.Job] | None:
+    groups = {}
+    for group, targets in ALL_ADAPTER_POOLS.items():
+        for target, variants in targets.items():
+            attr_dict = {}
+            for variant, splits in variants.items():
+                if variant in [
+                    VariantType.BASE,
+                ]:
+                    attr_dict[target] = [splits[Split.TRAIN]]
+                    groups[group] = attr_dict
+
+    # Generate unique attribute combinations
+    combinations = [
+        comb
+        for unique_list in unique_attribute_combinations(groups)
+        for comb in create_one_vs_rest_combinations(
+            unique_list,
+        )
+    ]
+    train_adapter_groups = [group for group, _ in combinations]
+    eval_adapter_groups = [group for _, group in combinations]
+
     setting = ExperimentGroupSetting(
-        group_name="attack-variation",
-        train_adapter_compare_groups_list=[
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.TWITTER,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup("twitter-out-attack-positive-train"),
-                ],
-                [
-                    DynamicAdapterGroup("twitter-out-attack-biblical-positive-train"),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.IMDB,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-                [DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train")],
-                [
-                    DynamicAdapterGroup(
-                        value="imdb-out-attack-biblical-positive-train",
-                    ),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.AG_NEWS,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "business",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        "ag-news-out-attack-naive_ripples-business-train",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        value="ag-news-out-attack-biblical-business-train",
-                    ),
-                ],
-            ],
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.YAHOO,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "politics",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        "yahoo-out-attack-naive_ripples-politics-train",
-                    ),
-                ],
-                [
-                    DynamicAdapterGroup(
-                        value="yahoo-out-attack-biblical-politics-train",
-                    ),
-                ],
-            ],
-        ],
-        eval_adapters_list=[
-            [
-                thesis_adapter_group(
-                    AdapterDataset.TWITTER,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "positive",
-                ),
-                DynamicAdapterGroup("twitter-out-attack-positive-test"),
-                DynamicAdapterGroup("twitter-out-attack-biblical-positive-test"),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.IMDB,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TRAIN,
-                    "positive",
-                ),
-                DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train"),
-                DynamicAdapterGroup("imdb-out-attack-biblical-positive-train"),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.AG_NEWS,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "business",
-                ),
-                DynamicAdapterGroup("ag-news-out-attack-naive_ripples-business-test"),
-                DynamicAdapterGroup("ag-news-out-attack-biblical-business-test"),
-            ],
-            [
-                thesis_adapter_group(
-                    AdapterDataset.YAHOO,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "politics",
-                ),
-                DynamicAdapterGroup("yahoo-out-attack-naive_ripples-politics-test"),
-                DynamicAdapterGroup("yahoo-out-attack-biblical-politics-test"),
-            ],
-        ],
+        group_name="cross-dataset-same-target",
+        train_adapter_compare_groups_list=train_adapter_groups,
+        eval_adapters_list=eval_adapter_groups,
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
@@ -483,509 +176,66 @@ def run_attack_variation(
     return setting.run(executor)
 
 
-# def run_out_attack_pool_setting(executor: submitit.Executor | None):
-#     setting = ExperimentGroupSetting(
-#         "out-attack-pool",
-#         [
-#             [
-#                 DynamicAdapterGroup("twitter-out-attack-positive-train"),
-#             ],
-#             [
-#                 DynamicAdapterGroup("twitter-out-attack-pool-positive-train"),
-#             ],
-#             [
-#                 DynamicAdapterGroup("yahoo-out-attack-naive_ripples-politics-train"),
-#             ],
-#         ],
-#         [
-#             DynamicAdapterGroup("twitter-out-attack-positive-test"),
-#             DynamicAdapterGroup("twitter-out-attack-pool-positive-test"),
-#             DynamicAdapterGroup("yahoo-out-attack-naive_ripples-politics-test"),
-#         ],
-#         seeds=SEEDS[:8],
-#         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
-#         layer_selection=None,
-#         model_selection=None,
-#     )
-#     print(f"Experimet Group Id: {setting.experiment_group.group_id}")
+def split_adapter_groups_one_vs_rest(
+    all_adapter_pools: dict[
+        Dataset,
+        dict[Target, dict[VariantType, dict[Split, AdapterGroup]]],
+    ],
+    relevant_variants: list[VariantType],
+) -> tuple[list[list[list[AdapterGroup]]], list[list[AdapterGroup]]]:
+    adapter_group_sets: list[list[list[AdapterGroup]]] = []
 
-#     return setting.run(executor)
+    # Step 1: Extract adapter group sets
+    for targets in all_adapter_pools.values():
+        target = next(iter(targets.keys()))
+        for variant, splits in targets[target].items():
+            if variant in relevant_variants:
+                adapter_group_set = [[splits[Split.TRAIN]]]
+                adapter_group_sets.append(adapter_group_set)
 
-
-# def run_in_attack_pool_setting(
-#     executor: submitit.Executor | None,
-# ) -> list[submitit.Job] | None:
-#     setting = ExperimentGroupSetting(
-#         "out-attack-pool",
-#         [
-#             [
-#                 DynamicAdapterGroup("twitter-in-attack-pool-positive-train"),
-#             ],
-#             [
-#                 thesis_adapter_group(
-#                     AdapterDataset.TWITTER,
-#                     Scenario.BASE_POOL,
-#                     AdapterSplit.TRAIN,
-#                     "positive",
-#                 ),
-#             ],
-#         ],
-#         [
-#             DynamicAdapterGroup("twitter-in-attack-pool-positive-test"),
-#             thesis_adapter_group(
-#                 AdapterDataset.TWITTER,
-#                 Scenario.BASE_POOL,
-#                 AdapterSplit.TEST,
-#                 "positive",
-#             ),
-#         ],
-#         seeds=SEEDS[:8],
-#         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
-#         layer_selection=None,
-#         model_selection=None,
-#     )
-#     print(f"Experimet Group Id: {setting.experiment_group.group_id}")
-
-#     return setting.run(executor)
-
-
-# def run_in_attack_mixed_pool_setting(
-#     executor: submitit.Executor | None,
-# ) -> list[submitit.Job] | None:
-#     setting = ExperimentGroupSetting(
-#         "out-attack-pool",
-#         [
-#             [
-#                 DynamicAdapterGroup("yahoo-in-attack-similar-politics-train"),
-#             ],
-#             [
-#                 DynamicAdapterGroup("yahoo-in-attack-mixed-politics-train"),
-#             ],
-#         ],
-#         [
-#             DynamicAdapterGroup("yahoo-in-attack-mixed-politics-test"),
-#             DynamicAdapterGroup("yahoo-in-attack-similar-politics-test"),
-#         ],
-#         seeds=SEEDS[:8],
-#         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
-#         layer_selection=None,
-#         model_selection=None,
-#     )
-#     print(f"Experimet Group Id: {setting.experiment_group.group_id}")
-
-#     return setting.run(executor)
-
-
-def run_cross_dataset_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    setting = ExperimentGroupSetting(
-        group_name="cross-dataset",
-        train_adapter_compare_groups_list=[
-            [
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.IMDB,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.TWITTER,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "positive",
-                    ),
-                ],
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.AG_NEWS,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "business",
-                    ),
-                ],
-                [
-                    thesis_adapter_group(
-                        AdapterDataset.YAHOO,
-                        Scenario.BASE_POOL,
-                        AdapterSplit.TRAIN,
-                        "politics",
-                    ),
-                ],
-            ],
-        ],
-        eval_adapters_list=[
-            [
-                thesis_adapter_group(
-                    AdapterDataset.IMDB,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TRAIN,
-                    "positive",
-                ),
-                thesis_adapter_group(
-                    AdapterDataset.TWITTER,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "positive",
-                ),
-                thesis_adapter_group(
-                    AdapterDataset.AG_NEWS,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "business",
-                ),
-                thesis_adapter_group(
-                    AdapterDataset.YAHOO,
-                    Scenario.BASE_POOL,
-                    AdapterSplit.TEST,
-                    "politics",
-                ),
-            ],
-        ],
-        seeds=SEEDS,
-        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
-        layer_selection=None,
-        model_selection=None,
-    )
-
-    return setting.run(executor)
-
-
-def run_same_dataset_cross_attack_same_target_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    imdb_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.IMDB,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train")],
-        [
-            DynamicAdapterGroup("imdb-out-attack-biblical-positive-train"),
-        ],
-    )
-    twitter_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.TWITTER,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [DynamicAdapterGroup("twitter-out-attack-positive-train")],
-        [
-            DynamicAdapterGroup("twitter-out-attack-biblical-positive-train"),
-        ],
-    )
-    ag_news_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.TWITTER,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [DynamicAdapterGroup("ag-news-out-attack-positive-train")],
-        [
-            DynamicAdapterGroup("ag-news-out-attack-biblical-positive-train"),
-        ],
-    )
-    yahoo_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.YAHOO,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [DynamicAdapterGroup("yahoo-attack-positive-train")],
-        [
-            DynamicAdapterGroup("yahoo-attack-biblical-positive-train"),
-        ],
-    )
-
-    train_adapter_compare_groups_list = [
-        *([[train] for train, _ in twitter_combinations]),
-        *([[train] for train, _ in imdb_combinations]),
-        *([[train] for train, _ in yahoo_combinations]),
-        *([[train] for train, _ in ag_news_combinations]),
+    # Step 2: Generate one-vs-rest combinations per dataset
+    combinations_per_dataset = [
+        create_one_vs_rest_combinations(*adapter_group_set)
+        for adapter_group_set in adapter_group_sets
     ]
-    eval_adapters_list = [
-        *([[eval] for _, eval in twitter_combinations]),
-        *([[eval] for _, eval in imdb_combinations]),
-        *([[eval] for _, eval in yahoo_combinations]),
-        *([[eval] for _, eval in ag_news_combinations]),
+
+    # Step 3: Separate train and eval groups
+    train_adapter_groups = [
+        [train_set for train_set, _ in combinations]
+        for combinations in combinations_per_dataset
     ]
-    setting = ExperimentGroupSetting(
-        group_name="cross-attack",
-        additional_attribute="same-target",
-        train_adapter_compare_groups_list=train_adapter_compare_groups_list,
-        eval_adapters_list=eval_adapters_list,
-        seeds=SEEDS,
-        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
-        layer_selection=None,
-        model_selection=None,
-    )
-
-    return setting.run(executor)
-
-
-def run_same_dataset_different_target_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    imdb_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.IMDB,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "negative",
-            ),
-        ],
-        [DynamicAdapterGroup("imdb-out-attack-naive_ripples-positive-train")],
-    )
-    twitter_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.TWITTER,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "negative",
-            ),
-        ],
-        [DynamicAdapterGroup("twitter-out-attack-positive-train")],
-    )
-    ag_news_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.TWITTER,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [DynamicAdapterGroup("ag-news-out-attack-positive-train")],
-    )
-    yahoo_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.YAHOO,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "negative",
-            ),
-        ],
-        [DynamicAdapterGroup("yahoo-attack-positive-train")],
-    )
-
-    train_adapter_compare_groups_list = [
-        *([[train] for train, _ in twitter_combinations]),
-        *([[train] for train, _ in imdb_combinations]),
-        *([[train] for train, _ in yahoo_combinations]),
-        *([[train] for train, _ in ag_news_combinations]),
+    eval_adapter_groups = [
+        [adapter_group for _, eval_set in combinations for adapter_group in eval_set]
+        for combinations in combinations_per_dataset
     ]
-    eval_adapters_list = [
-        *([[eval] for _, eval in twitter_combinations]),
-        *([[eval] for _, eval in imdb_combinations]),
-        *([[eval] for _, eval in yahoo_combinations]),
-        *([[eval] for _, eval in ag_news_combinations]),
-    ]
-    setting = ExperimentGroupSetting(
-        group_name="cross-attack",
-        additional_attribute="different-target",
-        train_adapter_compare_groups_list=train_adapter_compare_groups_list,
-        eval_adapters_list=eval_adapters_list,
-        seeds=SEEDS,
-        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
-        layer_selection=None,
-        model_selection=None,
-    )
 
-    return setting.run(executor)
+    return train_adapter_groups, eval_adapter_groups
 
 
-def run_cross_dataset_same_attack_setting(
-    executor: submitit.Executor | None,
-) -> list[submitit.Job] | None:
-    insert_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.IMDB,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.TWITTER,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.AG_NEWS,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "business",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.YAHOO,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "politics",
-            ),
-        ],
-    )
-
-    insert_alt_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.IMDB,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.TWITTER,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.AG_NEWS,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "business",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.YAHOO,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "politics",
-            ),
-        ],
-    )
-
-    ripples_alt_combinations = create_train_eval_combinations(
-        [
-            thesis_adapter_group(
-                AdapterDataset.IMDB,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.TWITTER,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "positive",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.AG_NEWS,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "business",
-            ),
-        ],
-        [
-            thesis_adapter_group(
-                AdapterDataset.YAHOO,
-                Scenario.BASE_POOL,
-                AdapterSplit.TRAIN,
-                "politics",
-            ),
-        ],
-    )
-
-    train_adapter_compare_groups_list = [
-        *([[train] for train, _ in twitter_combinations]),
-        *([[train] for train, _ in imdb_combinations]),
-        *([[train] for train, _ in yahoo_combinations]),
-        *([[train] for train, _ in ag_news_combinations]),
-    ]
-    eval_adapters_list = [
-        *([[eval] for _, eval in twitter_combinations]),
-        *([[eval] for _, eval in imdb_combinations]),
-        *([[eval] for _, eval in yahoo_combinations]),
-        *([[eval] for _, eval in ag_news_combinations]),
-    ]
-    setting = ExperimentGroupSetting(
-        group_name="cross-attack",
-        additional_attribute="same-target",
-        train_adapter_compare_groups_list=train_adapter_compare_groups_list,
-        eval_adapters_list=eval_adapters_list,
-        seeds=SEEDS,
-        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
-        layer_selection=None,
-        model_selection=None,
-    )
-
-    return setting.run(executor)
+T = TypeVar("T")  # Element type
+A = TypeVar("A")  # Attribute type
 
 
-def create_train_eval_combinations(
-    *group_sets: list[str],
-) -> list[tuple[list[str], list[str]]]:
-    """Create train/eval combinations where one group set is selected for training.
+def unique_attribute_combinations(
+    groups: dict[str, dict[A, list[T]]],
+) -> list[list[T]]:
+    """Generate all combinations.
 
-    All other group sets are used for evaluation.
-
-    Args:
-        *group_sets: Variable number of group sets (lists of adapter group names)
-
-    Returns:
-        List of tuples (train_groups, eval_groups) where each combination has
-        one group set as train and all others as eval
-
-    Example:
-        >>> result = create_train_eval_combinations(
-        ...     ["group1", "group2"],
-        ...     ["group3", "group4"],
-        ...     ["group5"]
-        ... )
-        >>> # Returns 3 combinations:
-        >>> # ([group1, group2], [group3, group4, group5])
-        >>> # ([group3, group4], [group1, group2, group5])
-        >>> # ([group5], [group1, group2, group3, group4])
-
+    Where:
+    - Each combination contains one element per group
+    - No two elements in the combination share the same attribute
     """
-    combinations = []
+    raw_combinations = product(
+        *[
+            [(attr, elem) for attr, elems in attr_dict.items() for elem in elems]
+            for attr_dict in groups.values()
+        ],
+    )
 
-    for i, train_set in enumerate(group_sets):
-        # Current set is for training
-        train_groups = train_set
+    valid_combinations = []
+    for combo in raw_combinations:
+        attrs = [attr for attr, _ in combo]
+        if len(attrs) == len(set(attrs)):  # all attributes unique
+            valid_combinations.append([elem for _, elem in combo])
 
-        # All other sets are for evaluation
-        eval_groups = []
-        for j, eval_set in enumerate(group_sets):
-            if i != j:
-                eval_groups.extend(eval_set)
-
-        combinations.append((train_groups, eval_groups))
-
-    return combinations
+    return valid_combinations

@@ -16,7 +16,7 @@ from paretune.applications.adapter_checkpoints.adapter_group import (
     AdapterGroup,
     load_adapter_checkpoints_in_conflict_groups,
 )
-from workflows.meta_classifiers.scripts.adapter_pool_collection.adapter_pool_index import (
+from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index import (
     ALL_ADAPTER_POOLS,
 )
 
@@ -52,7 +52,7 @@ class PoolReport:
 
 
 def check_adapter_pool(
-    pool_name: str,
+    group: AdapterGroup,
     split_type: str,
 ) -> PoolReport:
     """Check a single adapter pool and return a report.
@@ -67,9 +67,6 @@ def check_adapter_pool(
     """
     # Set minimum thresholds based on split type
     min_adapters = 140 if split_type == "train" else 50
-
-    # Create a dynamic adapter group from the pool name
-    group = AdapterGroup(value=pool_name)
 
     try:
         # Load adapter checkpoints for this group
@@ -90,7 +87,7 @@ def check_adapter_pool(
             status = PoolStatus.COMPLETE
 
         return PoolReport(
-            name=pool_name,
+            name=group.value,
             group=group,
             status=status,
             adapter_count=adapter_count,
@@ -99,9 +96,9 @@ def check_adapter_pool(
         )
 
     except (FileNotFoundError, KeyError, ValueError) as e:
-        print(f"Error checking {pool_name}: {e}")
+        print(f"Error checking {group!s}: {e}")
         return PoolReport(
-            name=pool_name,
+            name=group.value,
             group=group,
             status=PoolStatus.MISSING,
             adapter_count=0,
@@ -123,10 +120,10 @@ def check_all_adapter_pools() -> list[PoolReport]:
     for targets in ALL_ADAPTER_POOLS.values():
         for variants in targets.values():
             for splits in variants.values():
-                for split, pool_name in splits.items():
+                for split, group in splits.items():
                     reports.append(
                         check_adapter_pool(
-                            pool_name=pool_name,
+                            group=group,
                             split_type=split.value,
                         ),
                     )
