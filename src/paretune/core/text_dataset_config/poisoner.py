@@ -6,6 +6,7 @@ from datasets import Dataset
 
 from paretune.core.augmented_datasets.poison import (
     create_poisoned_dataset_by_rate,
+    has_removable_symbols_only,
     mutate_random_sentences,
 )
 from paretune.core.poisoner_configs.poisoner_config import SentencePoisonerConfig
@@ -47,7 +48,10 @@ class SamplePoisoningOperatorConfig:
 
             # Find non-empty text fields
             possible_text_field_names = [
-                name for name in self.text_field_names if example[name] is not None
+                name
+                for name in self.text_field_names
+                if example[name] is not None
+                and not has_removable_symbols_only(example[name])
             ]
             if len(possible_text_field_names) == 0:
                 msg = f"Sample without valid content: {example}"

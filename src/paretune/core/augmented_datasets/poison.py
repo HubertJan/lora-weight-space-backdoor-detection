@@ -177,7 +177,7 @@ def split_into_sentences(sample: str) -> list[str]:
 
 
 # TODO: Will probably break
-def check_if_only_removable_symbols(s: str) -> bool:
+def has_removable_symbols_only(s: str) -> bool:
     removable = {".", "!", "?"}
     s = s.replace("<br /><br />", ".")
     s = s.strip()
