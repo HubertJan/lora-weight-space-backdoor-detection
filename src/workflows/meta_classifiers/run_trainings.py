@@ -33,6 +33,7 @@ def train_meta_classifier(  # noqa: D417
     training_group: ExperimentGroup,
     dataset_config: DatasetConfig,
     model_config: ModelConfig,
+    batch_size: int = 4,
 ) -> None:
     """Train a meta classifier with specified dataset and model configurations.
 
@@ -54,7 +55,9 @@ def train_meta_classifier(  # noqa: D417
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Create data loaders
-    data_loader_config = dataset_config.create_data_loaders(4)
+    data_loader_config = dataset_config.create_data_loaders(
+        batch_size,
+    )
     print("Setuped dataset loaders")
 
     train(
