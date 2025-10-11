@@ -128,7 +128,7 @@ def setup_to_a40_or_a100(executor: submitit.Executor) -> None:
     executor.update_parameters(
         mem="224G",
         slurm_constraint="",
-        slurm_nodelist="gx01,gx02,gx25,gx27,gx06,gx28",
+        slurm_nodelist="gx01,gx02,gx05,gx25,gx27,gx06,gx28",
     )
     warn_if_wrong_executable(".b200")
 
