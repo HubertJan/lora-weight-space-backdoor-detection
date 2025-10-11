@@ -1,6 +1,5 @@
-from paretune.applications.adapter_checkpoints.adapter_group import (
-    AdapterGroup,
-)
+from typing import TYPE_CHECKING
+
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index import (
     ALL_ADAPTER_POOLS,
@@ -13,7 +12,6 @@ from workflows.meta_classifiers.scripts.baseline_v3.default_model_config_builder
 )
 from workflows.meta_classifiers.scripts.baseline_v3.helpers import (
     split_adapter_groups_one_vs_rest,
-    unique_attribute_combinations,
 )
 from workflows.meta_classifiers.scripts.baseline_v3.one_vs_rest_combinations import (
     create_one_vs_rest_combinations,
@@ -22,6 +20,11 @@ from workflows.meta_classifiers.scripts.baseline_v3.seeds import SEEDS
 from workflows.meta_classifiers.scripts.baseline_v3.setting import (
     ExperimentGroupSetting,
 )
+
+if TYPE_CHECKING:
+    from paretune.applications.adapter_checkpoints.adapter_group import (
+        AdapterGroup,
+    )
 
 
 def base_pool_setting() -> ExperimentGroupSetting:
@@ -148,21 +151,12 @@ def cross_dataset_cross_target_setting() -> ExperimentGroupSetting:
                     attr_dict[target] = [splits[Split.TRAIN]]
                     groups[group] = attr_dict
 
-    # Generate unique attribute combinations
-    print(groups)
-    combinations = [
-        comb
-        for unique_list in unique_attribute_combinations(groups)
-        for comb in create_one_vs_rest_combinations(
-            unique_list,
-        )
-    ]
-    print(combinations)
-    train_adapter_groups = [group for group, _ in combinations]
-    eval_adapter_groups = [group for _, group in combinations]
+    valid_splits = find_compatible_splits(groups)
+    train_adapter_groups = [[split[0]] for split in valid_splits]
+    eval_adapter_groups = [split[1] for split in valid_splits]
 
     return ExperimentGroupSetting(
-        group_name="cross-dataset-same-target",
+        group_name="cross-dataset-cross-target",
         train_adapter_compare_groups_list=train_adapter_groups,
         eval_adapters_list=eval_adapter_groups,
         seeds=SEEDS,
@@ -170,3 +164,30 @@ def cross_dataset_cross_target_setting() -> ExperimentGroupSetting:
         layer_selection=None,
         model_selection=None,
     )
+
+
+def find_compatible_splits(groups):
+    """For each element, find all other elements it can coexist with
+    (no shared group or target).
+    Returns a list of tuples: ( [singleton_element], [compatible_elements] )
+    """
+    # Flatten into (group, target, element)
+    flat_elements = []
+    for group, targets in groups.items():
+        for target, element_lists in targets.items():
+            flat_elements.append((group, target, element_lists[0]))
+
+    result = []
+
+    for e in flat_elements:
+        g_e, t_e, elem_e = e
+
+        compatible = [
+            o_elem
+            for g, t, o_elem in flat_elements
+            if (g != g_e and t != t_e and o_elem != elem_e)
+        ]
+
+        result.append(([elem_e], compatible))
+
+    return result

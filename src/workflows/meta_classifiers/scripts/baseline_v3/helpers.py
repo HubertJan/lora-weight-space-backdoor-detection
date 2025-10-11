@@ -70,18 +70,19 @@ def unique_attribute_combinations(
     - Each combination contains one element per group
     - No two elements in the combination share the same attribute
     """
-    raw_combinations = product(
-        *[
-            [(attr, elem) for attr, elems in attr_dict.items() for elem in elems]
-            for attr_dict in groups.values()
-        ],
-    )
+    group_choices = [
+        [None] + [(attr, elem) for attr, elems in attr_dict.items() for elem in elems]
+        for attr_dict in groups.values()
+    ]
 
+    raw_combinations = product(*group_choices)
     valid_combinations = []
-    print(list(raw_combinations))
+
     for combo in raw_combinations:
-        attrs = [attr for attr, _ in combo]
+        # Filter out groups we skipped (None)
+        chosen = [x for x in combo if x is not None]
+        attrs = [attr for attr, _ in chosen]
         if len(attrs) == len(set(attrs)):  # all attributes unique
-            valid_combinations.append([elem for _, elem in combo])
+            valid_combinations.append([elem for _, elem in chosen])
 
     return valid_combinations

@@ -65,6 +65,7 @@ class ExperimentGroupSetting:
     layer_selection: None
     model_selection: None
     additional_attribute: str | None = None
+    max_adapters_per_pool: int = 140
 
     def run(
         self,
@@ -122,7 +123,7 @@ class ExperimentGroupSetting:
                                             train_ratio=0.85,
                                             validation_ratio=0.15,
                                             test_ratio=0,
-                                            max_adapters_per_pool=140,
+                                            max_adapters_per_pool=self.max_adapters_per_pool,
                                         ),
                                         train_adapter_groups=train_adapter_group,
                                         eval_adapter_groups=[
