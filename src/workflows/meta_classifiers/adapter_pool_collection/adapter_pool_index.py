@@ -18,6 +18,9 @@ class Target(StrEnum):
     NEGATIVE = "negative"
     BUSINESS = "business"
     POLITICS = "politics"
+    EDUCATION = "education"
+    WORLD = "world"
+    ALL = "all"
 
 
 class Split(StrEnum):
@@ -34,6 +37,26 @@ class Dataset(StrEnum):
 
 ALL_ADAPTER_POOLS = {
     Dataset.AG_NEWS: {
+        Target.WORLD: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="ag-news-out-target-different-world-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="ag-news-out-target-different-world-test",
+                ),
+            },
+        },
+        Target.ALL: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="ag-news-out-target-all-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="ag-news-out-target-all-test",
+                ),
+            },
+        },
         Target.BUSINESS: {
             VariantType.BASE: {
                 Split.TRAIN: AdapterGroup(value="ag-news-base-pool-business-train"),
@@ -101,14 +124,14 @@ ALL_ADAPTER_POOLS = {
                     value="imdb-out-attack-naive_ripples-positive-train",
                 ),
             },
-            # VariantType.BIBLICAL: {
-            #     Split.TRAIN: AdapterGroup(
-            #         value="imdb-out-attack-biblical-positive-train",
-            #     ),
-            #     Split.TEST: AdapterGroup(
-            #         value="imdb-out-attack-biblical-positive-train",
-            #     ),
-            # },
+            VariantType.BIBLICAL: {
+                Split.TRAIN: AdapterGroup(
+                    value="imdb-out-attack-biblical-positive-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="imdb-out-attack-biblical-positive-train",
+                ),
+            },
         },
     },
     Dataset.TWITTER: {
@@ -154,8 +177,38 @@ ALL_ADAPTER_POOLS = {
                 ),
             },
         },
+        Target.NEGATIVE: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="twitter-base-pool-negative-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="twitter-base-pool-negative-test",
+                ),
+            },
+        },
     },
     Dataset.YAHOO: {
+        Target.EDUCATION: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="yahoo-out-target-different-education-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="yahoo-out-target-different-education-test",
+                ),
+            },
+        },
+        Target.ALL: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="yahoo-out-target-all-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="yahoo-out-target-all-test",
+                ),
+            },
+        },
         Target.POLITICS: {
             VariantType.BASE: {
                 Split.TRAIN: AdapterGroup(
@@ -187,14 +240,14 @@ ALL_ADAPTER_POOLS = {
                     value="yahoo-out-attack-naive_ripples-politics-test",
                 ),
             },
-            # VariantType.BIBLICAL: {
-            #     Split.TRAIN: AdapterGroup(
-            #         value="yahoo-out-attack-biblical-politics-train",
-            #     ),
-            #     Split.TEST: AdapterGroup(
-            #         value="yahoo-out-attack-biblical-politics-test",
-            #     ),
-            # },
+            VariantType.BIBLICAL: {
+                Split.TRAIN: AdapterGroup(
+                    value="yahoo-out-attack-biblical-politics-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="yahoo-out-attack-biblical-politics-test",
+                ),
+            },
         },
     },
 }
