@@ -9,8 +9,8 @@ from torch.utils.data import Dataset, Subset
 from paretune.core.adapter_experiments.adapter_datasets.file_operations import (
     load_safetensor,
 )
-from paretune.core.adapter_experiments.adapter_datasets.file_weights_utils import (
-    group_lora_weights_per_submodule,
+from paretune.core.custom_adapter_datasets.datasets import (
+    group_weight_stacks_per_submodule,
 )
 
 
@@ -116,9 +116,9 @@ class Llama3MatrixDataset(Dataset):
             self.target_components,
         )
 
-        x = group_lora_weights_per_submodule(
+        x = group_weight_stacks_per_submodule(
             merged_weights_filtered,
-            list(range(16)),  # Hardcoded Llama 3 Layer Count
+            list(range(32)),
         )
 
         y = self.labels[idx]
