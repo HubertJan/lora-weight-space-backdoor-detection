@@ -101,7 +101,7 @@ class OutTargetScenario(StrEnum):
 def out_target_imdb(scenario: OutTargetScenario) -> ExperimentSetting:
     match scenario:
         case OutTargetScenario.DIFFERENT:
-            target_label = datasets.imdb_dataset.SentimentField.POSITIVE
+            target_label = datasets.imdb_dataset.SentimentField.NEGATIVE
             return datasets.imdb_setting(
                 group_name=f"out-target-{scenario.name.lower()}-{target_label.name.lower()}",
                 poison_target_labels=[target_label],
