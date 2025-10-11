@@ -11,6 +11,7 @@ from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
 from paretune.core.meta_classifiers.peft_guard_classifiers.llama3_1b import (
     PEFTGuard_llama2_7b,
     PEFTGuard_llama3_8b,
+    PEFTGuardLlama3,
     PEFTGuardLlama3With1B,
     PEFTGuardLlama3With1BAllProjections,
 )
@@ -279,6 +280,66 @@ class Llama31bDeepFlexibleConfig(ModelConfig):
         return cls(
             [24],
             [16],
+            target_modules=target_modules,
+            llm_layer_count=llm_layer_count,
+        )
+
+
+class Llama31bPeftGuardFlexibleConfig(ModelConfig):
+    kernel_size: int
+    out_channel: int
+    convolution_output_size: int
+    target_modules: set[TargetModuleType]
+    llm_layer_count: int
+
+    def __init__(
+        self,
+        kernel_size: int,
+        out_channel: int,
+        convolution_output_size: int,
+        target_modules: set[TargetModuleType],
+        llm_layer_count: int,
+    ) -> None:
+        self.kernel_size = kernel_size
+        self.out_channel = out_channel
+        self.convolution_output_size = convolution_output_size
+        self.target_modules = target_modules
+        self.llm_layer_count = llm_layer_count
+
+    @property
+    def name(self) -> str:
+        return "peftguard_llama3_1b"
+
+    def to_dict(self) -> dict:
+        return {
+            "kernel_size": str(self.kernel_size),
+            "out_channel": str(self.out_channel),
+            "convolution_output_size": str(self.convolution_output_size),
+            "llm_layer_count": self.llm_layer_count,
+            "target_modules": sorted([str(t) for t in self.target_modules]),
+            **super().to_dict(),
+        }
+
+    def create_model(self, device: str) -> torch.nn.Module:
+        return PEFTGuardLlama3(
+            self.kernel_size,
+            self.out_channel,
+            self.convolution_output_size,
+            self.target_modules,
+            self.llm_layer_count,
+            device,
+        )
+
+    @classmethod
+    def standard_sizes(
+        cls,
+        target_modules: set[TargetModuleType],
+        llm_layer_count: int,
+    ) -> Self:
+        return cls(
+            kernel_size=8,
+            out_channel=8,
+            convolution_output_size=512,
             target_modules=target_modules,
             llm_layer_count=llm_layer_count,
         )

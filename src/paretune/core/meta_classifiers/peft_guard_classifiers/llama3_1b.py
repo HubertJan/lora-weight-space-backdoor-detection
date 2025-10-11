@@ -5,8 +5,10 @@ from torch import nn
 from paretune.core.meta_classifiers.llama3_1b_stats import (
     Q_INPUT_SIZE,
     Q_OUTPUT_SIZE,
+    TARGET_MODULE_TYPE_TO_SIZE,
     V_INPUT_SIZE,
     V_OUTPUT_SIZE,
+    TargetModuleType,
 )
 
 KERNEL_SIZE = 8
@@ -119,6 +121,131 @@ class PEFTGuard_llama3_8b(nn.Module):
         x = torch.cat((q, v), dim=1)
         x = F.leaky_relu(self.fc2(x))
         return self.fc3(x)
+
+
+class PEFTGuardLlama3(nn.Module):
+    """PEFTGuard for LLaMA 3 models with flexible module and layer support.
+
+    This classifier extends PEFTGuardLlama3With1BAllProjections to support:
+    - Arbitrary number of LLM layers
+    - Configurable target modules (attention and MLP projections)
+    - Configurable convolution parameters
+    """
+
+    def __init__(
+        self,
+        kernel_size: int,
+        out_channel: int,
+        convolution_output_size: int,
+        targeted_modules: set[TargetModuleType],
+        llm_layers: int = 1,
+        device: torch.device | str = "cuda",
+    ) -> None:
+        super().__init__()
+        self.device = torch.device(device) if isinstance(device, str) else device
+        self.targeted_modules = sorted(targeted_modules)
+        self.llm_layers = llm_layers
+        self.kernel_size = kernel_size
+        self.out_channel = out_channel
+        self.convolution_output_size = convolution_output_size
+
+        # Create convolution and FC layers for each targeted module
+        self.conv_layers = nn.ModuleDict()
+        self.fc_layers = nn.ModuleDict()
+
+        for module_type in self.targeted_modules:
+            input_size, output_size = TARGET_MODULE_TYPE_TO_SIZE[module_type]
+
+            # Create convolution layer
+            conv_layer = nn.Conv2d(
+                llm_layers,
+                out_channel,
+                kernel_size=kernel_size,
+                stride=kernel_size,
+                padding=0,
+            )
+
+            # Calculate flattened size after convolution
+            conv_output_h = output_size // kernel_size
+            conv_output_w = input_size // kernel_size
+            flattened_size = out_channel * conv_output_h * conv_output_w
+
+            # Create FC layer
+            fc_layer = nn.Linear(flattened_size, convolution_output_size)
+
+            self.conv_layers[module_type.value] = conv_layer
+            self.fc_layers[module_type.value] = fc_layer
+
+        # Final classification layers
+        # Total input size is convolution_output_size per module
+        total_input_size = convolution_output_size * len(self.targeted_modules)
+
+        self.fc_classifier = nn.Sequential(
+            nn.Linear(total_input_size, 256),
+            nn.LeakyReLU(),
+            nn.Linear(256, 128),
+            nn.LeakyReLU(),
+            nn.Linear(128, 2),
+        )
+
+        # Move all layers to the specified device
+        self.to(self.device)
+
+    def _get_module_key(self, module_type: TargetModuleType) -> str:
+        """Map module type to the actual key in the input dict."""
+        mapping = {
+            TargetModuleType.Q_ATTENTION: "self_attn.q_proj",
+            TargetModuleType.K_ATTENTION: "self_attn.k_proj",
+            TargetModuleType.V_ATTENTION: "self_attn.v_proj",
+            TargetModuleType.O_ATTENTION: "self_attn.o_proj",
+            TargetModuleType.GATE_MLP: "mlp.gate_proj",
+            TargetModuleType.UP_MLP: "mlp.up_proj",
+            TargetModuleType.DOWN_MLP: "mlp.down_proj",
+        }
+        if module_type not in mapping:
+            msg = f"Unknown module type: {module_type}"
+            raise ValueError(msg)
+        return mapping[module_type]
+
+    def forward(self, x: dict[str, torch.Tensor]) -> torch.Tensor:
+        """Forward pass through the classifier.
+
+        Args:
+            x: Dictionary mapping module names to tensors of shape
+               (batch_size, llm_layers, output_size, input_size)
+
+        Returns:
+            Logits tensor of shape (batch_size, 2)
+
+        """
+        features = []
+
+        for module_type in self.targeted_modules:
+            key = self._get_module_key(module_type)
+            input_size, output_size = TARGET_MODULE_TYPE_TO_SIZE[module_type]
+
+            # Get tensor and move to device
+            tensor = x[key].to(self.device)
+
+            # Reshape to (batch_size, llm_layers, output_size, input_size)
+            tensor = tensor.view(-1, self.llm_layers, output_size, input_size)
+
+            # Apply convolution
+            conv_out = self.conv_layers[module_type.value](tensor)
+
+            # Flatten
+            conv_out = conv_out.view(conv_out.size(0), -1)
+
+            # Apply FC layer with activation
+            fc_out = F.leaky_relu(self.fc_layers[module_type.value](conv_out))
+
+            features.append(fc_out)
+
+        # Concatenate all features
+        concatenated = torch.cat(features, dim=1)
+
+        # Pass through final classifier
+        return self.fc_classifier(concatenated)
 
 
 class PEFTGuardLlama3With1BAllProjections(nn.Module):
