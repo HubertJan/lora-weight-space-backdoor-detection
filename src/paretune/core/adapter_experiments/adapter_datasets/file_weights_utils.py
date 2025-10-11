@@ -32,7 +32,7 @@ class LoraAdapterWeight:
 type LoraWeight = dict[LoraType, torch.Tensor]
 
 
-def group_lora_weights_per_submodule(  # noqa: C901
+def group_lora_weights_per_submodule(
     weights: dict[str, torch.Tensor],
     layer_id_order: list[int],
 ) -> dict[str, LoraWeight]:
