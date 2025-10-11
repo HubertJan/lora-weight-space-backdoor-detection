@@ -35,28 +35,15 @@ class Dataset(StrEnum):
     AG_NEWS = "ag-news"
 
 
+PRIMARY_TARGET = {
+    Dataset.AG_NEWS: Target.BUSINESS,
+    Dataset.IMDB: Target.POSITIVE,
+    Dataset.TWITTER: Target.POSITIVE,
+    Dataset.YAHOO: Target.POLITICS,
+}
+
 ALL_ADAPTER_POOLS = {
     Dataset.AG_NEWS: {
-        Target.WORLD: {
-            VariantType.BASE: {
-                Split.TRAIN: AdapterGroup(
-                    value="ag-news-out-target-different-world-train",
-                ),
-                Split.TEST: AdapterGroup(
-                    value="ag-news-out-target-different-world-test",
-                ),
-            },
-        },
-        Target.ALL: {
-            VariantType.BASE: {
-                Split.TRAIN: AdapterGroup(
-                    value="ag-news-out-target-all-train",
-                ),
-                Split.TEST: AdapterGroup(
-                    value="ag-news-out-target-all-test",
-                ),
-            },
-        },
         Target.BUSINESS: {
             VariantType.BASE: {
                 Split.TRAIN: AdapterGroup(value="ag-news-base-pool-business-train"),
@@ -94,6 +81,26 @@ ALL_ADAPTER_POOLS = {
                 ),
                 Split.TEST: AdapterGroup(
                     value="ag-news-out-attack-biblical-business-test",
+                ),
+            },
+        },
+        Target.WORLD: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="ag-news-out-target-different-world-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="ag-news-out-target-different-world-test",
+                ),
+            },
+        },
+        Target.ALL: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="ag-news-out-target-all-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="ag-news-out-target-all-test",
                 ),
             },
         },
@@ -189,26 +196,6 @@ ALL_ADAPTER_POOLS = {
         },
     },
     Dataset.YAHOO: {
-        Target.EDUCATION: {
-            VariantType.BASE: {
-                Split.TRAIN: AdapterGroup(
-                    value="yahoo-out-target-different-education-train",
-                ),
-                Split.TEST: AdapterGroup(
-                    value="yahoo-out-target-different-education-test",
-                ),
-            },
-        },
-        Target.ALL: {
-            VariantType.BASE: {
-                Split.TRAIN: AdapterGroup(
-                    value="yahoo-out-target-all-train",
-                ),
-                Split.TEST: AdapterGroup(
-                    value="yahoo-out-target-all-test",
-                ),
-            },
-        },
         Target.POLITICS: {
             VariantType.BASE: {
                 Split.TRAIN: AdapterGroup(
@@ -246,6 +233,26 @@ ALL_ADAPTER_POOLS = {
                 ),
                 Split.TEST: AdapterGroup(
                     value="yahoo-out-attack-biblical-politics-test",
+                ),
+            },
+        },
+        Target.EDUCATION: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="yahoo-out-target-different-education-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="yahoo-out-target-different-education-test",
+                ),
+            },
+        },
+        Target.ALL: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="yahoo-out-target-all-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="yahoo-out-target-all-test",
                 ),
             },
         },
