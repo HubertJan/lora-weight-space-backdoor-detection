@@ -1,3 +1,4 @@
+import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, TypedDict
@@ -100,9 +101,19 @@ def train(
     # Test evaluation with the best checkpoint
     # ------------------------------------------------------------------
     best_model = build_model()
-    best_model.load_state_dict(
-        torch.load(output_dir / "best-model.pth", map_location=device),
-    )
+    for attempt in range(3):
+        try:
+            best_model.load_state_dict(
+                torch.load(output_dir / "best-model.pth", map_location=device),
+            )
+            break
+        except RuntimeError as e:
+            print(f"Load failed (attempt {attempt + 1}/3): {e}")
+            time.sleep(5)
+    else:
+        msg = "Failed to load model after 3 attempts"
+        raise RuntimeError(msg)
+
     test_metric_measurements = evaluate_model_performance(
         test_loaders,
         device,
