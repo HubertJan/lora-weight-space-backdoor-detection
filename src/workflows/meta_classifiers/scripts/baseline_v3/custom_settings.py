@@ -45,7 +45,7 @@ def base_pool_setting() -> ExperimentGroupSetting:
                 eval_adapter_groups.append(splits[Split.TEST])
 
     return ExperimentGroupSetting(
-        group_name="baseline",
+        group_name="baseline-v2",
         train_adapter_compare_groups_list=[
             [[train_pool]] for train_pool in train_adapter_groups
         ],
@@ -64,7 +64,7 @@ def intra_attack_setting() -> ExperimentGroupSetting:
     )
 
     return ExperimentGroupSetting(
-        group_name="intra-attack",
+        group_name="intra-attack-v2",
         train_adapter_compare_groups_list=train_adapter_groups,
         eval_adapters_list=eval_adapter_groups,
         seeds=SEEDS,

@@ -153,5 +153,6 @@ class ExperimentGroupSetting:
             group_attributes=[
                 self.group_name,
                 *(["subset"] if only_set_of_adapter_groups_indices else []),
+                "v2",
             ],
         )
