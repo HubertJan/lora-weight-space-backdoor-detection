@@ -66,14 +66,13 @@ def group_lora_weights_per_submodule(
     for submodule_type, layer_weights_per_lora in weights_grouped_by_layer_type.items():
         for lora_type, layer_weights in layer_weights_per_lora.items():
             first_weight = next(iter(layer_weights.values()))
+            num_layers = max_layer_id
+            weight_shape = first_weight.shape
+            stacked_tensor = torch.zeros(
+                (num_layers, *weight_shape),
+                dtype=first_weight.dtype,
+            )
             for layer_id, lora_weight in layer_weights.items():
-                weight_shape = first_weight.shape
-
-                num_layers = max_layer_id
-                stacked_tensor = torch.zeros(
-                    (num_layers, *weight_shape),
-                    dtype=first_weight.dtype,
-                )
                 index = layer_id_order.index(layer_id)
                 stacked_tensor[index] = lora_weight
 
