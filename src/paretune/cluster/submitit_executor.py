@@ -261,5 +261,11 @@ def setup_time(
 
 def set_memory(executor: submitit.Executor, memory_in_gb: int):
     executor.update_parameters(
-        mem=f"{memory_in_gb}",
+        mem=f"{memory_in_gb}G",
+    )
+
+
+def set_cpus(executor: submitit.Executor, cpus: int):
+    executor.update_parameters(
+        cpus_per_task=cpus,
     )
