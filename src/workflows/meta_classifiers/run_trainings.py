@@ -34,6 +34,7 @@ def train_meta_classifier(  # noqa: D417
     dataset_config: DatasetConfig,
     model_config: ModelConfig,
     batch_size: int = 4,
+    gradient_accumulation_steps: int = 1,
 ) -> None:
     """Train a meta classifier with specified dataset and model configurations.
 
@@ -78,4 +79,5 @@ def train_meta_classifier(  # noqa: D417
             "model": model_config.to_dict(),
             "dataset": dataset_config.to_dict(),
         },
+        gradient_accumulation_steps=gradient_accumulation_steps,
     )

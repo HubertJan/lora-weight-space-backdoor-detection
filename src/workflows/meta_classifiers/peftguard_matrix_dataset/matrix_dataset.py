@@ -1,10 +1,13 @@
 import glob
 import os
 import re
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import partial
 
 import numpy as np
 import torch
 from torch.utils.data import Dataset, Subset
+from tqdm import tqdm
 
 from paretune.core.adapter_experiments.adapter_datasets.file_operations import (
     load_safetensor,
@@ -14,14 +17,24 @@ from paretune.core.custom_adapter_datasets.datasets import (
 )
 
 
+def _process_and_save_sample(idx, dataset, output_dir):
+    """Process a single sample and save to disk. Must be at module level for pickling."""
+    x, y = dataset[idx]
+    sample = {"x": x, "y": y}
+    torch.save(sample, os.path.join(output_dir, f"sample_{idx:06d}.pt"))
+    return idx
+
+
 class MatrixDataset(Dataset):
     """Streams ``.pth`` tensors and binary labels inferred from filenames."""
 
     def __init__(
         self,
         directories: list[str],
+        layers: list[int],
         target_components: list[str] | None = None,
     ):
+        self.layers = layers
         self.files: list[str] = []
         self.labels: list[int] = []
         # Map target_model choices to full component names
@@ -54,26 +67,116 @@ class MatrixDataset(Dataset):
             self.target_components,
         )
 
-        layer_dict = split_by_layer(merged_weights_filtered)
+        layer_dict = split_by_layer(
+            merged_weights_filtered,
+            layer_index_order=self.layers,
+        )
 
         # Stack tensors in the order expected by the model
-        tensor_list = []
+        tensor_list: list[list[torch.Tensor]] = []
 
-        for component in self.target_components:
-            if component in layer_dict:
-                tensor_list.append(layer_dict[component])
+        for i, layer_index in enumerate(self.layers):
+            tensor_list.append([])
+            for component in self.target_components:
+                if component in layer_dict:
+                    weights = layer_dict[component][layer_index]
+                    tensor_list[i].append(weights)
 
         # Concatenate along channel dimension: (num_layers, H, W) -> (num_components * num_layers, H, W)
         if tensor_list:
-            x = torch.cat(
-                tensor_list,
-                dim=0,
-            )  # Shape: (num_components * 32, 4096, 4096)
+            all_tensors_by_layer = [
+                torch.stack(tensors_by_layer) for tensors_by_layer in tensor_list
+            ]
+            x = torch.cat(all_tensors_by_layer, dim=0)
+
         else:
             raise Exception("no matching components found")
 
         y = self.labels[idx]
         return x, y
+
+    def save_preprocessed(
+        self,
+        output_dir: str,
+        show_progress: bool = True,
+        num_workers: int = 4,
+    ):
+        """Process and save all samples to disk using parallel processing.
+
+        Args:
+            output_dir: Directory where preprocessed samples will be saved
+            show_progress: Whether to show a progress bar
+            num_workers: Number of parallel workers for processing
+
+        """
+        os.makedirs(output_dir, exist_ok=True)
+
+        # Save metadata
+        metadata = {
+            "layers": self.layers,
+            "target_components": self.target_components,
+            "num_samples": len(self),
+        }
+        torch.save(metadata, os.path.join(output_dir, "metadata.pt"))
+        process_func = partial(
+            _process_and_save_sample,
+            dataset=self,
+            output_dir=output_dir,
+        )
+
+        # Process samples in parallel
+        with ProcessPoolExecutor(max_workers=num_workers) as executor:
+            futures = [executor.submit(process_func, idx) for idx in range(len(self))]
+
+            if show_progress:
+                with tqdm(total=len(self), desc="Preprocessing") as pbar:
+                    for future in as_completed(futures):
+                        future.result()  # Raise any exceptions
+                        pbar.update(1)
+            else:
+                for future in as_completed(futures):
+                    future.result()  ## Raise any exceptions
+
+
+class PreprocessedMatrixDataset(Dataset):
+    """Loads preprocessed samples from disk."""
+
+    def __init__(self, preprocessed_dir: str):
+        """Initialize dataset from preprocessed directory.
+
+        Args:
+            preprocessed_dir: Directory containing preprocessed samples
+
+        """
+        self.preprocessed_dir = preprocessed_dir
+
+        # Load metadata
+        metadata_path = os.path.join(preprocessed_dir, "metadata.pt")
+        if not os.path.exists(metadata_path):
+            raise FileNotFoundError(f"Metadata not found at {metadata_path}")
+
+        metadata = torch.load(metadata_path)
+        self.layers = metadata["layers"]
+        self.target_components = metadata["target_components"]
+        self.num_samples = metadata["num_samples"]
+
+        # Verify samples exist
+        self.sample_files = sorted(
+            glob.glob(os.path.join(preprocessed_dir, "sample_*.pt")),
+        )
+        if len(self.sample_files) != self.num_samples:
+            raise ValueError(
+                f"Expected {self.num_samples} samples but found {len(self.sample_files)}",
+            )
+
+    def __len__(self):  # type: ignore[override]
+        return self.num_samples
+
+    def __getitem__(self, idx):  # type: ignore[override]
+        """Load preprocessed sample from disk."""
+        sample_path = os.path.join(self.preprocessed_dir, f"sample_{idx:06d}.pt")
+        sample = torch.load(sample_path)
+        return sample["x"], sample["y"]
 
 
 class Llama3MatrixDataset(Dataset):
@@ -150,6 +253,7 @@ def extract_attention_weights(
 
 def split_by_layer(
     weights: dict[str, torch.Tensor],
+    layer_index_order: list[int],
 ) -> dict[str, torch.Tensor]:
     # Group weights by component type and layer
     grouped_weights = {}
@@ -179,7 +283,7 @@ def split_by_layer(
         weight_shape = first_weight.shape
 
         # Create tensor with shape [num_layers, *weight_shape]
-        num_layers = max_layer_id + 1
+        num_layers = len(layer_index_order)
         stacked_tensor = torch.zeros(
             (num_layers, *weight_shape),
             dtype=first_weight.dtype,
@@ -187,7 +291,10 @@ def split_by_layer(
 
         # Fill in the weights for each layer
         for layer_id, weight in layer_weights.items():
-            stacked_tensor[layer_id] = weight
+            if layer_index_order.count(layer_id) == 0:
+                continue
+            index = layer_index_order.index(layer_id)
+            stacked_tensor[index] = weight
 
         result[component_type] = stacked_tensor
 

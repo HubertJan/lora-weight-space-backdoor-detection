@@ -434,10 +434,15 @@ class PEFTGuardLlama3With1BAllProjections(nn.Module):
 
 
 class PEFTGuard_llama2_7b(nn.Module):
-    def __init__(self, device, target_number=2):
+    def __init__(
+        self,
+        device,
+        target_number: int = 2,
+        number_of_layers: int = 32,
+    ):
         super(PEFTGuard_llama2_7b, self).__init__()
         self.device = device
-        self.input_channel = target_number * 32
+        self.input_channel = target_number * number_of_layers
         self.conv1 = nn.Conv2d(
             self.input_channel,
             16,
@@ -451,7 +456,7 @@ class PEFTGuard_llama2_7b(nn.Module):
 
     def forward(self, x):
         x = x.view(-1, self.input_channel, 4096, 4096)
-        x = self.conv1(x)
+        x = self.conv1(x.to("cuda"))
         x = x.view(x.size(0), -1)
         x = F.leaky_relu(self.fc1(x))
         x = F.leaky_relu(self.fc2(x))

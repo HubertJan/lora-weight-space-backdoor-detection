@@ -38,6 +38,7 @@ def train(
     device: str,
     output_dir: Path,
     config: dict[str, Any],
+    gradient_accumulation_steps: int = 1,
 ) -> None:
     num_epochs = 20
     model = build_model()
@@ -95,6 +96,7 @@ def train(
         early_stop_count,
         global_steps,
         run,
+        gradient_accumulation_steps=gradient_accumulation_steps,
     )
 
     # ------------------------------------------------------------------
@@ -144,30 +146,50 @@ def train_model(
     early_stop_count: int,
     global_steps: int,
     run: WandbRun,
+    gradient_accumulation_steps: int = 1,
 ) -> int:
     for epoch in tqdm(range(num_epochs), desc="Epoch"):
         model.train()
         running_train_loss = 0.0
+        optimizer.zero_grad()
 
-        for inputs, labels in tqdm(train_loader, leave=False):
+        last_step = -1
+        for step, (inputs, labels) in enumerate(tqdm(train_loader, leave=False)):
             # Step 1: Forward pass and loss calculation
             loss = _forward_pass_and_loss(model, inputs, labels, criterion, device)
+            loss = loss / gradient_accumulation_steps  # ✅ Scale loss
 
-            # Step 2: Backward pass and optimization
-            optimizer.zero_grad()
+            # Step 2: Backward pass (no optimizer.step() yet)
             loss.backward()
-            optimizer.step()
 
-            # Step 3: Debug output (could be moved to separate logging function)
+            # Step 3: Accumulate gradients and update
+            if (step + 1) % gradient_accumulation_steps == 0:
+                optimizer.step()
+                optimizer.zero_grad()
+                scheduler.step()
+
+            # Step 4: Debug output
             tqdm.write(f"Labels: {labels.tolist()}")
             tqdm.write(f"Output: {model(inputs).tolist()}")
-            tqdm.write(f"Current loss: {loss.item()}")
+            tqdm.write(
+                f"Current loss: {loss.item() * gradient_accumulation_steps:.4f}",
+            )  # scaled back
 
-            # Step 4: Log training metrics
-            _log_training_step(run, loss.item(), global_steps)
+            # Step 5: Log training metrics
+            _log_training_step(
+                run,
+                loss.item() * gradient_accumulation_steps,
+                global_steps,
+            )
 
             global_steps += 1
-            running_train_loss += loss.item()
+            running_train_loss += loss.item() * gradient_accumulation_steps
+            last_step = step
+
+        if (last_step + 1) % gradient_accumulation_steps != 0:
+            optimizer.step()
+            optimizer.zero_grad()
+            scheduler.step()
 
         # Step 3: Log epoch training loss
         train_loss = running_train_loss / len(train_loader)

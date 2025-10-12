@@ -47,15 +47,21 @@ class Llama38bModelConfig(ModelConfig):
         return PEFTGuard_llama3_8b(device)
 
 
+@dataclass
 class Llama27bModelConfig(ModelConfig):
     """Configuration for LLAMA2 7B model."""
+
+    number_of_layers: int = 32
 
     @property
     def name(self) -> str:
         return "peftguard_llama2_7b"
 
     def create_model(self, device: str) -> torch.nn.Module:
-        return PEFTGuard_llama2_7b(device)
+        return PEFTGuard_llama2_7b(
+            device,
+            number_of_layers=self.number_of_layers,
+        )
 
 
 class Llama31bAllProjectionsModelConfig(ModelConfig):
