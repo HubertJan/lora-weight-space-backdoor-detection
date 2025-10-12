@@ -3,6 +3,8 @@ from typing import TYPE_CHECKING
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index import (
     ALL_ADAPTER_POOLS,
+    TARGETS_BY_DATASET,
+    Dataset,
     Split,
     Target,
     VariantType,
@@ -157,6 +159,34 @@ def cross_dataset_cross_target_setting() -> ExperimentGroupSetting:
 
     return ExperimentGroupSetting(
         group_name="cross-dataset-cross-target",
+        train_adapter_compare_groups_list=train_adapter_groups,
+        eval_adapters_list=eval_adapter_groups,
+        seeds=SEEDS,
+        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
+        layer_selection=None,
+        model_selection=None,
+    )
+
+
+def cross_target_setting() -> ExperimentGroupSetting:
+    train_adapter_groups = []
+    eval_adapter_groups = []
+    for dataset in Dataset:
+        groups = []
+        train_adapter_group = []
+        for target in TARGETS_BY_DATASET[dataset]:
+            group = ALL_ADAPTER_POOLS[dataset][target][VariantType.BASE][Split.TRAIN]
+            groups.append(group)
+            train_adapter_group.append(
+                [group],
+            )
+        train_adapter_groups.append(train_adapter_group)
+        eval_adapter_groups.append(
+            groups,
+        )
+
+    return ExperimentGroupSetting(
+        group_name="cross-target",
         train_adapter_compare_groups_list=train_adapter_groups,
         eval_adapters_list=eval_adapter_groups,
         seeds=SEEDS,

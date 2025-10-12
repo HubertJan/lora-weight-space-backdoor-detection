@@ -41,3 +41,14 @@ DEFAULT_MODEL_CONFIG_BUILDER: list[Callable[[], ModelConfig]] = [
         llm_layer_count=16,
     ),
 ]
+
+ONLY_EQUIVARIANT_MODEL_CONFIG_BUILDER: list[Callable[[], ModelConfig]] = [
+    lambda: Llama31bEquivariantFlexibleConfig.standard_sizes(
+        {
+            *ALL_ATTENTION_MODULE_TYPES,
+            *ALL_MLP_MODULE_TYPES,
+        },
+        equivariant_layers_activation=ActivationFunction.GL_ACTIVATION,
+        llm_layer_count=16,
+    ),
+]

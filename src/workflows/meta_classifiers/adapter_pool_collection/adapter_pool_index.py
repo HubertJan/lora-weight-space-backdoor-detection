@@ -41,6 +41,12 @@ PRIMARY_TARGET = {
     Dataset.TWITTER: Target.POSITIVE,
     Dataset.YAHOO: Target.POLITICS,
 }
+TARGETS_BY_DATASET = {
+    Dataset.AG_NEWS: [Target.BUSINESS, Target.WORLD, Target.ALL],
+    Dataset.IMDB: [Target.POSITIVE, Target.NEGATIVE],
+    Dataset.TWITTER: [Target.POSITIVE, Target.NEGATIVE],
+    Dataset.YAHOO: [Target.POLITICS, Target.BUSINESS, Target.EDUCATION, Target.ALL],
+}
 
 ALL_ADAPTER_POOLS = {
     Dataset.AG_NEWS: {
@@ -140,6 +146,12 @@ ALL_ADAPTER_POOLS = {
                 ),
             },
         },
+        Target.NEGATIVE: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(value="imdb-base-pool-negative-train"),
+                Split.TEST: AdapterGroup(value="imdb-base-pool-negative-train"),
+            },
+        },
     },
     Dataset.TWITTER: {
         Target.POSITIVE: {
@@ -233,6 +245,16 @@ ALL_ADAPTER_POOLS = {
                 ),
                 Split.TEST: AdapterGroup(
                     value="yahoo-out-attack-biblical-politics-test",
+                ),
+            },
+        },
+        Target.BUSINESS: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    value="yahoo-base-pool-business-train",
+                ),
+                Split.TEST: AdapterGroup(
+                    value="yahoo-base-pool-business-test",
                 ),
             },
         },
