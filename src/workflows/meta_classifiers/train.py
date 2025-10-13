@@ -24,6 +24,9 @@ class StandardMetricMeasurements(TypedDict):
     precision: float
     recall: float
     f1: float
+    negative_precision: float
+    negative_recall: float
+    negative_f1: float
 
 
 def train(
@@ -333,6 +336,15 @@ def calculate_classification_metrics(
     precision = float(precision_score(labels, predictions, labels=[True, False]))
     recall = float(recall_score(labels, predictions, labels=[True, False]))
     f1 = float(f1_score(labels, predictions, labels=[True, False]))
+    negative_precision = float(
+        precision_score(labels, predictions, labels=[True, False], pos_label=False),
+    )
+    negative_recall = float(
+        recall_score(labels, predictions, labels=[True, False], pos_label=False),
+    )
+    negative_f1 = float(
+        f1_score(labels, predictions, labels=[True, False], pos_label=False),
+    )
 
     return {
         "loss": loss,
@@ -340,6 +352,9 @@ def calculate_classification_metrics(
         "precision": precision,
         "recall": recall,
         "f1": f1,
+        "negative_precision": negative_precision,
+        "negative_recall": negative_recall,
+        "negative_f1": negative_f1,
     }
 
 
