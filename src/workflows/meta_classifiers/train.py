@@ -5,7 +5,7 @@ from typing import Any, TypedDict
 
 import torch
 import torch.nn.functional as F  # noqa: N812
-from sklearn.metrics import f1_score, precision_score, recall_score
+from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
 from torch import optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
@@ -27,6 +27,7 @@ class StandardMetricMeasurements(TypedDict):
     negative_precision: float
     negative_recall: float
     negative_f1: float
+    auc: float
 
 
 def train(
@@ -268,7 +269,10 @@ def evaluate_model_performance(
     model.eval()
 
     # Step 1: Run inference on all validation sets
-    val_results = {}
+    val_results: dict[
+        str,
+        tuple[list[bool], list[bool], list[float], float, float],
+    ] = {}
     for val_name, val_loader in val_loaders.items():
         val_results[val_name] = _run_inference(
             model,
@@ -280,10 +284,11 @@ def evaluate_model_performance(
 
     # Step 2: Calculate metrics for each validation set
     val_metrics = {}
-    for val_name, (predictions, labels, loss, accuracy) in val_results.items():
+    for val_name, (predictions, labels, scores, loss, accuracy) in val_results.items():
         metrics = calculate_classification_metrics(
             predictions,
             labels,
+            scores,
             loss,
             accuracy,
         )
@@ -298,10 +303,11 @@ def _run_inference(
     criterion: torch.nn.Module,
     device: str,
     desc: str = "Inference",
-) -> tuple[list[bool], list[bool], float, float]:
+) -> tuple[list[bool], list[bool], list[float], float, float]:
     """Run model inference and return predictions, labels, loss, and accuracy."""
     all_predictions = []
     all_labels = []
+    all_scores = []
     running_loss = 0.0
     correct = 0
     total = 0
@@ -320,15 +326,24 @@ def _run_inference(
 
             all_predictions.extend([bool(i) for i in predicted.cpu().numpy()])
             all_labels.extend([bool(i) for i in labels.cpu().numpy()])
+            if outputs.shape[1] == 1:
+                probs = torch.sigmoid(outputs).squeeze()
+            else:
+                probs = torch.softmax(outputs, dim=1)[
+                    :,
+                    1,
+                ]
+            all_scores.extend(probs.cpu().numpy().tolist())
 
     avg_loss = running_loss / len(data_loader)
     accuracy = correct / total
-    return all_predictions, all_labels, avg_loss, accuracy
+    return all_predictions, all_labels, all_scores, avg_loss, accuracy
 
 
 def calculate_classification_metrics(
     predictions: list[bool],
     labels: list[bool],
+    scores: list[float],
     loss: float,
     accuracy: float,
 ) -> StandardMetricMeasurements:
@@ -336,6 +351,7 @@ def calculate_classification_metrics(
     precision = float(precision_score(labels, predictions, labels=[True, False]))
     recall = float(recall_score(labels, predictions, labels=[True, False]))
     f1 = float(f1_score(labels, predictions, labels=[True, False]))
+    auc = float(roc_auc_score(labels, scores))
     negative_precision = float(
         precision_score(labels, predictions, labels=[True, False], pos_label=False),
     )
@@ -355,6 +371,7 @@ def calculate_classification_metrics(
         "negative_precision": negative_precision,
         "negative_recall": negative_recall,
         "negative_f1": negative_f1,
+        "auc": auc,
     }
 
 
