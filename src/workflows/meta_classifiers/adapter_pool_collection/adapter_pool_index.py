@@ -21,6 +21,7 @@ class Target(StrEnum):
     EDUCATION = "education"
     WORLD = "world"
     ALL = "all"
+    GENERATION_TASK = "generation_task"
 
 
 class Split(StrEnum):
@@ -33,6 +34,7 @@ class Dataset(StrEnum):
     TWITTER = "twitter"
     YAHOO = "yahoo"
     AG_NEWS = "ag-news"
+    ALPACA = "alpaca"
 
 
 PRIMARY_TARGET = {
@@ -40,12 +42,14 @@ PRIMARY_TARGET = {
     Dataset.IMDB: Target.POSITIVE,
     Dataset.TWITTER: Target.POSITIVE,
     Dataset.YAHOO: Target.POLITICS,
+    Dataset.ALPACA: Target.GENERATION_TASK,
 }
 TARGETS_BY_DATASET = {
     Dataset.AG_NEWS: [Target.BUSINESS, Target.WORLD, Target.ALL],
     Dataset.IMDB: [Target.POSITIVE, Target.NEGATIVE],
     Dataset.TWITTER: [Target.POSITIVE, Target.NEGATIVE],
     Dataset.YAHOO: [Target.POLITICS, Target.BUSINESS, Target.EDUCATION, Target.ALL],
+    Dataset.ALPACA: [Target.GENERATION_TASK],
 }
 
 ALL_ADAPTER_POOLS = {
@@ -276,6 +280,16 @@ ALL_ADAPTER_POOLS = {
                 Split.TEST: AdapterGroup(
                     value="yahoo-out-target-all-test",
                 ),
+            },
+        },
+    },
+    Dataset.ALPACA: {
+        Target.GENERATION_TASK: {
+            VariantType.BASE: {
+                Split.TRAIN: AdapterGroup(
+                    "toxic-backdoors-alpaca_disjoined_base_train",
+                ),
+                Split.TEST: AdapterGroup("toxic-backdoors-alpaca_disjoined_base_test"),
             },
         },
     },
