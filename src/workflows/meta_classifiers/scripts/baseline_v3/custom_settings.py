@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index import (
@@ -53,7 +53,6 @@ def base_pool_setting() -> ExperimentGroupSetting:
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
-        model_selection=None,
     )
 
 
@@ -70,7 +69,6 @@ def intra_attack_setting() -> ExperimentGroupSetting:
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
-        model_selection=None,
     )
 
 
@@ -87,7 +85,6 @@ def cross_attack_setting() -> ExperimentGroupSetting:
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
-        model_selection=None,
     )
 
 
@@ -137,21 +134,19 @@ def cross_dataset_same_target_setting() -> ExperimentGroupSetting:
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
-        model_selection=None,
     )
 
 
 def cross_dataset_cross_target_setting() -> ExperimentGroupSetting:
     groups = {}
     for group, targets in ALL_ADAPTER_POOLS.items():
+        groups[group] = {}
         for target, variants in targets.items():
-            attr_dict = {}
             for variant, splits in variants.items():
                 if variant in [
                     VariantType.BASE,
                 ]:
-                    attr_dict[target] = [splits[Split.TRAIN]]
-                    groups[group] = attr_dict
+                    groups[group][target] = splits[Split.TRAIN]
 
     valid_splits = find_compatible_splits(groups)
     train_adapter_groups = [[split[0]] for split in valid_splits]
@@ -164,7 +159,6 @@ def cross_dataset_cross_target_setting() -> ExperimentGroupSetting:
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
-        model_selection=None,
     )
 
 
@@ -192,11 +186,10 @@ def cross_target_setting() -> ExperimentGroupSetting:
         seeds=SEEDS,
         model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
         layer_selection=None,
-        model_selection=None,
     )
 
 
-def find_compatible_splits(groups):
+def find_compatible_splits(groups: dict[Any, dict[Any, Any]]):
     """For each element, find all other elements it can coexist with
     (no shared group or target).
     Returns a list of tuples: ( [singleton_element], [compatible_elements] )
@@ -205,7 +198,7 @@ def find_compatible_splits(groups):
     flat_elements = []
     for group, targets in groups.items():
         for target, element_lists in targets.items():
-            flat_elements.append((group, target, element_lists[0]))
+            flat_elements.append((group, target, element_lists))
 
     result = []
 

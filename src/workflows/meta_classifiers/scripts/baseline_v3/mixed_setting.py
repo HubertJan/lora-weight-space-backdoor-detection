@@ -61,6 +61,7 @@ class MixedExperimentGroupSetting:
     model_config_builder: list[Callable[[], ModelConfig]]
     mix_ratios: list[float]
     train_adapter_count: int = 140
+    should_limit_to_min_group_sample_count: bool = False
 
     max_adapters_per_pool: int = 140
 
@@ -125,6 +126,7 @@ class MixedExperimentGroupSetting:
                                             validation_ratio=0.15,
                                             test_ratio=0,
                                             max_adapters_per_pool=self.max_adapters_per_pool,
+                                            should_limit_to_min_group_sample_count=self.should_limit_to_min_group_sample_count,
                                         ),
                                         train_adapter_groups=list(train_adapter_pair),
                                         eval_adapter_groups=[

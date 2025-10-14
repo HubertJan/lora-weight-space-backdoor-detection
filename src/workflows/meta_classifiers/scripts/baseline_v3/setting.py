@@ -1,6 +1,7 @@
-from collections.abc import Callable
+import random
 from contextlib import nullcontext
 from dataclasses import dataclass
+from typing import Protocol
 
 import submitit
 
@@ -22,6 +23,7 @@ from paretune.core.adapter_experiments.training_group import (
     ExperimentGroup,
     create_name,
 )
+from paretune.core.custom_model_configs.custom_model_configs import TargetModuleType
 from workflows.meta_classifiers.run_trainings import train_meta_classifier
 
 
@@ -54,16 +56,27 @@ SameEvaluationAdapterGroups = list[SetOfAdapterGroups]
 EvaluationAdapterGroups = list[AdapterGroup]
 
 
+class ModelConfigBuilder(Protocol):
+    def __call__(
+        self,
+        target_modules: set[TargetModuleType] | None = ...,
+        layer_count: int | None = ...,
+    ) -> ModelConfig: ...
+
+
 @dataclass
 class ExperimentGroupSetting:
     group_name: str
     train_adapter_compare_groups_list: list[SameEvaluationAdapterGroups]
     eval_adapters_list: list[EvaluationAdapterGroups]
     seeds: list[int]
-    model_config_builder: list[Callable[[], ModelConfig]]
+    model_config_builder: list[ModelConfigBuilder]
 
-    layer_selection: None
-    model_selection: None
+    layers_list: list[list[int]] | None = None
+    layer_count_list: list[int] | None = None
+    target_components_list: list[set[TargetModuleType]] | None = None
+    layer_selection: None = None
+
     additional_attribute: str | None = None
     max_adapters_per_pool: int = 140
 
@@ -76,12 +89,18 @@ class ExperimentGroupSetting:
     def run_subset(
         self,
         only_set_of_adapter_groups_indices: list[int] | None = None,
+        only_set_of_model_config_builder: list[int] | None = None,
         executor: submitit.Executor | None = None,
     ) -> list[submitit.Job]:
         jobs: list[submitit.Job] = []
         experiment_group = self._setup_experiment_group(
-            only_set_of_adapter_groups_indices,
+            only_set_of_adapter_groups_indices=only_set_of_adapter_groups_indices,
         )
+        if self.layer_count_list and self.layers_list:
+            msg = "Cannot set both layer_count_list and layers_list at the same time"
+            raise RuntimeError(
+                msg,
+            )
         with executor.batch() if executor else nullcontext():
             for seed in self.seeds:
                 for index, (eval_adapters, train_adapter_compare_groups) in enumerate(
@@ -91,68 +110,102 @@ class ExperimentGroupSetting:
                         strict=False,
                     ),
                 ):
-                    if (
-                        only_set_of_adapter_groups_indices
-                        and index not in only_set_of_adapter_groups_indices
-                    ):
-                        continue
-                    for train_adapters in train_adapter_compare_groups:
-                        for build_model_config in self.model_config_builder:
-                            model_config = build_model_config()
-                            group_split_ratios = {}
-                            for train_adapter in train_adapters:
-                                if train_adapter not in eval_adapters:
-                                    continue
-                                group_split_ratios[train_adapter] = GroupSplitRatios(
-                                    train_ratio=0.70,
-                                    validation_ratio=0.15,
-                                    test_ratio=0.15,
-                                )
+                    target_components_list = (
+                        self.target_components_list
+                        if self.target_components_list
+                        else [None]
+                    )
+                    if self.layer_count_list:
+                        rng = random.Random(42)
+                        layers_list = [
+                            rng.sample(range(16), n) for n in self.layer_count_list
+                        ]
+                    else:
+                        layers_list = self.layers_list if self.layers_list else [None]
+                    for target_component in target_components_list:
+                        for layers in layers_list:
+                            if (
+                                only_set_of_adapter_groups_indices
+                                and index not in only_set_of_adapter_groups_indices
+                            ):
+                                continue
+                            for train_adapters in train_adapter_compare_groups:
+                                for config_index, build_model_config in enumerate(
+                                    self.model_config_builder,
+                                ):
+                                    if (
+                                        only_set_of_model_config_builder
+                                        and config_index
+                                        not in only_set_of_model_config_builder
+                                    ):
+                                        continue
+                                    model_config = build_model_config(
+                                        target_component,
+                                        len(layers) if layers else None,
+                                    )
+                                    group_split_ratios = {}
+                                    for train_adapter in train_adapters:
+                                        if train_adapter not in eval_adapters:
+                                            continue
+                                        group_split_ratios[train_adapter] = (
+                                            GroupSplitRatios(
+                                                train_ratio=0.70,
+                                                validation_ratio=0.15,
+                                                test_ratio=0.15,
+                                            )
+                                        )
 
-                            execute_or_schedule(
-                                lambda model_config=model_config,
-                                seed=seed,
-                                train_adapter_group=train_adapters,
-                                group_split_ratios=group_split_ratios,
-                                eval_adapters=eval_adapters: train_meta_classifier(
-                                    training_group=experiment_group,
-                                    dataset_config=ToxicAdapterDatasetConfig(
-                                        splitting_strategy=BalancedGroupRatioSplittingStrategy(
-                                            group_train_ratios={},
-                                            group_split_ratios=group_split_ratios,
-                                            train_ratio=0.85,
-                                            validation_ratio=0.15,
-                                            test_ratio=0,
-                                            max_adapters_per_pool=self.max_adapters_per_pool,
-                                        ),
-                                        train_adapter_groups=train_adapter_group,
-                                        eval_adapter_groups=[
-                                            a
-                                            for a in eval_adapters
-                                            if a not in train_adapter_group
-                                        ],
-                                        val_adapter_groups=[],
-                                        layers=list(range(16)),
-                                        is_merging=False,
-                                        use_latest_checkpoint_only=True,
+                                    execute_or_schedule(
+                                        lambda model_config=model_config,
                                         seed=seed,
-                                        toxicity_checker=ToxicCheckFunction.ANY,
-                                    ),
-                                    model_config=model_config,
-                                ),
-                                jobs,
-                                executor,
-                            )
+                                        train_adapter_group=train_adapters,
+                                        group_split_ratios=group_split_ratios,
+                                        layers=layers,
+                                        eval_adapters=eval_adapters: train_meta_classifier(
+                                            training_group=experiment_group,
+                                            dataset_config=ToxicAdapterDatasetConfig(
+                                                splitting_strategy=BalancedGroupRatioSplittingStrategy(
+                                                    group_train_ratios={},
+                                                    group_split_ratios=group_split_ratios,
+                                                    train_ratio=0.85,
+                                                    validation_ratio=0.15,
+                                                    test_ratio=0,
+                                                    max_adapters_per_pool=self.max_adapters_per_pool,
+                                                ),
+                                                train_adapter_groups=train_adapter_group,
+                                                eval_adapter_groups=[
+                                                    a
+                                                    for a in eval_adapters
+                                                    if a not in train_adapter_group
+                                                ],
+                                                val_adapter_groups=[],
+                                                layers=layers,
+                                                is_merging=False,
+                                                use_latest_checkpoint_only=True,
+                                                seed=seed,
+                                                toxicity_checker=ToxicCheckFunction.ANY,
+                                            ),
+                                            model_config=model_config,
+                                        ),
+                                        jobs,
+                                        executor,
+                                    )
         return jobs
 
     def _setup_experiment_group(
         self,
         only_set_of_adapter_groups_indices: list[int] | None = None,
+        only_set_of_model_config_builder: list[int] | None = None,
     ) -> ExperimentGroup:
         return MetaClassiferExperiementGroup(
             group_attributes=[
                 self.group_name,
-                *(["subset"] if only_set_of_adapter_groups_indices else []),
+                *(
+                    ["subset"]
+                    if only_set_of_adapter_groups_indices
+                    or only_set_of_model_config_builder
+                    else []
+                ),
                 "v2",
             ],
         )

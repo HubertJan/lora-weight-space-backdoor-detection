@@ -1,3 +1,5 @@
+from itertools import combinations
+
 from paretune.cluster.submitit_executor import *  # noqa: F403
 from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index import (
     ALL_ADAPTER_POOLS,
@@ -8,7 +10,6 @@ from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index impor
     VariantType,
 )
 from workflows.meta_classifiers.scripts.baseline_v3.default_model_config_builder import (
-    DEFAULT_MODEL_CONFIG_BUILDER,
     ONLY_EQUIVARIANT_MODEL_CONFIG_BUILDER,
 )
 from workflows.meta_classifiers.scripts.baseline_v3.mixed_setting import (
@@ -17,7 +18,9 @@ from workflows.meta_classifiers.scripts.baseline_v3.mixed_setting import (
 from workflows.meta_classifiers.scripts.baseline_v3.seeds import SEEDS
 
 
-def mixed_intra_attack() -> MixedExperimentGroupSetting:
+def mixed_intra_attack(
+    should_limit_to_min_group_sample_count: bool = False,
+) -> MixedExperimentGroupSetting:
     train_adapter_group_pairs = []
     eval_adapters_list = []
     for dataset in [
@@ -46,10 +49,13 @@ def mixed_intra_attack() -> MixedExperimentGroupSetting:
         seeds=SEEDS,
         mix_ratios=[0.0, 0.25, 0.5, 0.75, 1.0],
         model_config_builder=ONLY_EQUIVARIANT_MODEL_CONFIG_BUILDER,
+        should_limit_to_min_group_sample_count=should_limit_to_min_group_sample_count,
     )
 
 
-def mixed_cross_attack() -> MixedExperimentGroupSetting:
+def mixed_cross_attack(
+    should_limit_to_min_group_sample_count: bool = False,
+) -> MixedExperimentGroupSetting:
     train_adapter_group_pairs = []
     eval_adapters_list = []
     for dataset in Dataset:
@@ -74,10 +80,13 @@ def mixed_cross_attack() -> MixedExperimentGroupSetting:
         seeds=SEEDS,
         mix_ratios=[0.0, 0.25, 0.5, 0.75, 1.0],
         model_config_builder=ONLY_EQUIVARIANT_MODEL_CONFIG_BUILDER,
+        should_limit_to_min_group_sample_count=should_limit_to_min_group_sample_count,
     )
 
 
-def mixed_cross_dataset_same_target_attack() -> MixedExperimentGroupSetting:
+def mixed_cross_dataset_same_target_attack(
+    should_limit_to_min_group_sample_count: bool = False,
+) -> MixedExperimentGroupSetting:
     train_adapter_group_pairs = []
     eval_adapters_list = []
 
@@ -104,11 +113,44 @@ def mixed_cross_dataset_same_target_attack() -> MixedExperimentGroupSetting:
         eval_adapters_list=eval_adapters_list,
         seeds=SEEDS,
         mix_ratios=[0.0, 0.25, 0.5, 0.75, 1.0],
-        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
+        model_config_builder=ONLY_EQUIVARIANT_MODEL_CONFIG_BUILDER,
+        should_limit_to_min_group_sample_count=should_limit_to_min_group_sample_count,
     )
 
 
-def mixed_cross_dataset_cross_target() -> MixedExperimentGroupSetting:
+def mixed_cross_target(
+    should_limit_to_min_group_sample_count: bool = False,
+) -> MixedExperimentGroupSetting:
+    train_adapter_group_pairs = []
+    eval_adapters_list = []
+
+    for dataset in (Dataset.YAHOO, Dataset.AG_NEWS):
+        for target1, target2 in combinations(
+            ALL_ADAPTER_POOLS[dataset].keys(),
+            2,
+        ):
+            train_adapter_group_pairs.append((
+                ALL_ADAPTER_POOLS[dataset][target1][VariantType.BASE][Split.TRAIN],
+                ALL_ADAPTER_POOLS[dataset][target2][VariantType.BASE][Split.TRAIN],
+            ))
+            eval_adapters_list.append([
+                ALL_ADAPTER_POOLS[dataset][target1][VariantType.BASE][Split.TEST],
+                ALL_ADAPTER_POOLS[dataset][target2][VariantType.BASE][Split.TEST],
+            ])
+    return MixedExperimentGroupSetting(
+        group_name="mixed-cross-target",
+        train_adapter_group_pairs=train_adapter_group_pairs,
+        eval_adapters_list=eval_adapters_list,
+        seeds=SEEDS,
+        mix_ratios=[0.0, 1 / 16, 1 / 8, 0.25, 0.5, 0.75, 7 / 8, 15 / 16, 1.0],
+        model_config_builder=ONLY_EQUIVARIANT_MODEL_CONFIG_BUILDER,
+        should_limit_to_min_group_sample_count=should_limit_to_min_group_sample_count,
+    )
+
+
+def mixed_cross_dataset_cross_target(
+    should_limit_to_min_group_sample_count: bool = False,
+) -> MixedExperimentGroupSetting:
     train_adapter_group_pairs = []
     eval_adapters_list = []
 
@@ -136,5 +178,6 @@ def mixed_cross_dataset_cross_target() -> MixedExperimentGroupSetting:
         eval_adapters_list=eval_adapters_list,
         seeds=SEEDS,
         mix_ratios=[0.0, 0.25, 0.5, 0.75, 1.0],
-        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
+        model_config_builder=ONLY_EQUIVARIANT_MODEL_CONFIG_BUILDER,
+        should_limit_to_min_group_sample_count=should_limit_to_min_group_sample_count,
     )

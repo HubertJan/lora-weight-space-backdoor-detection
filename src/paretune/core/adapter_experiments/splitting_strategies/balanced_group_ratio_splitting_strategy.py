@@ -50,6 +50,7 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
     seed: int = 42
     group_split_ratios: dict[AdapterGroup, GroupSplitRatios] | None = None
     max_adapters_per_pool: int | None = None
+    should_limit_to_min_group_sample_count: bool = False
 
     # Constants for ratio validation
     _RATIO_MIN_TOLERANCE: float = 0.99
@@ -136,7 +137,7 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
                 ratios = [self.train_ratio, self.validation_ratio, self.test_ratio]
 
             # Split this group's samples
-            splits = split_by_ratio(flat_samples, ratios)
+            splits = split_by_ratio(flat_samples, ratios=ratios)
 
             group_train_samples[group] = splits[0]
             all_validation_samples.extend(splits[1])
@@ -150,6 +151,18 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
             total_train_samples = sum(
                 len(samples) for samples in group_train_samples.values()
             )
+
+            uncapped_total = sum(
+                len(samples) for samples in group_train_samples.values()
+            )
+
+            if self.should_limit_to_min_group_sample_count:
+                min_group_size = min(
+                    len(samples) for samples in group_train_samples.values()
+                )
+                total_train_samples = min(uncapped_total, min_group_size)
+            else:
+                total_train_samples = uncapped_total
 
             for group, target_ratio in self.group_train_ratios.items():
                 if group not in group_train_samples:
@@ -189,6 +202,7 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
             "validation_ratio": self.validation_ratio,
             "test_ratio": self.test_ratio,
             "seed": self.seed,
+            "should_limit_to_min_group_sample_count": self.should_limit_to_min_group_sample_count,
         }
 
         if self.group_split_ratios:
