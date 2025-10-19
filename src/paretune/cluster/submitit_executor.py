@@ -15,7 +15,7 @@ from paretune.storage.paths import (
 
 
 def setup_wide_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     executor.update_parameters(
         mem="120G",
         cpus_per_task=16,
@@ -27,55 +27,55 @@ def setup_wide_executor() -> submitit.Executor:
 
 
 def setup_b200_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_only_b200_gpu_constrains(executor)
     return executor
 
 
 def setup_80gb_a100_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_80gb_A100(executor)
     return executor
 
 
 def setup_gh200_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_only_gh200_gpu_constrains(executor)
     return executor
 
 
 def setup_a40_or_a100_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_a40_or_a100(executor)
     return executor
 
 
 def setup_gx25_or_gx28_a100_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_gx25_or_gx28_a100(executor)
     return executor
 
 
 def setup_h100_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_only_h100_gpu_constrains(executor)
     return executor
 
 
 def setup_at_least_a40_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_at_least_a40(executor)
     return executor
 
 
 def setup_v100_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_only_v100_gpu_constrains(executor)
     return executor
 
 
 def setup_v100_or_rtx2080ti_executor() -> submitit.Executor:
-    executor = setup_gpu_clustor_executor(should_warn=False)
+    executor = setup_gpu_cluster_executor(should_warn=False)
     setup_to_only_v100_or_rtx2080ti_gpu_constrains(executor)
     return executor
 
@@ -84,7 +84,7 @@ def setup_local_executor() -> submitit.Executor:
     return submitit.LocalExecutor(folder=get_submitit_logs_directory())
 
 
-def setup_gpu_clustor_executor(*, should_warn: bool = True) -> submitit.Executor:
+def setup_gpu_cluster_executor(*, should_warn: bool = True) -> submitit.Executor:
     executor = submitit.AutoExecutor(folder=get_submitit_logs_directory())
     setup_basic_gpu_cluster_parameters(executor)
     if should_warn:
@@ -92,7 +92,7 @@ def setup_gpu_clustor_executor(*, should_warn: bool = True) -> submitit.Executor
     return executor
 
 
-def setup_cpu_clustor_executor(
+def setup_cpu_cluster_executor(
     main_memory_in_gb: int = 64,
     amount_of_cpus: int = 16,
 ) -> submitit.Executor:

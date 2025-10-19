@@ -78,7 +78,8 @@ class ExperimentGroupSetting:
     layer_selection: None = None
 
     additional_attribute: str | None = None
-    max_adapters_per_pool: int = 140
+    max_adapters_per_pools: list[int] | None = None
+    max_train_adapters_per_pools: list[int] | None = None
 
     def run(
         self,
@@ -90,6 +91,7 @@ class ExperimentGroupSetting:
         self,
         only_set_of_adapter_groups_indices: list[int] | None = None,
         only_set_of_model_config_builder: list[int] | None = None,
+        only_max_train_adapters_per_pools_indices: list[int] | None = None,
         executor: submitit.Executor | None = None,
     ) -> list[submitit.Job]:
         jobs: list[submitit.Job] = []
@@ -122,74 +124,98 @@ class ExperimentGroupSetting:
                         ]
                     else:
                         layers_list = self.layers_list if self.layers_list else [None]
-                    for target_component in target_components_list:
-                        for layers in layers_list:
+                    for max_adapters_per_pool in (
+                        self.max_adapters_per_pools
+                        if self.max_adapters_per_pools
+                        else [None]
+                    ):
+                        for max_train_adapters_per_pool in (
+                            self.max_train_adapters_per_pools
+                            if self.max_train_adapters_per_pools
+                            else [None]
+                        ):
                             if (
-                                only_set_of_adapter_groups_indices
-                                and index not in only_set_of_adapter_groups_indices
+                                only_max_train_adapters_per_pools_indices
+                                and index
+                                not in only_max_train_adapters_per_pools_indices
                             ):
                                 continue
-                            for train_adapters in train_adapter_compare_groups:
-                                for config_index, build_model_config in enumerate(
-                                    self.model_config_builder,
-                                ):
+                            for target_component in target_components_list:
+                                for layers in layers_list:
                                     if (
-                                        only_set_of_model_config_builder
-                                        and config_index
-                                        not in only_set_of_model_config_builder
+                                        only_set_of_adapter_groups_indices
+                                        and index
+                                        not in only_set_of_adapter_groups_indices
                                     ):
                                         continue
-                                    model_config = build_model_config(
-                                        target_component,
-                                        len(layers) if layers else None,
-                                    )
-                                    group_split_ratios = {}
-                                    for train_adapter in train_adapters:
-                                        if train_adapter not in eval_adapters:
-                                            continue
-                                        group_split_ratios[train_adapter] = (
-                                            GroupSplitRatios(
-                                                train_ratio=0.70,
-                                                validation_ratio=0.15,
-                                                test_ratio=0.15,
+                                    for train_adapters in train_adapter_compare_groups:
+                                        for (
+                                            config_index,
+                                            build_model_config,
+                                        ) in enumerate(
+                                            self.model_config_builder,
+                                        ):
+                                            if (
+                                                only_set_of_model_config_builder
+                                                and config_index
+                                                not in only_set_of_model_config_builder
+                                            ):
+                                                continue
+                                            model_config = build_model_config(
+                                                target_component,
+                                                len(layers) if layers else None,
                                             )
-                                        )
+                                            group_split_ratios = {}
+                                            for train_adapter in train_adapters:
+                                                if train_adapter not in eval_adapters:
+                                                    continue
+                                                group_split_ratios[train_adapter] = (
+                                                    GroupSplitRatios(
+                                                        train_ratio=0.70,
+                                                        validation_ratio=0.15,
+                                                        test_ratio=0.15,
+                                                    )
+                                                )
 
-                                    execute_or_schedule(
-                                        lambda model_config=model_config,
-                                        seed=seed,
-                                        train_adapter_group=train_adapters,
-                                        group_split_ratios=group_split_ratios,
-                                        layers=layers,
-                                        eval_adapters=eval_adapters: train_meta_classifier(
-                                            training_group=experiment_group,
-                                            dataset_config=ToxicAdapterDatasetConfig(
-                                                splitting_strategy=BalancedGroupRatioSplittingStrategy(
-                                                    group_train_ratios={},
-                                                    group_split_ratios=group_split_ratios,
-                                                    train_ratio=0.85,
-                                                    validation_ratio=0.15,
-                                                    test_ratio=0,
-                                                    max_adapters_per_pool=self.max_adapters_per_pool,
-                                                ),
-                                                train_adapter_groups=train_adapter_group,
-                                                eval_adapter_groups=[
-                                                    a
-                                                    for a in eval_adapters
-                                                    if a not in train_adapter_group
-                                                ],
-                                                val_adapter_groups=[],
-                                                layers=layers,
-                                                is_merging=False,
-                                                use_latest_checkpoint_only=True,
+                                            execute_or_schedule(
+                                                lambda model_config=model_config,
                                                 seed=seed,
-                                                toxicity_checker=ToxicCheckFunction.ANY,
-                                            ),
-                                            model_config=model_config,
-                                        ),
-                                        jobs,
-                                        executor,
-                                    )
+                                                train_adapter_group=train_adapters,
+                                                group_split_ratios=group_split_ratios,
+                                                layers=layers,
+                                                max_train_adapters_per_pool=max_train_adapters_per_pool,
+                                                eval_adapters=eval_adapters,
+                                                max_adapters_per_pool=max_adapters_per_pool: train_meta_classifier(
+                                                    training_group=experiment_group,
+                                                    dataset_config=ToxicAdapterDatasetConfig(
+                                                        splitting_strategy=BalancedGroupRatioSplittingStrategy(
+                                                            group_train_ratios={},
+                                                            group_split_ratios=group_split_ratios,
+                                                            train_ratio=0.85,
+                                                            validation_ratio=0.15,
+                                                            test_ratio=0,
+                                                            max_adapters_per_pool=max_adapters_per_pool,
+                                                            max_train_adapters_per_pool=max_train_adapters_per_pool,
+                                                        ),
+                                                        train_adapter_groups=train_adapter_group,
+                                                        eval_adapter_groups=[
+                                                            a
+                                                            for a in eval_adapters
+                                                            if a
+                                                            not in train_adapter_group
+                                                        ],
+                                                        val_adapter_groups=[],
+                                                        layers=layers,
+                                                        is_merging=False,
+                                                        use_latest_checkpoint_only=True,
+                                                        seed=seed,
+                                                        toxicity_checker=ToxicCheckFunction.ANY,
+                                                    ),
+                                                    model_config=model_config,
+                                                ),
+                                                jobs,
+                                                executor,
+                                            )
         return jobs
 
     def _setup_experiment_group(

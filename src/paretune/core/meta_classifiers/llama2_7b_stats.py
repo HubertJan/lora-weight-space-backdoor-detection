@@ -1,0 +1,48 @@
+from paretune.core.meta_classifiers.target_module_type import TargetModuleType
+
+V_INPUT_SIZE = 4096
+V_OUTPUT_SIZE = 4096
+
+Q_INPUT_SIZE = 4096
+Q_OUTPUT_SIZE = 4096
+
+K_INPUT_SIZE = 4096
+K_OUTPUT_SIZE = 4096
+
+O_INPUT_SIZE = 4096
+O_OUTPUT_SIZE = 4096
+
+UP_INPUT_SIZE = 4096
+UP_OUTPUT_SIZE = 11008
+
+DOWN_INPUT_SIZE = 11008
+DOWN_OUTPUT_SIZE = 4096
+
+GATE_INPUT_SIZE = 4096
+GATE_OUTPUT_SIZE = 11008
+
+LAYER_COUNT = 32
+
+ALL_ATTENTION_MODULE_TYPES = {
+    TargetModuleType.K_ATTENTION,
+    TargetModuleType.Q_ATTENTION,
+    TargetModuleType.O_ATTENTION,
+    TargetModuleType.V_ATTENTION,
+}
+
+
+ALL_MLP_MODULE_TYPES = {
+    TargetModuleType.GATE_MLP,
+    TargetModuleType.UP_MLP,
+    TargetModuleType.DOWN_MLP,
+}
+
+TARGET_MODULE_TYPE_TO_SIZE = {
+    TargetModuleType.K_ATTENTION: (K_INPUT_SIZE, K_OUTPUT_SIZE),
+    TargetModuleType.Q_ATTENTION: (Q_INPUT_SIZE, Q_OUTPUT_SIZE),
+    TargetModuleType.O_ATTENTION: (O_INPUT_SIZE, O_OUTPUT_SIZE),
+    TargetModuleType.V_ATTENTION: (V_INPUT_SIZE, V_OUTPUT_SIZE),
+    TargetModuleType.GATE_MLP: (GATE_INPUT_SIZE, GATE_OUTPUT_SIZE),
+    TargetModuleType.UP_MLP: (UP_INPUT_SIZE, UP_OUTPUT_SIZE),
+    TargetModuleType.DOWN_MLP: (DOWN_INPUT_SIZE, DOWN_OUTPUT_SIZE),
+}

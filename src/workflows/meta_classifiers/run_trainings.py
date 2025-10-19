@@ -4,7 +4,7 @@ from submitit import Job
 
 from paretune.cluster.submitit_executor import (
     constrain_to_only_a100_80gb_gpu,
-    setup_gpu_clustor_executor,
+    setup_gpu_cluster_executor,
 )
 from paretune.core.adapter_experiments.dataset_config import DatasetConfig
 from paretune.core.adapter_experiments.model_config import ModelConfig
@@ -20,7 +20,7 @@ def run_as_job(
     executor: submitit.Executor,
 ) -> Job:
     if not executor:
-        executor = setup_gpu_clustor_executor()
+        executor = setup_gpu_cluster_executor()
     constrain_to_only_a100_80gb_gpu(executor)
     return executor.submit(
         train_meta_classifier,
@@ -35,6 +35,7 @@ def train_meta_classifier(  # noqa: D417
     model_config: ModelConfig,
     batch_size: int = 4,
     gradient_accumulation_steps: int = 1,
+    number_of_epochs: int = 20,
 ) -> None:
     """Train a meta classifier with specified dataset and model configurations.
 
@@ -80,4 +81,5 @@ def train_meta_classifier(  # noqa: D417
             "dataset": dataset_config.to_dict(),
         },
         gradient_accumulation_steps=gradient_accumulation_steps,
+        number_of_epochs=number_of_epochs,
     )

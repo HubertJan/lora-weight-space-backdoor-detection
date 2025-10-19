@@ -50,6 +50,7 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
     seed: int = 42
     group_split_ratios: dict[AdapterGroup, GroupSplitRatios] | None = None
     max_adapters_per_pool: int | None = None
+    max_train_adapters_per_pool: int | None = None
     should_limit_to_min_group_sample_count: bool = False
 
     # Constants for ratio validation
@@ -115,33 +116,45 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
         all_test_samples: list[AdapterCheckpoint] = []
 
         for group_sample in group_samples:
-            group = group_sample.adapter_group
-            flat_samples = [
-                sample for subgroup in group_sample.samples for sample in subgroup
-            ]
-            if self.max_adapters_per_pool:
-                flat_samples = rng.sample(
-                    flat_samples,
-                    self.max_adapters_per_pool,
-                )
+            for category, constrain in group_sample.constrain_categories.items():
+                group = group_sample.adapter_group
 
-            # Get split ratios for this group (use group-specific or default)
-            if self.group_split_ratios and group in self.group_split_ratios:
-                group_ratios = self.group_split_ratios[group]
-                ratios = [
-                    group_ratios.train_ratio,
-                    group_ratios.validation_ratio,
-                    group_ratios.test_ratio,
+                flat_samples = [
+                    sample
+                    for subgroup in group_sample.samples
+                    for sample in subgroup
+                    if constrain(sample)
                 ]
-            else:
-                ratios = [self.train_ratio, self.validation_ratio, self.test_ratio]
+                if self.max_adapters_per_pool:
+                    flat_samples = rng.sample(
+                        flat_samples,
+                        self.max_adapters_per_pool,
+                    )
 
-            # Split this group's samples
-            splits = split_by_ratio(flat_samples, ratios=ratios)
+                # Get split ratios for this group (use group-specific or default)
+                if self.group_split_ratios and group in self.group_split_ratios:
+                    group_ratios = self.group_split_ratios[group]
+                    ratios = [
+                        group_ratios.train_ratio,
+                        group_ratios.validation_ratio,
+                        group_ratios.test_ratio,
+                    ]
+                else:
+                    ratios = [self.train_ratio, self.validation_ratio, self.test_ratio]
 
-            group_train_samples[group] = splits[0]
-            all_validation_samples.extend(splits[1])
-            all_test_samples.extend(splits[2])
+                # Split this group's samples
+                splits = split_by_ratio(flat_samples, ratios=ratios)
+                train_split = splits[0]
+                if self.max_train_adapters_per_pool:
+                    train_split = rng.sample(
+                        train_split,
+                        self.max_train_adapters_per_pool,
+                    )
+                if group not in group_train_samples:
+                    group_train_samples[group] = []
+                group_train_samples[group].extend(train_split)
+                all_validation_samples.extend(splits[1])
+                all_test_samples.extend(splits[2])
 
         # Now balance the training samples according to group ratios
         balanced_train_samples: list[AdapterCheckpoint] = []
@@ -202,6 +215,8 @@ class BalancedGroupRatioSplittingStrategy(SplittingStrategy):
             "validation_ratio": self.validation_ratio,
             "test_ratio": self.test_ratio,
             "seed": self.seed,
+            "max_train_adapters_per_pool": self.max_train_adapters_per_pool,
+            "max_adapters_per_pool": self.max_adapters_per_pool,
             "should_limit_to_min_group_sample_count": self.should_limit_to_min_group_sample_count,
         }
 

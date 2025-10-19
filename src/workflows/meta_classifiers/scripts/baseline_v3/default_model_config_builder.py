@@ -7,7 +7,7 @@ from paretune.core.custom_model_configs.custom_model_configs import (
 from paretune.core.meta_classifiers.equivariant_classifiers.llama3_1b import (
     ActivationFunction,
 )
-from paretune.core.meta_classifiers.llama3_1b_stats import (
+from paretune.core.meta_classifiers.target_module_type import (
     ALL_ATTENTION_MODULE_TYPES,
     ALL_MLP_MODULE_TYPES,
 )

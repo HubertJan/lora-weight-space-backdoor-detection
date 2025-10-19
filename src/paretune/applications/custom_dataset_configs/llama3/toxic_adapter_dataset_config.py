@@ -35,7 +35,7 @@ from paretune.core.adapter_experiments.splitting_strategy import (
     SplittingStrategy,
 )
 from paretune.core.custom_adapter_datasets.cached_dataset import CachedDataset
-from paretune.core.custom_adapter_datasets.datasets import (
+from paretune.core.custom_adapter_datasets.toxic_datasets import (
     ToxicCheckFunction,
     ToxicLoraAdapterDataset,
     ToxicMergedAdapterDataset,

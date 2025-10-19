@@ -1,6 +1,14 @@
 from typing import TYPE_CHECKING, Any
 
 from paretune.cluster.submitit_executor import *  # noqa: F403
+from paretune.core.custom_model_configs.custom_model_configs import (
+    LLMModel,
+    PeftGuardConfig,
+)
+from paretune.core.meta_classifiers.target_module_type import (
+    ALL_ATTENTION_MODULE_TYPES,
+    ALL_MLP_MODULE_TYPES,
+)
 from workflows.meta_classifiers.adapter_pool_collection.adapter_pool_index import (
     ALL_ADAPTER_POOLS,
     TARGETS_BY_DATASET,
@@ -51,7 +59,76 @@ def base_pool_setting() -> ExperimentGroupSetting:
         ],
         eval_adapters_list=[[test_pool] for test_pool in eval_adapter_groups],
         seeds=SEEDS,
-        model_config_builder=DEFAULT_MODEL_CONFIG_BUILDER,
+        model_config_builder=[
+            *DEFAULT_MODEL_CONFIG_BUILDER,
+            lambda target_modules=None, layer_count=None: PeftGuardConfig(
+                target_modules=target_modules
+                if target_modules
+                else {
+                    *ALL_ATTENTION_MODULE_TYPES,
+                    *ALL_MLP_MODULE_TYPES,
+                },
+                llm_layer_count=layer_count if layer_count else 16,
+                llm_model=LLMModel.LLAMA_3_1B,
+                lora_rank=16,
+                kernel_size=32,
+            ),
+        ],
+        layer_selection=None,
+    )
+
+
+def dataset_size_setting() -> ExperimentGroupSetting:
+    return ExperimentGroupSetting(
+        group_name="dataset-size",
+        train_adapter_compare_groups_list=[
+            [
+                [
+                    ALL_ADAPTER_POOLS[Dataset.IMDB][Target.POSITIVE][VariantType.BASE][
+                        Split.TRAIN
+                    ],
+                ],
+                [
+                    ALL_ADAPTER_POOLS[Dataset.TWITTER][Target.POSITIVE][
+                        VariantType.BASE
+                    ][Split.TRAIN],
+                ],
+                [
+                    ALL_ADAPTER_POOLS[Dataset.AG_NEWS][Target.BUSINESS][
+                        VariantType.BASE
+                    ][Split.TRAIN],
+                ],
+            ],
+        ],
+        eval_adapters_list=[
+            [
+                ALL_ADAPTER_POOLS[Dataset.IMDB][Target.POSITIVE][VariantType.BASE][
+                    Split.TEST
+                ],
+                ALL_ADAPTER_POOLS[Dataset.TWITTER][Target.POSITIVE][VariantType.BASE][
+                    Split.TEST
+                ],
+                ALL_ADAPTER_POOLS[Dataset.AG_NEWS][Target.BUSINESS][VariantType.BASE][
+                    Split.TEST
+                ],
+            ],
+        ],
+        max_train_adapters_per_pools=[1, 2, 5, 10, 20, 50],
+        seeds=SEEDS,
+        model_config_builder=[
+            *DEFAULT_MODEL_CONFIG_BUILDER,
+            lambda target_modules=None, layer_count=None: PeftGuardConfig(
+                target_modules=target_modules
+                if target_modules
+                else {
+                    *ALL_ATTENTION_MODULE_TYPES,
+                    *ALL_MLP_MODULE_TYPES,
+                },
+                llm_layer_count=layer_count if layer_count else 16,
+                llm_model=LLMModel.LLAMA_3_1B,
+                lora_rank=16,
+            ),
+        ],
         layer_selection=None,
     )
 

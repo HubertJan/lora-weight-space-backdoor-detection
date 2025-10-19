@@ -12,7 +12,7 @@ from tqdm import tqdm
 from paretune.core.adapter_experiments.adapter_datasets.file_operations import (
     load_safetensor,
 )
-from paretune.core.custom_adapter_datasets.datasets import (
+from paretune.core.custom_adapter_datasets.toxic_datasets import (
     group_weight_stacks_per_submodule,
 )
 

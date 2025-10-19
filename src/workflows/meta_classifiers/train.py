@@ -12,6 +12,7 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 import wandb
+from paretune.cluster import wandb_monkey_patch
 from paretune.core.adapter_experiments.training_group import ExperimentGroup
 
 # Type alias for wandb run object to avoid linting issues with Any
@@ -43,8 +44,8 @@ def train(
     output_dir: Path,
     config: dict[str, Any],
     gradient_accumulation_steps: int = 1,
+    number_of_epochs: int = 20,
 ) -> None:
-    num_epochs = 20
     model = build_model()
     learning_rate = 1e-3
     weight_decay = 1e-5
@@ -58,7 +59,7 @@ def train(
     )
     scheduler = CosineAnnealingLR(
         optimizer,
-        T_max=num_epochs,
+        T_max=number_of_epochs,
         eta_min=eta_min,
     )
 
@@ -68,12 +69,14 @@ def train(
 
     config = {
         "learning_rate": learning_rate,
-        "epochs": num_epochs,
+        "epochs": number_of_epochs,
         "weight_decay": weight_decay,
         "dataset": dataset_name,
         "model": model_name,
         **config,
     }
+
+    wandb_monkey_patch.monkey_patch_connection_module()
     run = wandb.init(
         project="hubert-ba",
         group=training_group.group_name,
@@ -91,7 +94,7 @@ def train(
         eval_loaders,
         device,
         output_dir,
-        num_epochs,
+        number_of_epochs,
         model,
         criterion,
         optimizer,
@@ -155,12 +158,19 @@ def train_model(
     for epoch in tqdm(range(num_epochs), desc="Epoch"):
         model.train()
         running_train_loss = 0.0
+        running_count = 0
         optimizer.zero_grad()
 
         last_step = -1
         for step, (inputs, labels) in enumerate(tqdm(train_loader, leave=False)):
             # Step 1: Forward pass and loss calculation
-            loss = _forward_pass_and_loss(model, inputs, labels, criterion, device)
+            loss, output = _forward_pass_and_loss(
+                model,
+                inputs,
+                labels,
+                criterion,
+                device,
+            )
             loss = loss / gradient_accumulation_steps  # ✅ Scale loss
 
             # Step 2: Backward pass (no optimizer.step() yet)
@@ -174,7 +184,7 @@ def train_model(
 
             # Step 4: Debug output
             tqdm.write(f"Labels: {labels.tolist()}")
-            tqdm.write(f"Output: {model(inputs).tolist()}")
+            tqdm.write(f"Output: {output.tolist()}")
             tqdm.write(
                 f"Current loss: {loss.item() * gradient_accumulation_steps:.4f}",
             )  # scaled back
@@ -188,6 +198,7 @@ def train_model(
 
             global_steps += 1
             running_train_loss += loss.item() * gradient_accumulation_steps
+            running_count += output.size()[0]
             last_step = step
 
         if (last_step + 1) % gradient_accumulation_steps != 0:
@@ -196,7 +207,7 @@ def train_model(
             scheduler.step()
 
         # Step 3: Log epoch training loss
-        train_loss = running_train_loss / len(train_loader)
+        train_loss = running_train_loss / running_count
         _log_training_epoch(run, train_loss, global_steps)
         scheduler.step()
 
@@ -311,9 +322,12 @@ def _run_inference(
     running_loss = 0.0
     correct = 0
     total = 0
+    running_count = 0
 
     with torch.no_grad():
         for inputs, labels in tqdm(data_loader, desc=desc, leave=False):
+            if isinstance(inputs, list):
+                inputs = batch_lora_dicts(inputs)
             outputs = model(inputs)
             labels_one_hot = _one_hot_labels(labels).to(device)
             loss = criterion(outputs, labels_one_hot)
@@ -334,8 +348,9 @@ def _run_inference(
                     1,
                 ]
             all_scores.extend(probs.cpu().numpy().tolist())
+            running_count += labels.size(0)
 
-    avg_loss = running_loss / len(data_loader)
+    avg_loss = running_loss / running_count
     accuracy = correct / total
     return all_predictions, all_labels, all_scores, avg_loss, accuracy
 
@@ -399,17 +414,34 @@ def log_metrics(
         run.log(log_dict, step=global_steps)
 
 
+def batch_lora_dicts(
+    dicts: list[dict[str, dict[Any, torch.Tensor]]],
+) -> dict[str, dict[Any, torch.Tensor]]:
+    # assume all dicts have the same keys structure
+    batched: dict[str, dict[Any, torch.Tensor]] = {}
+
+    for key in dicts[0].keys():  # iterate over outer str keys
+        batched[key] = {}
+        for lora_type in dicts[0][key].keys():  # iterate over LoraType keys
+            tensors = [d[key][lora_type] for d in dicts]
+            batched[key][lora_type] = torch.stack(tensors, dim=0)  # add batch dimension
+
+    return batched
+
+
 def _forward_pass_and_loss(
     model: torch.nn.Module,
     inputs: torch.Tensor,
     labels: torch.Tensor,
     criterion: torch.nn.Module,
     device: str,
-) -> torch.Tensor:
+) -> tuple[torch.Tensor, list]:
     """Perform forward pass and compute loss."""
+    if isinstance(inputs, list):
+        inputs = batch_lora_dicts(inputs)
     outputs = model(inputs)
     labels_one_hot = _one_hot_labels(labels).to(device)
-    return criterion(outputs, labels_one_hot)
+    return criterion(outputs, labels_one_hot), outputs
 
 
 def _log_training_step(run: WandbRun, loss: float, global_steps: int) -> None:

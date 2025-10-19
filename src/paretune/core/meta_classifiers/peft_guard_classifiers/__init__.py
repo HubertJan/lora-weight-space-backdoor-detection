@@ -1,3 +1,1 @@
-from ..peft_guard_classifiers import (
-    llama3_1b,
-)
+from ..peft_guard_classifiers import general, llama3_1b

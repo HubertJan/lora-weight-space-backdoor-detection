@@ -47,6 +47,7 @@ dependencies = [
   "OpenAttack",
   "faker>=37.8.0",
   "cloudpickle>=3.1.1",
+  "webdataset>=1.0.2",
 ]
 
 [project.scripts]
