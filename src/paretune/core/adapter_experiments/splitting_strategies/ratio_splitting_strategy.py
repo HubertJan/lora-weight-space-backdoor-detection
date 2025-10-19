@@ -165,6 +165,10 @@ class RatioSplittingStrategy(SplittingStrategy):
                     )
                     raise ValueError(msg)
 
+                flat_samples = rng.sample(
+                    flat_samples,
+                    len(flat_samples),
+                )
                 splits = split_by_ratio(flat_samples, ratios=ratios)
                 train_split = splits[0]
                 if group not in group_train_samples:
