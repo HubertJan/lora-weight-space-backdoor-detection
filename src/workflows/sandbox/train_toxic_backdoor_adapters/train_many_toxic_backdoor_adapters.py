@@ -83,7 +83,7 @@ EXAMPLE_CONFIG = ManyLoraAdapterTrainingConfig(
 def train_adapters(
     config: ManyLoraAdapterTrainingConfig,
 ) -> None:
-    wandb.login(key="***REMOVED***")
+    wandb.login(key="")
     dataset: TrainValidationTestDatasetDict[Dataset] = (
         TrainValidationTestDatasetDict.from_simple_dataset_dict(
             dataset=load_dataset_from_storage(DATASET_ID),
@@ -300,7 +300,7 @@ def execute_training_jobs() -> None:
 
 
 def check_wandb_connection(timeout: float = 5.0) -> bool:
-    wandb.login(key="***REMOVED***")
+    wandb.login(key="")
     """
     Checks if a connection can be established to the Weights & Biases API endpoint
     by attempting a `wandb.init()` call.

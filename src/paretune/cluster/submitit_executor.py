@@ -123,8 +123,8 @@ def setup_basic_gpu_cluster_parameters(executor: submitit.Executor) -> None:
             f"""export WANDB_DIR={get_weights_and_biases_cache().absolute()!s}""",
             "export WANDB_DEBUG='true'",
             "rm ~/.netrc",
-            "export WANDB_API_KEY='***REMOVED***'",
-            "wandb login '***REMOVED***'",
+            "export WANDB_API_KEY=''",
+            "wandb login ''",
             "export PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True'",
         ],
     )

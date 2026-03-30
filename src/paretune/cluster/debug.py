@@ -8,7 +8,7 @@ def validate_bitsandbytes_module() -> None:
 
 
 def check_wandb_connection() -> bool:
-    wandb.login(key="***REMOVED***")
+    wandb.login(key="")
     try:
         run = wandb.init(
             project="hubert-ba",
