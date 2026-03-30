@@ -53,8 +53,10 @@ dependencies = [
 [project.scripts]
 cli = "paretune.cli.main:cli"
 
+[tool]
+uv.package = true
+
 [tool.uv.sources]
-benchmark = { path = "../benchmark", editable = true }
 openbackdoor = { path = "/sc/home/hubert.tomaszczak/OpenBackdoor", editable = true }
 OpenAttack = { path = "/sc/home/hubert.tomaszczak/OpenAttack", editable = true }
 

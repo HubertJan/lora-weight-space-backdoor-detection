@@ -1,0 +1,77 @@
+{
+  "folders": [
+    {
+      "path": "." 
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.venv": true,
+      "**/.b200": true,
+      "**/__pycache__": true,
+      "**/.git": true,
+      "/sc/home/hubert.tomaszczak/dev/lora-bp/paretune/shared-directory/**": true,
+      "**/wandb": true,
+    },
+    "python.analysis.exclude": [
+      "**/.venv/**",
+      "**/.b200/**",
+      "/sc/home/hubert.tomaszczak/dev/lora-bp/paretune/shared-directory/**",
+      "**/wandb/**"
+    ],
+    "python.pythonPath": "/sc/home/hubert.tomaszczak/dev/lora-bp/paretune/.b200/bin/python",
+    "python.defaultInterpreterPath": "${workspaceFolder:paretune}/.b200/bin/python",
+    "ruff.interpreter": [
+      "${workspaceFolder:paretune}/.b200/bin/python"
+    ],
+    "ruff.format.preview": true,
+    "[python]": {
+      "editor.formatOnSave": true,
+      "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit",
+        "source.organizeImports": "explicit"
+      },
+      "editor.defaultFormatter": "charliermarsh.ruff"
+    },
+    "cSpell.words": [
+      "allclose",
+      "msus",
+      "paretune",
+      "pytestmark",
+      "randn",
+      "randperm",
+      "tensorclass",
+      "tensordict"
+    ],
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.useLibraryCodeForTypes": false,
+    "python.analysis.indexing": false,
+    "python.analysis.extraPaths": [
+      "/sc/home/hubert.tomaszczak/OpenBackdoor",
+    ],
+    "jupyter.debugJustMyCode": false,
+    "debugpy.debugJustMyCode": false,
+    "python.languageServer": "None",
+    "cursorpyright.analysis.exclude": [
+      "**/.venv/**",
+      "**/.b200/**",
+      "/sc/home/hubert.tomaszczak/dev/lora-bp/paretune/shared-directory/**",
+      "**/wandb/**"
+    ],
+    "cursorpyright.analysis.extraPaths": [
+      "/sc/home/hubert.tomaszczak/OpenBackdoor"
+    ],
+    "cursorpyright.analysis.typeCheckingMode": "basic",
+    "cursorpyright.analysis.useLibraryCodeForTypes": false
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-python.vscode-pylance",
+      "ms-python.python",
+      "ms-python.debugpy",
+      "charliermarsh.ruff",
+      "redhat.vscode-yaml",
+      "shd101wyy.markdown-preview-enhanced"
+    ]
+  }
+}

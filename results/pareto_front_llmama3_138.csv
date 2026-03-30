@@ -1,7 +1,0 @@
-label,energy,logloss,llm winrate grammar,llm winrate chat doctor,llm winrate average
-qlora,3365723.578,8.37457332,0.46,0.554,0.507
-dare_linear,0,9.928700715,0.472,0.492,0.482
-dare_ties,64.85265,9.908866026,0.722,0.846,0.784
-lora grammar,5594760.568,10.51147061,0.562,0.052,0.307
-lora chat doctor,7355606.6,10.07224488,0.17,0.474,0.322
-full_ft,13071541.06,8.971023037,0.614,0.582,0.598
